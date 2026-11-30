@@ -40,7 +40,9 @@ specific to that setup. The overview is in the [README](../README.md).
   once fetched. Fetch again after running
   somewhere new. Until then the routes are drawn on their own.
 - Senders on the NAS post to `http://<nas>:8000/api/notify` with the `X-Notify-Key` header
-  (`NOTIFY_KEY`); see the nas-docker README, *Alerts*.
+  (`NOTIFY_KEY`); see the nas-docker README, *Alerts*. A sender on another machine adds a
+  `host` field (the Proxmox VM's Watchtower sends `"host": "proxmox"`): its report then reads
+  "Watchtower on proxmox" and goes out without update notes, which read the NAS's own Docker.
 - **ntfy** (plan.md M31): the hub sends every message to the NAS's own ntfy (the stack in
   nas-docker, README *ntfy*), one topic per category (`hub-backup`, `hub-rules`,
   `hub-reminders`, `hub-todos`, ...), as soon as `NTFY_TOKEN` is in `.env` and the `ntfy:` block from

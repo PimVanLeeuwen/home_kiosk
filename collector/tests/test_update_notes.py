@@ -221,6 +221,18 @@ def test_the_report_waits_for_its_notes_and_goes_out_once(client):
         "<i>Fixes indexer imports and speeds up the calendar. Nothing to do.</i>"]
 
 
+def test_a_report_from_another_machine_skips_the_notes_and_goes_at_once(client):
+    # The NAS's Docker cannot see that machine's containers, so its versions
+    # would come from a same-named container on the NAS.
+    resp = client.post("/api/notify", headers={"X-Notify-Key": KEY}, json={
+        "title": "", "body": REPORT, "source": "watchtower", "category": "updates",
+        "severity": "info", "host": "proxmox"})
+
+    assert resp.json()["status"] == "sent"
+    assert client.sent == ["<b>INFO</b> · <b>Watchtower on proxmox: 36 scanned, 1 updated, "
+                           "0 failed</b>\nUpdated sonarr (lscr.io/linuxserver/sonarr:latest)"]
+
+
 def test_without_notes_switched_on_the_report_goes_at_once_as_before(client, notes_on):
     ai.set_switches(notes_on, {"update_notes": False})
 

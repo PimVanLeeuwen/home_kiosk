@@ -377,9 +377,10 @@ CATALOG: dict[str, Template] = {
          "label": ("What is on it", "docker")}),
     "watchtower": _msg(
         NAS, "Watchtower updates", "Watchtower's nightly report, when it updated something.",
-        "<b>{level}</b> · <b>Watchtower: {scanned} scanned, {updated_count} updated, "
+        "<b>{level}</b> · <b>Watchtower{where}: {scanned} scanned, {updated_count} updated, "
         "{failed_count} failed</b>\n{updated}\n{failed}", "updates", "info",
-        {"scanned": ("Containers checked", "24"), "updated_count": ("Updated", "2"),
+        {"where": ("\" on\" and the machine, for a report not from the NAS", " on proxmox"),
+         "scanned": ("Containers checked", "24"), "updated_count": ("Updated", "2"),
          "failed_count": ("Failed", "1"),
          "updated": ("One line per updated container", [
              {"name": "sonarr", "image": "lscr.io/linuxserver/sonarr:latest",

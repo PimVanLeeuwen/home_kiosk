@@ -182,6 +182,19 @@ def test_watchtower_report_is_read_back_or_left_alone(store):
     assert formats.watchtower(store, "info", "Watchtower started", "") is None
 
 
+def test_watchtower_report_from_another_machine_names_it(store):
+    title = "🔄 Watchtower: 9 scanned, 1 updated, 1 failed"
+    sent = formats.watchtower(store, "info", title, WATCHTOWER_BODY, host="proxmox")
+    assert sent.title == "Watchtower on proxmox: 9 scanned, 1 updated, 1 failed"
+
+    nas = formats.from_sender(store, "watchtower", "info", title, WATCHTOWER_BODY, None)
+    assert nas.title == "Watchtower: 9 scanned, 1 updated, 1 failed"
+    # A text saved before {where} existed still goes out, without the machine.
+    templates.save(store, "watchtower", "<b>{level}</b> · <b>{updated_count} updated</b>")
+    assert formats.watchtower(store, "info", title, WATCHTOWER_BODY,
+                              host="proxmox").title == "1 updated"
+
+
 def test_notify_endpoint_words_backup_with_the_saved_template(client, store):
     # Off, or an "ok" message is held whenever CI runs during quiet hours.
     core.put_setting(store, "quiet", {"enabled": False})

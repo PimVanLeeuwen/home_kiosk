@@ -56,21 +56,24 @@ def watchtower_values(title: str, body: str) -> dict[str, Any] | None:
 
 
 def watchtower(store: Store, severity: core.Severity, title: str, body: str,
-               extras: dict[str, dict[str, Any]] | None = None) -> templates.Rendered | None:
-    """`extras` adds per container name its versions line and update note (M26)."""
+               extras: dict[str, dict[str, Any]] | None = None,
+               host: str = "") -> templates.Rendered | None:
+    """`extras` adds per container name its versions line and update note (M26);
+    `host` names the machine when the report is not the NAS's."""
     values = watchtower_values(title, body)
     if values is None:
         return None
+    values["where"] = f" on {host}" if host else ""
     for item in values["updated"]:
         item.update((extras or {}).get(item["name"]) or {})
     return templates.message(store, "watchtower", values, severity)
 
 
 def from_sender(store: Store, source: str, severity: core.Severity, title: str, body: str,
-                data: dict[str, Any] | None) -> templates.Rendered | None:
+                data: dict[str, Any] | None, host: str = "") -> templates.Rendered | None:
     """The templated message for a known sender, or None to send it as it came."""
     if source == "backup" and data:
         return backup(store, data)
     if source == "watchtower":
-        return watchtower(store, severity, title, body)
+        return watchtower(store, severity, title, body, host=host)
     return None

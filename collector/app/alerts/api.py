@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 
 from .. import update_notes
 from ..security import same_origin_json
@@ -46,6 +46,10 @@ class NotifyIn(BaseModel):
     # Figures for the hub's own template (backup.sh sends these); title and
     # body are what goes out when they are missing or unreadable.
     data: dict[str, Any] | None = None
+    # Optional: the machine a sender runs on, when that is not the NAS (the
+    # Proxmox VM's Watchtower sends "proxmox"). Watchtower's report names it, and
+    # skips the update notes, which read the NAS's own Docker.
+    host: Annotated[str, Field(max_length=40)] = ""
 
     @model_validator(mode="after")
     def _title(self) -> NotifyIn:
@@ -56,9 +60,11 @@ class NotifyIn(BaseModel):
             self.title, self.body = first.strip()[:200], rest.strip()
         return self
 
-    @field_validator("source")
+    @field_validator("source", "host")
     @classmethod
-    def _source(cls, value: str) -> str:
+    def _source(cls, value: str, info: ValidationInfo) -> str:
+        if info.field_name == "host" and not value:
+            return value
         if not _SOURCE.match(value):
             raise ValueError("use lowercase letters, digits, dots, dashes or underscores")
         return value
@@ -81,7 +87,7 @@ async def _report_with_notes(body: NotifyIn, state: Any, names: list[str]) -> No
     except Exception as exc:
         log.warning("update notes failed: %s", type(exc).__name__)
         extras = {}
-    fields = body.model_dump(exclude={"data"})
+    fields = body.model_dump(exclude={"data", "host"})
     sent = formats.watchtower(store, body.severity, body.title, body.body, extras)
     if sent is not None:
         fields |= {"title": sent.title, "body": sent.body, "formatted": sent.html}
@@ -93,14 +99,15 @@ async def notify(body: NotifyIn, request: Request, background: BackgroundTasks) 
     """For senders on the NAS: backup.sh, Watchtower, Uptime Kuma. With update notes
     on, Watchtower's report is answered at once and sent when its notes are in."""
     store, cfg = request.app.state.store, request.app.state.config
-    if body.source == "watchtower" and update_notes.enabled(cfg, store):
+    if body.source == "watchtower" and not body.host and update_notes.enabled(cfg, store):
         values = formats.watchtower_values(body.title, body.body)
         if values and values["updated"]:
             names = [item["name"] for item in values["updated"]]
             background.add_task(_report_with_notes, body, request.app.state, names)
             return {"queued": True, "notes_for": names}
-    fields = body.model_dump(exclude={"data"})
-    sent = formats.from_sender(store, body.source, body.severity, body.title, body.body, body.data)
+    fields = body.model_dump(exclude={"data", "host"})
+    sent = formats.from_sender(store, body.source, body.severity, body.title, body.body, body.data,
+                               body.host)
     if sent is not None:
         fields |= {"title": sent.title, "body": sent.body, "formatted": sent.html}
     return await core.notify(store, request.app.state.config, **fields)

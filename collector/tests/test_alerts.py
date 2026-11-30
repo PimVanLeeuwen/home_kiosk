@@ -320,6 +320,21 @@ def test_watchtower_reports_get_their_summary_line_as_title(client):
     assert message["body"] == "Updated sonarr (lscr.io/linuxserver/sonarr)"
 
 
+def test_watchtower_reports_from_another_machine_carry_its_host_tag(client):
+    report = "🔄 Watchtower: 9 scanned, 1 updated, 0 failed\n✅ dockge (louislam/dockge:1)"
+    payload = {"title": "", "body": report, "source": "watchtower", "category": "updates",
+               "severity": "info", "host": "proxmox"}
+
+    resp = client.post("/api/notify", json=payload, headers={"X-Notify-Key": KEY})
+
+    assert resp.status_code == 200
+    assert resp.json()["title"] == "Watchtower on proxmox: 9 scanned, 1 updated, 0 failed"
+    assert resp.json()["source"] == "watchtower"
+    bad = client.post("/api/notify", json=payload | {"host": "Not A Host!"},
+                      headers={"X-Notify-Key": KEY})
+    assert bad.status_code == 422
+
+
 @pytest.mark.parametrize(
     ("payload", "expected"),
     [
