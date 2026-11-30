@@ -11,6 +11,7 @@ import {
   Globe,
   Footprints,
   House,
+  Laptop,
   LayoutDashboard,
   LayoutGrid,
   ListTodo,
@@ -91,6 +92,7 @@ export const SPACES: Space[] = [
     tabs: [
       item(PATHS.house, 'Overview', LayoutDashboard, 'What needs a look in the house, then its vital signs', 'M38'),
       item(PATHS.nas, 'NAS', Server, 'CPU, memory, storage and disk health', 'M3'),
+      item(PATHS.proxmox, 'Proxmox', Laptop, 'The second server: CPU, memory, temperatures and battery', 'Backlog', 'proxmox zbook laptop'),
       item(PATHS.docker, 'Docker', Box, 'Containers, their load and update history', 'M3'),
       item(PATHS.services, 'Services', LayoutGrid, 'Every app on the NAS, with status and links', 'M2'),
       item(PATHS.outside, 'Outside', Globe, 'The services the house depends on, from their status pages', 'M38', 'status transip'),

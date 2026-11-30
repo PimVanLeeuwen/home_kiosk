@@ -29,7 +29,7 @@ describe('Layout', () => {
     expect(within(spaces()).getByRole('link', { name: 'House' })).toHaveAttribute('aria-current', 'page')
     expect(within(spaces()).getByRole('link', { name: 'Now' })).not.toHaveAttribute('aria-current')
     const tabs = screen.getByRole('navigation', { name: 'House pages' })
-    expect(names(tabs)).toEqual(['Overview', 'NAS', 'Docker', 'Services', 'Outside', 'Backups', 'Media', 'Network', 'Repos', 'Alerts'])
+    expect(names(tabs)).toEqual(['Overview', 'NAS', 'Proxmox', 'Docker', 'Services', 'Outside', 'Backups', 'Media', 'Network', 'Repos', 'Alerts'])
     expect(within(tabs).getByRole('link', { name: 'Backups' })).toHaveAttribute('aria-current', 'page')
     expect(within(tabs).getByRole('link', { name: 'NAS' })).not.toHaveAttribute('aria-current')
     // A short tab ("NAS", Home's "Air") is still a 24px target.

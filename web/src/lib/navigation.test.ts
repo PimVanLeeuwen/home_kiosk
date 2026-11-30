@@ -16,7 +16,7 @@ describe('navigation (the spaces, plan.md M38)', () => {
       }
     }
     expect(SPACES.find((s) => s.id === 'house')!.tabs.map((t) => t.label)).toEqual([
-      'Overview', 'NAS', 'Docker', 'Services', 'Outside', 'Backups', 'Media', 'Network', 'Repos', 'Alerts',
+      'Overview', 'NAS', 'Proxmox', 'Docker', 'Services', 'Outside', 'Backups', 'Media', 'Network', 'Repos', 'Alerts',
     ])
     // 5f: the Air, Laundry and Apple devices cards got pages of their own in Home.
     expect(SPACES.find((s) => s.id === 'home')!.tabs.map((t) => t.label)).toEqual(['Lights', 'Music', 'Air', 'Laundry', 'Apple devices'])

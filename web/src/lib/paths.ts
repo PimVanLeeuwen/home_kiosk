@@ -15,6 +15,7 @@ export const PATHS = {
   apple: '/home/apple',
   house: '/house',
   nas: '/house/nas',
+  proxmox: '/house/proxmox',
   docker: '/house/docker',
   services: '/house/services',
   outside: '/house/outside',

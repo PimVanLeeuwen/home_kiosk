@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react'
-import { nasFixture } from '../test/fixtures'
+import { nasFixture, proxmoxFixture } from '../test/fixtures'
 import { renderRoute } from '../test/renderRoute'
 import { stubApi } from '../test/stubApi'
 
@@ -56,6 +56,31 @@ describe('HouseOverviewPage', () => {
     expect(within(rows).getByRole('link', { name: 'Docker' })).toHaveAttribute('href', '/house/docker')
     expect(screen.getByText('1 to look at')).toBeInTheDocument()
     expect(await screen.findByText(/^The rest is fine: /)).toBeInTheDocument()
+  })
+
+  it('says how long the NAS has been up, in whole days', async () => {
+    setup({ '/api/nas': nasFixture({ uptime_seconds: 86 * 86_400 + 500 }) })
+
+    expect(await screen.findByText('dev-minotaur · up 86 days')).toBeInTheDocument()
+  })
+
+  it('adds a row for the Proxmox host with its figures and battery, to its page', async () => {
+    setup({ '/api/proxmox': proxmoxFixture({ cpu_temp_c: 74 }) })
+
+    const cells = await screen.findByRole('region', { name: 'The house at a glance' })
+    const row = await within(cells).findByRole('group', { name: 'Proxmox · pve' })
+    expect(within(row).getByRole('link', { name: 'Proxmox →' })).toHaveAttribute('href', '/house/proxmox')
+    expect(within(row).getByText('On mains')).toBeInTheDocument()
+    expect(within(row).getByText('6%')).toBeInTheDocument()
+    expect(within(row).getByText('74 °C')).toHaveClass('text-warn')
+    expect(within(row).getByText('80%')).toBeInTheDocument()
+  })
+
+  it('leaves the Proxmox row out until the host is set up', async () => {
+    setup()
+
+    const cells = await screen.findByRole('region', { name: 'The house at a glance' })
+    expect(within(cells).queryByRole('group', { name: /^Proxmox/ })).toBeNull()
   })
 
   it('is the first House tab, current only on its own address', async () => {

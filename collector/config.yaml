@@ -274,6 +274,14 @@ ups:
   port: 3493
   name: ups0
 
+# The Proxmox host, the second home server (Proxmox VE on a laptop): CPU, memory,
+# temperatures and battery on House, read from Debian's prometheus-node-exporter on
+# the Proxmox host itself (not a VM), over Tailscale. Leave PROXMOX_HOST empty to switch it off.
+proxmox:
+  host: ${PROXMOX_HOST}
+  port: 9100
+  name: Proxmox host
+
 # Where the NAS is reached, for service links. The LAN address is fixed here;
 # the Tailscale name and IP are read from tailscaled (socket mounted from the
 # tailscale stack, see docker-compose.yml).

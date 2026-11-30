@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { AttentionList } from '../components/AttentionList'
+import { ProxmoxCell } from '../components/proxmox/ProxmoxCell'
 import { PageHeader } from '../components/PageHeader'
 import { AnimatedNumber } from '../components/ui/AnimatedNumber'
 import { HealthyLine } from '../components/ui/AttentionRow'
@@ -46,7 +47,7 @@ export function HouseOverviewPage() {
   const n = nas.data
   const points = history.data ?? []
   const here = open.filter((i) => incidentPath(i).startsWith(`${PATHS.house}/`))
-  const days = n?.uptime_seconds ? Math.floor(n.uptime_seconds / DAY_MS / 1000) : null
+  const days = n?.uptime_seconds ? Math.floor((n.uptime_seconds * 1000) / DAY_MS) : null
   const recent = (messages.data ?? [])
     .filter((m) => !PERSONAL.includes(m.category) && now.getTime() - new Date(m.ts).getTime() < DAY_MS)
     .slice(0, 6)
@@ -130,6 +131,7 @@ export function HouseOverviewPage() {
               </ul>
             )}
           </Cell>
+          <ProxmoxCell />
         </CellGrid>
       )}
     </>

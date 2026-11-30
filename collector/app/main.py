@@ -79,6 +79,7 @@ from .sources import (
     ns,
     outside_services,
     photo,
+    proxmox,
     readeck,
     runs,
     spotify,
@@ -117,6 +118,7 @@ async def lifespan(app: FastAPI):
     news_store.ensure_tables(app.state.store)
     degiro_import.ensure_tables(app.state.store)
     ups.ensure_tables(app.state.store)
+    proxmox.ensure_tables(app.state.store)
     my_sites.ensure_tables(app.state.store)
     agenda.ensure_tables(app.state.store)
     reminders.ensure_tables(app.state.store)
@@ -410,6 +412,18 @@ def nas_history() -> Any:
     """CPU, memory, temperature and network over the last 24 hours."""
     since = datetime.now(UTC) - timedelta(hours=24)
     return nas_source.history(app.state.store.recent_nas_samples(since))
+
+
+@app.get("/api/proxmox")
+def proxmox_status() -> Any:
+    """The Proxmox host, the second server: 503 until it is set up and read once."""
+    return _serve(proxmox.CACHE_KEY)
+
+
+@app.get("/api/proxmox/history")
+def proxmox_history() -> Any:
+    """The Proxmox host's CPU, memory, temperature and battery over the last 24 hours."""
+    return proxmox.history(app.state.store)
 
 
 @app.get("/api/github-mirror")

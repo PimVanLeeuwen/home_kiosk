@@ -55,6 +55,7 @@ from .sources import (
     outside_services,
     photo,
     pipelines,
+    proxmox,
     radar,
     runna,
     spotlight,
@@ -68,6 +69,7 @@ from .store import Store
 log = logging.getLogger(__name__)
 
 NAS_INTERVAL_SECONDS = 60
+PROXMOX_INTERVAL_SECONDS = 60  # the Proxmox host's node_exporter, as often as the NAS's
 CONTAINERS_INTERVAL_SECONDS = 30  # status dots on the Services page
 DOCKER_INTERVAL_SECONDS = 60  # per-container load and image updates
 WIDGETS_INTERVAL_SECONDS = 60  # tile stats
@@ -186,6 +188,9 @@ def build(cfg: dict[str, Any], store: Store) -> AsyncIOScheduler:
     refresh("tailnet", tailscale.TAILNET_CACHE_KEY, lambda: tailscale.collect_tailnet(cfg),
             seconds=TAILNET_INTERVAL_SECONDS)
 
+    if proxmox.settings(cfg)["enabled"]:
+        refresh("proxmox", proxmox.CACHE_KEY, lambda: proxmox.collect(cfg, store),
+                seconds=PROXMOX_INTERVAL_SECONDS)
     if hue.settings(cfg)["enabled"]:
         # A full read; the event stream (hue.listen) keeps it live in between.
         refresh("lights", hue.CACHE_KEY, lambda: hue.collect(cfg),

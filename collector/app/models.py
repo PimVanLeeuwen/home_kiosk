@@ -252,6 +252,43 @@ class NasPoint(BaseModel):
     tx_mbps: float | None
 
 
+# --- Home hub: the Proxmox host, the second server ----------------------------
+
+
+class ProxmoxTemp(BaseModel):
+    name: str  # "CPU", "SSD", "Board", or the hwmon chip's own name
+    celsius: float
+
+
+class ProxmoxBattery(BaseModel):
+    charge_pct: float | None = None
+    ac_online: bool | None = None  # None when no mains supply is reported
+    status: str | None = None  # the kernel's word: Charging, Discharging, Full, Not charging
+    health_pct: float | None = None  # full capacity against the design capacity
+    power_watts: float | None = None  # drawn from or into the battery
+
+
+class Proxmox(Envelope):
+    host: str
+    uptime_seconds: int
+    cpu_pct: float
+    ram_pct: float
+    mem_total_bytes: int | None = None
+    cpu_temp_c: float | None = None
+    temps: list[ProxmoxTemp] = []  # hottest reading per chip, CPU first
+    battery: ProxmoxBattery | None = None  # None when the machine has no battery
+
+
+class ProxmoxPoint(BaseModel):
+    """One 10-minute average on the Proxmox page charts."""
+
+    t: datetime
+    cpu: float | None
+    ram: float | None
+    temp: float | None
+    battery: float | None
+
+
 # --- Home hub: containers and services ----------------------------------------
 
 

@@ -668,6 +668,39 @@ export interface NasPoint {
   tx_mbps: number | null
 }
 
+/** The Proxmox host, the second server (a Proxmox VE host on a laptop), from `/api/proxmox`. */
+export interface Proxmox {
+  as_of: string
+  stale: boolean
+  host: string
+  uptime_seconds: number
+  cpu_pct: number
+  ram_pct: number
+  mem_total_bytes: number | null
+  cpu_temp_c: number | null
+  /** The hottest reading per sensor chip, CPU first. */
+  temps: { name: string; celsius: number }[]
+  /** Null when the machine has no battery. */
+  battery: {
+    charge_pct: number | null
+    /** Null when no mains supply is reported. */
+    ac_online: boolean | null
+    /** The kernel's word: Charging, Discharging, Full, Not charging. */
+    status: string | null
+    /** Full capacity against the design capacity. */
+    health_pct: number | null
+    power_watts: number | null
+  } | null
+}
+
+export interface ProxmoxPoint {
+  t: string
+  cpu: number | null
+  ram: number | null
+  temp: number | null
+  battery: number | null
+}
+
 export interface BackupVolume {
   name: string
   ok: boolean

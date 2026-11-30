@@ -1,4 +1,4 @@
-import type { BackupHistory, BackupRun, DatabaseDumps, GitHubMirror, IncomingBackups, MirroredRepo, Nas, Portfolio, ServicesResponse, Tailnet, TailnetDevice } from '../lib/types'
+import type { BackupHistory, BackupRun, DatabaseDumps, GitHubMirror, IncomingBackups, MirroredRepo, Nas, Portfolio, Proxmox, ServicesResponse, Tailnet, TailnetDevice } from '../lib/types'
 
 /** Shared API fixtures for page tests. Times are relative to now so "today" holds. */
 export function nasFixture(over: Partial<Nas> = {}): Nas {
@@ -201,3 +201,22 @@ export const TAILNET: Tailnet = {
     device({ name: 'desk-pc', os: 'windows', online: false, ipv4: '100.102.7.88', last_seen: new Date(Date.now() - 5 * 3_600_000).toISOString() }),
   ],
 }
+
+/** The second server, a Proxmox VE laptop on mains. */
+export const proxmoxFixture = (over: Partial<Proxmox> = {}): Proxmox => ({
+  as_of: new Date().toISOString(),
+  stale: false,
+  host: 'pve',
+  uptime_seconds: 3 * 86_400 + 60,
+  cpu_pct: 6.4,
+  ram_pct: 25,
+  mem_total_bytes: 16_000_000_000,
+  cpu_temp_c: 52,
+  temps: [
+    { name: 'CPU', celsius: 52 },
+    { name: 'Board', celsius: 27.8 },
+    { name: 'SSD', celsius: 41.9 },
+  ],
+  battery: { charge_pct: 80, ac_online: true, status: 'Not charging', health_pct: 71, power_watts: 0 },
+  ...over,
+})

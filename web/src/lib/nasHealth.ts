@@ -1,5 +1,5 @@
 import { POOL_FULL_PCT } from './attention'
-import type { Nas, Pool } from './types'
+import type { Nas, Pool, Proxmox } from './types'
 
 /** CPU temperature: amber from here, red (and worth a look) from the hot mark. */
 export const WARM_CPU_C = 70
@@ -21,4 +21,9 @@ export function nasNeedsLook(nas: Nas): boolean {
     nas.disks.some((d) => d.smart !== 'ok') ||
     (nas.cpu_temp_c ?? 0) >= HOT_CPU_C
   )
+}
+
+/** The Proxmox host's "Needs a look": a hot CPU, or the laptop off mains. */
+export function proxmoxNeedsLook(host: Pick<Proxmox, 'cpu_temp_c' | 'battery'>): boolean {
+  return (host.cpu_temp_c ?? 0) >= HOT_CPU_C || host.battery?.ac_online === false
 }
