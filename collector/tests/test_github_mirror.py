@@ -282,6 +282,16 @@ def test_git_gets_the_token_only_as_a_github_header():
     assert github_mirror.clone_url("/local/r.git") == "/local/r.git"
 
 
+def test_git_runs_its_maintenance_in_the_foreground():
+    # Detached maintenance is orphaned to the container's PID 1 and left a zombie.
+    env = github_mirror.git_env(TOKEN)
+
+    for key in ("maintenance.autoDetach", "gc.autoDetach"):
+        seen = subprocess.run(["git", "config", "--get", key], env=env,
+                              capture_output=True, text=True, check=True)
+        assert seen.stdout.strip() == "false"
+
+
 def test_no_token_ends_up_in_the_mirror(env):
     make_origin(env.root, "PimVanLeeuwen", "home_kiosk")
     env.listing["PimVanLeeuwen"] = [node(env.root, "PimVanLeeuwen", "home_kiosk")]

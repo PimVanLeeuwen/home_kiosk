@@ -29,6 +29,9 @@ services:
     image: pimvanleeuwen/home-kiosk-collector:latest
     container_name: home-kiosk-collector
     restart: unless-stopped
+    # Docker's tini as PID 1, so orphaned child processes (git's) are reaped
+    # instead of piling up as zombies under uvicorn.
+    init: true
     # Secrets referenced as ${VAR} in config.yaml (READECK_TOKEN, GHOSTFOLIO_TOKEN, ...).
     # See .env.example.
     env_file:

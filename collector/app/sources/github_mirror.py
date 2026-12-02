@@ -98,13 +98,18 @@ async def list_repos(client: httpx.AsyncClient, token: str, login: str) -> list[
 
 def git_env(token: str) -> dict[str, str]:
     basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
-    return os.environ | {
-        "GIT_TERMINAL_PROMPT": "0",
-        # Config through the environment: not on the command line, not on disk.
-        "GIT_CONFIG_COUNT": "1",
-        "GIT_CONFIG_KEY_0": "http.https://github.com/.extraHeader",
-        "GIT_CONFIG_VALUE_0": f"Authorization: Basic {basic}",
+    config = {
+        "http.https://github.com/.extraHeader": f"Authorization: Basic {basic}",
+        # A fetch's automatic maintenance runs inside the awaited git, not as a
+        # detached process: orphaned, those were left as zombies in the container.
+        "maintenance.autoDetach": "false",
+        "gc.autoDetach": "false",
     }
+    # Config through the environment: not on the command line, not on disk.
+    env = os.environ | {"GIT_TERMINAL_PROMPT": "0", "GIT_CONFIG_COUNT": str(len(config))}
+    for i, (key, value) in enumerate(config.items()):
+        env |= {f"GIT_CONFIG_KEY_{i}": key, f"GIT_CONFIG_VALUE_{i}": value}
+    return env
 
 
 def clone_url(url: str) -> str:
