@@ -101,6 +101,13 @@ def test_the_page_submits_shows_and_drops(client):
     assert client.delete(f"/api/inbox/{item['id']}").status_code == 404
 
 
+def test_a_shortcut_sharing_one_file_sends_it_without_a_list(client):
+    body = {"note": "Receipt", "files": {"name": "IMG_0001", "data": b64(PDF)}}
+    answer = client.post("/api/inbox", json=body)
+    assert answer.status_code == 200
+    assert [f["name"] for f in answer.json()["items"][0]["files"]] == ["IMG_0001"]
+
+
 def test_a_note_alone_is_an_item(client):
     answer = client.post("/api/inbox", json={"note": "Frame number of the bike: WTU123"}).json()
     assert answer["items"][0]["files"] == []

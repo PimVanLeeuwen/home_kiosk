@@ -138,9 +138,12 @@ into Paperless and the Obsidian vault (the `file-inbox` skill, daily at 12:30 an
 Three ways in:
 
 - **The Inbox page** (`/now/inbox`): photos or files with a line of context, or only the line.
-- **The share sheet**: an Apple Shortcut posts to `/api/inbox` like the page does (no key: it
-  sends no Origin header, and the hub's writes are open on the LAN and tailnet). In Shortcuts,
-  make a new shortcut "Hub inbox":
+- **The share sheet**: two Apple Shortcuts post to `/api/inbox` like the page does (no key: they
+  send no Origin header, and the hub's writes are open on the LAN and tailnet). "Hub inbox"
+  sends files (PDFs and photos, for Paperless), "Hub note" sends text only (links, places,
+  contacts, a number), which becomes a vault note. The phone needs Tailscale on.
+
+  **Hub inbox**, a new shortcut:
   1. Its details: Show in Share Sheet, receiving Images, PDFs and Files.
   2. *Ask for Input*, Text, "What is it?" (leave it empty for none).
   3. *Repeat with Each* item in Shortcut Input:
@@ -150,13 +153,31 @@ Three ways in:
      Details of Files*, Name, of `file`) and `data` (the Base64 Encoded text), *Add to
      Variable* `files`.
   4. *Get Contents of URL* `https://<nas>.<tailnet>.ts.net/api/inbox`, method POST, request body
-     JSON: `note` = Provided Input, `files` = the variable `files` (an Array field set to it).
+     JSON: `note` = Provided Input, `files` = the variable `files` (a List field set to it).
+     If a List field takes no variable: an empty *Dictionary*, *Set Dictionary Value* `note`,
+     then `files`, and send that as the request body File with the header
+     `Content-Type: application/json`.
   5. *Get Dictionary Value* `detail` of the answer; *If* it has any value, *Show Alert* with it
      (the hub's reason, such as a file over 25 MB); *Otherwise* *Show Notification* "In the hub
      inbox".
 
-  Text and links are not taken this way (the hub only accepts PDFs and photos as files): type
-  them on the Inbox page.
+  **Hub note**, a second shortcut:
+  1. Its details: Show in Share Sheet, receiving Contacts, Email Addresses, Locations, Maps
+     Links, Phone Numbers, Safari Web Pages, Text and URLs; with no input: Ask For Text (so it
+     also runs from the home screen).
+  2. *Get Contacts from Input* (Shortcut Input). *If* Contacts has any value: *Get Details of
+     Contacts* three times (Name, Phone Number, Email Address), a *Text* with
+     `Contact: [Name]`, `Phone: [Phone Number]`, `Email: [Email Address]` on separate lines,
+     *Set Variable* `shared`. *Otherwise*: a *Text* with only Shortcut Input (a link, a place's
+     address and its Maps link, the selected text), *Set Variable* `shared`.
+  3. *Ask for Input*, Text, "What is it?" (may stay empty).
+  4. A *Text* with Provided Input, an empty line, then `shared`.
+  5. *Get Contents of URL* as above, request body JSON with only `note` = that Text.
+  6. The same answer check as step 5 above. A note holds at most 2,000 characters; the hub
+     says so when it is longer.
+
+  Other files (a `.vcf`, a `.docx`) are refused: the hub keeps only PDFs and photos, by their
+  first bytes. An article to read later belongs in Readeck rather than the inbox.
 - **Mail**: label a mail "Hub inbox" in Proton. Paperless takes its attachments, or the mail
   itself when it has none, tagged "Hub inbox", and takes the label off again (two mail rules,
   nas-docker `paperless/hub-inbox-rules.py`). Claude finds those documents with

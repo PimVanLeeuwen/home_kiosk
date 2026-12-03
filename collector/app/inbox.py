@@ -88,6 +88,12 @@ class Submit(BaseModel):
     def _blank_is_none(cls, note: str | None) -> str | None:
         return note or None
 
+    @field_validator("files", mode="before")
+    @classmethod
+    def _one_file_is_a_list(cls, files: Any) -> Any:
+        # An Apple Shortcut sends a list of one as that one item (the share sheet, plan.md M39).
+        return [files] if isinstance(files, dict) else files
+
     @model_validator(mode="after")
     def _something(self) -> Submit:
         if not self.note and not self.files:
