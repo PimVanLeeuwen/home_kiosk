@@ -37,6 +37,7 @@ import { ServicesPage } from './pages/ServicesPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { TailscalePage } from './pages/TailscalePage'
 import { TodosPage } from './pages/TodosPage'
+import { InboxPage } from './pages/InboxPage'
 import { WeatherPage } from './pages/WeatherPage'
 
 /** Sections that are built; the rest show their placeholder. */
@@ -53,6 +54,7 @@ const PAGES: Record<string, ReactElement> = {
   [PATHS.running]: <RunningPage />,
   [PATHS.reminders]: <RemindersPage />,
   [PATHS.todos]: <TodosPage />,
+  [PATHS.inbox]: <InboxPage />,
   [PATHS.services]: <ServicesPage />,
   [PATHS.settings]: <SettingsPage />,
   [PATHS.repos]: <ReposPage />,

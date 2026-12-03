@@ -17,6 +17,7 @@ import { RunningCard } from '../components/home/RunningCard'
 import { PortfolioCard } from '../components/home/PortfolioCard'
 import { RemindersCard } from '../components/home/RemindersCard'
 import { TodosCard } from '../components/home/TodosCard'
+import { InboxCard } from '../components/home/InboxCard'
 import { ServicesCard } from '../components/home/ServicesCard'
 import { TodayCard } from '../components/home/TodayCard'
 import { TrainCard } from '../components/home/TrainCard'
@@ -45,6 +46,7 @@ import {
   photoState,
   remindersState,
   todosState,
+  inboxState,
   runningState,
   dnsState,
   servicesState,
@@ -78,6 +80,7 @@ import { useApi } from '../lib/useApi'
 import { useFlip } from '../lib/useFlip'
 import { useHomeNowPlaying } from '../lib/useHomeNowPlaying'
 import { useTodos } from '../lib/useTodos'
+import { useInbox } from '../lib/useInbox'
 
 const dateLine = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
@@ -108,6 +111,7 @@ export function HomePage() {
   const birthdays = useApi<Birthdays>('/api/birthdays', 600_000)
   const reminders = useApi<Reminders>('/api/reminders', 60_000)
   const todos = useTodos()
+  const inbox = useInbox()
   const photo = useApi<PhotoOfTheDay>('/api/photo', 600_000)
   const running = useApi<RunningOverview>('/api/runs/overview', 300_000)
   const music = useHomeNowPlaying()
@@ -129,6 +133,7 @@ export function HomePage() {
     birthdays: birthdaysState(birthdays.data),
     reminders: remindersState(reminders.data),
     todos: todosState(todos.data, todos.ticked),
+    inbox: inboxState(inbox.data),
     running: runningState(running.data),
     weather: 'quiet',
     news: 'quiet',
@@ -174,6 +179,7 @@ export function HomePage() {
     birthdays: <BirthdaysCard data={birthdays.data} error={birthdays.error} />,
     reminders: <RemindersCard data={reminders.data} error={reminders.error} />,
     todos: <TodosCard todos={todos} />,
+    inbox: <InboxCard inbox={inbox} />,
     running: <RunningCard data={running.data} />,
     weather: <WeatherCard />,
     news: <NewsCard />,

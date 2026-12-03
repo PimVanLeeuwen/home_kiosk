@@ -2533,6 +2533,17 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   hub inbox: store, `POST /api/inbox`, the Inbox page; (3) the MCP tools and the Paperless
   upload; (4) the Claude filing task and its instructions; (5) the Shortcut and the mail label;
   (6) the one-off sweep of Paperless and the document shares.
+- Built 2026-12-03 (step 1, outside the repo): the vault in numbered English areas, a Start
+  here note with the filing rules, templates (Document, Note, Trip) and an Expiring base.
+- Built 2026-12-03 (step 2): `app/inbox.py` (tables `inbox_item`, `inbox_file`) and
+  `/api/inbox`: list, submit (JSON with the files in base64, so it stays same-origin JSON; up to
+  10 files and 25 MB an item, at most 200 waiting, the body's size checked before it is read),
+  a file by `/{id}/files/{n}` (inline, with the type the hub read, `nosniff`) and drop
+  (`DELETE /{id}`). A file's type comes from its first bytes (PDF, JPEG, PNG, WebP, HEIC); it is
+  kept on disk as `data/inbox/<id>/<n>.<ext>`, never under the name it came with, and ids are
+  never reused. The Inbox page (`/now/inbox`, in the palette): pick files (HEIC left out of the
+  picker so an iPhone hands over a JPEG) with a note, the waiting items with thumbnails and
+  their files, removal after a second tap. A quiet Inbox card on Home while anything waits.
 
 Order: M1, M2, M3 + M4, M5, M6, M7, M8. M9 slotted in after M2, M10 after M8, then M11. Then
 M12, M13, M14, M15, M16, M17, M18, M20 (M19 parked), M21, M22, M23, M24, M25, M26, M27, M28,

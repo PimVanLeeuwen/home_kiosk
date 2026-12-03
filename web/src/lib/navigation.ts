@@ -11,6 +11,7 @@ import {
   Globe,
   Footprints,
   House,
+  Inbox,
   Laptop,
   LayoutDashboard,
   LayoutGrid,
@@ -71,6 +72,7 @@ export const SPACES: Space[] = [
       item(PATHS.running, 'Running', Footprints, "Your runs from Apple Health against Runna's plan", 'M28'),
       item(PATHS.reminders, 'Reminders', AlarmClock, 'What to remember on a day, on the Door panel and ntfy', 'M32'),
       item(PATHS.todos, 'Todos', ListTodo, 'What you want done, on Home, the Now panel and ntfy', 'M37'),
+      item(PATHS.inbox, 'Inbox', Inbox, 'Drop anything worth keeping; Claude files it into Paperless and Obsidian', 'M39', 'paperless obsidian document scan upload file'),
     ],
   },
   {

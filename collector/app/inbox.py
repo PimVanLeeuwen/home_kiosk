@@ -190,9 +190,10 @@ def items(store: Store) -> list[dict[str, Any]]:
              "files": by_item.get(r["id"], [])} for r in rows]
 
 
-def overview(store: Store) -> dict[str, Any]:
+def overview(store: Store, now: datetime | None = None) -> dict[str, Any]:
     found = items(store)
-    return {"waiting": len(found), "items": found}
+    return {"as_of": (now or datetime.now(UTC)).isoformat(), "stale": False,
+            "waiting": len(found), "items": found}
 
 
 def file(store: Store, item_id: int, n: int) -> tuple[Path, str, str] | None:

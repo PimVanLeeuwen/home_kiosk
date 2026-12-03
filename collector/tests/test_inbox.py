@@ -48,8 +48,8 @@ def test_an_item_keeps_its_files_on_disk_and_lists_newest_first(inbox_store):
     second = inbox.add(inbox_store, None, [inbox.Upload("p1.jpg", inbox.JPEG, JPEG),
                                            inbox.Upload("p2.png", inbox.PNG, PNG)],
                        NOW + timedelta(minutes=1))
-    seen = inbox.overview(inbox_store)
-    assert seen["waiting"] == 2
+    seen = inbox.overview(inbox_store, NOW)
+    assert (seen["as_of"], seen["stale"], seen["waiting"]) == (NOW.isoformat(), False, 2)
     assert [i["id"] for i in seen["items"]] == [second, first]
     assert seen["items"][1]["note"] == "BHV, valid 2 years"
     assert seen["items"][0]["files"] == [

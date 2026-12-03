@@ -8,6 +8,7 @@ export const PATHS = {
   running: '/now/running',
   reminders: '/now/reminders',
   todos: '/now/todos',
+  inbox: '/now/inbox',
   lights: '/home/lights',
   music: '/home/music',
   air: '/home/air',

@@ -3,6 +3,7 @@ import { ahead } from './countdown'
 import type { CardState } from './homeOrder'
 import type { Reminders } from './reminders'
 import type { Todo, Todos } from './todos'
+import type { Inbox } from './inbox'
 import type { Playing } from './musicTypes'
 import type { Countdowns, PhotoOfTheDay } from './pieceTypes'
 import type { RunningOverview } from './running'
@@ -30,6 +31,9 @@ export function todosState(todos: Todos | undefined, ticked?: Todo): CardState {
   if (todos?.overdue || todos?.due_today) return 'live'
   return todos?.open || ticked ? 'quiet' : 'hidden'
 }
+
+/** The inbox shows while anything waits to be filed (plan.md M39); never live: nothing is late. */
+export const inboxState = (inbox: Inbox | undefined): CardState => (inbox?.waiting ? 'quiet' : 'hidden')
 
 /** Birthdays always show (plan.md M32); live on a day someone has one. */
 export const birthdaysState = (birthdays: Birthdays | undefined): CardState =>
