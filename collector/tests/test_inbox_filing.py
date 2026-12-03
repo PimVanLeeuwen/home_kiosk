@@ -43,6 +43,13 @@ NOW_NEW = datetime(2026, 12, 3, 9, 0, tzinfo=UTC)
 HEIC = b"\x00\x00\x00\x18ftypheic" + b"\x00" * 60
 
 
+def v3(status: str, **result_data: Any) -> dict[str, Any]:
+    """A task row as Paperless v3.5 answers it."""
+    related = [v for k, v in result_data.items() if k in ("document_id", "duplicate_of")]
+    return {"status": status, "result_data": result_data or None,
+            "related_document_ids": related}
+
+
 class FakePaperless:
     """Paperless's API as far as the inbox uses it."""
 
@@ -51,7 +58,7 @@ class FakePaperless:
             "correspondents": {"Gemeente Eindhoven": 1}, "document_types": {"Certificate": 4},
             "tags": {"Personal": 7}}
         self.uploads: list[dict[str, Any]] = []
-        self.tasks = tasks if tasks is not None else [{"status": "SUCCESS", "related_document": 42}]
+        self.tasks = tasks if tasks is not None else [v3("success", document_id=42)]
         self.asked = 0
         self.refuse = refuse
 
@@ -157,8 +164,7 @@ def test_a_heic_photo_cannot_be_joined(hub):
 def test_a_slow_task_is_answered_as_processing_and_never_uploaded_twice(hub, monkeypatch):
     monkeypatch.setattr(paperless, "WAIT_SECONDS", 4.0)
     item = inbox.add(hub, None, [inbox.Upload("a.pdf", inbox.PDF, pdf())])
-    fake = FakePaperless(tasks=[{"status": "STARTED"}] * 3 + [{"status": "SUCCESS",
-                                                               "related_document": "43"}])
+    fake = FakePaperless(tasks=[v3("started")] * 3 + [v3("success", document_id=43)])
 
     first = file(hub, item, fake)
     assert first["status"] == "processing" and fake.asked == 3
@@ -171,12 +177,37 @@ def test_a_slow_task_is_answered_as_processing_and_never_uploaded_twice(hub, mon
 
 def test_a_refused_document_keeps_the_item_for_another_try(hub):
     item = inbox.add(hub, None, [inbox.Upload("a.pdf", inbox.PDF, pdf())])
-    fake = FakePaperless(tasks=[{"status": "FAILURE", "result": "Not consuming a.pdf: It is a "
-                                 "duplicate of BHV (#12)."}])
+    fake = FakePaperless(tasks=[v3("failure", error_message="The file could not be read.")])
 
-    with pytest.raises(FilingError, match=r"duplicate of BHV \(#12\)"):
+    with pytest.raises(FilingError, match="The file could not be read"):
         file(hub, item, fake)
     assert inbox.get(hub, item)["paperless_task"] is None
+
+
+def test_a_duplicate_names_the_document_paperless_already_has(hub):
+    item = inbox.add(hub, None, [inbox.Upload("a.pdf", inbox.PDF, pdf())])
+    # v3.5 counts a duplicate as a success, with the original in related_document_ids too.
+    fake = FakePaperless(tasks=[v3("success", duplicate_of=12)])
+
+    with pytest.raises(FilingError, match=r"already has it \(duplicate of #12\)"):
+        file(hub, item, fake)
+    assert inbox.get(hub, item) is not None
+
+
+@pytest.mark.parametrize("row, filed", [
+    ({"status": "SUCCESS", "related_document": "43"}, 43),
+    ({"status": "FAILURE", "result": "Not consuming a.pdf: It is a duplicate of BHV (#12)."},
+     None),
+])
+def test_an_older_paperless_is_still_understood(hub, row, filed):
+    item = inbox.add(hub, None, [inbox.Upload("a.pdf", inbox.PDF, pdf())])
+    fake = FakePaperless(tasks=[row])
+
+    if filed:
+        assert file(hub, item, fake)["document_id"] == filed
+    else:
+        with pytest.raises(FilingError, match=r"duplicate of BHV \(#12\)"):
+            file(hub, item, fake)
 
 
 def test_a_key_paperless_refuses_is_named(hub):

@@ -5,9 +5,9 @@ never sees it. An upload is a task in Paperless: the hub sends the file, then as
 until Paperless says which document it became. Titles, names and files are personal data:
 never logged.
 
-Checked against Paperless-ngx v3 (2026-12): `post_document` answers the task's id as a JSON
-string, `/api/tasks/?task_id=` a list with its `status` (Celery's PENDING, STARTED, SUCCESS,
-FAILURE), `result` and `related_document`.
+Checked against Paperless-ngx v3.5.1 (2026-12): `post_document` answers the task's id as a
+JSON string, `/api/tasks/?task_id=` a list with its `status` (pending, started, success,
+failure, revoked) and `result_data` (see `_outcome`).
 """
 
 from __future__ import annotations
@@ -24,7 +24,9 @@ from .store import Store
 
 TIMEOUT_SECONDS = 30
 POLL_SECONDS = 2.0
-WAIT_SECONDS = 90.0  # longer than this, the task is answered as still running
+# Longer than this, the task is answered as still running. Claude Code's MCP client gives up
+# on a tool after about 60 s (2026-12), so the answer has to come well before that.
+WAIT_SECONDS = 40.0
 KINDS = ("correspondents", "document_types", "tags")
 Kind = Literal["correspondents", "document_types", "tags"]
 # A label the hub creates matches nothing on its own: Paperless's matching stays the owner's.
@@ -176,6 +178,29 @@ class TaskState:
     problem: str | None = None  # Paperless's own words, when it failed
 
 
+def _number(value: Any) -> int | None:
+    try:
+        return int(value) if value not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _outcome(row: dict[str, Any]) -> tuple[int | None, int | None, str | None]:
+    """The document a finished task made, the one it duplicates, and Paperless's words.
+
+    Paperless v3.5 answers `result_data` ({"document_id"}, {"duplicate_of"} or
+    {"error_message"}) and `related_document_ids`, which holds a duplicate's original too;
+    older versions `related_document` and `result`. Both are read."""
+    data = row.get("result_data")
+    data = data if isinstance(data, dict) else {}
+    document = _number(data.get("document_id"))
+    if document is None:
+        document = _number(row.get("related_document"))
+    duplicate = _number(data.get("duplicate_of"))
+    words = data.get("error_message") or data.get("reason") or row.get("result")
+    return document, duplicate, str(words) if words else None
+
+
 async def task(http: httpx.AsyncClient, conn: Connection, task_id: str) -> TaskState:
     found = await _get(http, conn, "/api/tasks/", {"task_id": task_id})
     rows = found if isinstance(found, list) else found.get("results") or []
@@ -183,15 +208,16 @@ async def task(http: httpx.AsyncClient, conn: Connection, task_id: str) -> TaskS
         return TaskState(done=False)
     row = rows[0]
     status = str(row.get("status") or "").upper()
-    if status == "SUCCESS":
-        related = row.get("related_document")
-        if related in (None, ""):
-            return TaskState(done=True, problem=str(row.get("result") or "No document came of it."))
-        return TaskState(done=True, document=int(related))
-    if status in ("FAILURE", "REVOKED"):
-        problem = str(row.get("result") or "Paperless could not take it.")
-        return TaskState(done=True, problem=problem)
-    return TaskState(done=False)
+    if status not in ("SUCCESS", "FAILURE", "REVOKED"):
+        return TaskState(done=False)
+    document, duplicate, words = _outcome(row)
+    if status == "SUCCESS" and document is not None:
+        return TaskState(done=True, document=document)
+    if duplicate is not None:
+        return TaskState(done=True,
+                         problem=f"Paperless already has it (duplicate of #{duplicate}).")
+    fallback = "No document came of it." if status == "SUCCESS" else "Paperless could not take it."
+    return TaskState(done=True, problem=words or fallback)
 
 
 async def wait(http: httpx.AsyncClient, conn: Connection, task_id: str,
