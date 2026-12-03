@@ -157,9 +157,10 @@ Three ways in:
      If a List field takes no variable: an empty *Dictionary*, *Set Dictionary Value* `note`,
      then `files`, and send that as the request body File with the header
      `Content-Type: application/json`.
-  5. *Get Dictionary Value* `detail` of the answer; *If* it has any value, *Show Alert* with it
-     (the hub's reason, such as a file over 25 MB); *Otherwise* *Show Notification* "In the hub
-     inbox".
+  5. *If* Contents of URL contains `"added"`: *Show Notification* "In the hub inbox";
+     *Otherwise*: *Show Alert* with Contents of URL (the hub's reason, such as a file over
+     25 MB, or the proxy's error while the hub restarts). Checked as text, since an answer
+     that is not JSON makes *Get Dictionary Value* fail.
 
   **Hub note**, a second shortcut:
   1. Its details: Show in Share Sheet, receiving Contacts, Email Addresses, Locations, Maps
