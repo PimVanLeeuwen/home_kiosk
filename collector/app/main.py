@@ -30,6 +30,8 @@ from . import (
     desk_headlines,
     documents_api,
     exposure_api,
+    inbox,
+    inbox_api,
     lights_api,
     logbuffer,
     mcp_server,
@@ -123,6 +125,7 @@ async def lifespan(app: FastAPI):
     agenda.ensure_tables(app.state.store)
     reminders.ensure_tables(app.state.store)
     todos.ensure_tables(app.state.store)
+    inbox.ensure_tables(app.state.store)
     desk_boards.ensure_tables(app.state.store)
     desk_headlines.ensure_tables(app.state.store)
     apple.ensure_tables(app.state.store)
@@ -198,6 +201,7 @@ app.include_router(portfolio_api.router)
 app.include_router(recipes_api.router)
 app.include_router(reminders_api.router)
 app.include_router(todos_api.router)
+app.include_router(inbox_api.router)
 
 # Claude asks the house here (plan.md M33): the read-only tools, and with the write token
 # (MCP_WRITE_TOKEN) also the ones that change something.
