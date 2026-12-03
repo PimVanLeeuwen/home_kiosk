@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import json
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -101,11 +102,20 @@ def test_the_page_submits_shows_and_drops(client):
     assert client.delete(f"/api/inbox/{item['id']}").status_code == 404
 
 
-def test_a_shortcut_sharing_one_file_sends_it_without_a_list(client):
-    body = {"note": "Receipt", "files": {"name": "IMG_0001", "data": b64(PDF)}}
-    answer = client.post("/api/inbox", json=body)
+ONE = {"name": "IMG_0001", "data": b64(PDF)}
+TWO = {"name": "IMG_0002", "data": b64(JPEG)}
+
+
+@pytest.mark.parametrize(("files", "names"), [
+    (ONE, ["IMG_0001"]),                                          # a list of one, as the item
+    (json.dumps(ONE), ["IMG_0001"]),                              # Set Dictionary Value: text
+    (f"{json.dumps(ONE)}\n{json.dumps(TWO)}", ["IMG_0001", "IMG_0002"]),  # one per line
+    (json.dumps([ONE, TWO]), ["IMG_0001", "IMG_0002"]),
+])
+def test_files_are_read_as_a_shortcut_sends_them(client, files, names):
+    answer = client.post("/api/inbox", json={"note": "Receipt", "files": files})
     assert answer.status_code == 200
-    assert [f["name"] for f in answer.json()["items"][0]["files"]] == ["IMG_0001"]
+    assert [f["name"] for f in answer.json()["items"][0]["files"]] == names
 
 
 def test_a_note_alone_is_an_item(client):
@@ -121,6 +131,7 @@ def test_a_note_alone_is_an_item(client):
     ({"files": [{"name": "empty.pdf", "data": ""}]}, "is empty"),
     ({"files": [{"name": f"{n}.pdf", "data": b64(PDF)} for n in range(11)]}, "files"),
     ({"note": "x" * 2001}, "note"),
+    ({"files": "IMG_0001.pdf"}, "files: Input should be a valid array"),
 ])
 def test_the_page_is_told_what_is_wrong(client, body, says):
     answer = client.post("/api/inbox", json=body)

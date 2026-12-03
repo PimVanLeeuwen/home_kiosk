@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import json
 import shutil
 import weakref
 from dataclasses import dataclass
@@ -72,6 +73,22 @@ def sniff(data: bytes) -> str | None:
     return None
 
 
+def _json_values(text: str) -> Any:
+    """The JSON values in a text, one after another, as a list; the text itself when it holds
+    anything else (validation then says what is wrong)."""
+    decoder = json.JSONDecoder()
+    found: list[Any] = []
+    rest = text.strip()
+    try:
+        while rest:
+            value, end = decoder.raw_decode(rest)
+            found.extend(value if isinstance(value, list) else [value])
+            rest = rest[end:].lstrip()
+    except ValueError:
+        return text
+    return found
+
+
 class SentFile(BaseModel):
     """A file as the hub's page sends it: its name and its bytes in base64."""
 
@@ -90,8 +107,12 @@ class Submit(BaseModel):
 
     @field_validator("files", mode="before")
     @classmethod
-    def _one_file_is_a_list(cls, files: Any) -> Any:
-        # An Apple Shortcut sends a list of one as that one item (the share sheet, plan.md M39).
+    def _as_a_shortcut_sends_them(cls, files: Any) -> Any:
+        # An Apple Shortcut (the share sheet, plan.md M39) sends a list of one as that one
+        # item, and Set Dictionary Value turns its dictionaries into text: their JSON, one per
+        # line.
+        if isinstance(files, str):
+            files = _json_values(files)
         return [files] if isinstance(files, dict) else files
 
     @model_validator(mode="after")
