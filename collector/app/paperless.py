@@ -78,12 +78,23 @@ def client(transport: httpx.AsyncBaseTransport | None = None) -> httpx.AsyncClie
     return httpx.AsyncClient(timeout=TIMEOUT_SECONDS, transport=transport)
 
 
-async def _get(http: httpx.AsyncClient, conn: Connection, path: str,
-               params: dict[str, Any] | None = None) -> Any:
+async def get(http: httpx.AsyncClient, conn: Connection, path: str,
+              params: dict[str, Any] | None = None) -> Any:
     answer = await http.get(f"{conn.base}{path}", headers=conn.headers, params=params)
     if answer.status_code in (401, 403):
         raise PaperlessError("Paperless refused the hub's key (PAPERLESS_API_KEY).")
     answer.raise_for_status()
+    return answer.json()
+
+
+async def patch(http: httpx.AsyncClient, conn: Connection, path: str,
+                body: dict[str, Any]) -> Any:
+    answer = await http.patch(f"{conn.base}{path}", headers=conn.headers, json=body)
+    if answer.status_code in (401, 403):
+        raise PaperlessError("Paperless refused the hub's key (PAPERLESS_API_KEY): it may not "
+                             "change documents.")
+    if answer.status_code >= 400:
+        raise PaperlessError(f"Paperless refused the change ({answer.status_code}).")
     return answer.json()
 
 
@@ -92,7 +103,7 @@ async def names(http: httpx.AsyncClient, conn: Connection, kind: Kind) -> dict[s
     found: dict[str, int] = {}
     page = 1
     while True:
-        answer = await _get(http, conn, f"/api/{kind}/",
+        answer = await get(http, conn, f"/api/{kind}/",
                             {"page": page, "page_size": 500, "fields": "id,name"})
         found.update({str(r["name"]): int(r["id"]) for r in answer.get("results") or []})
         if not answer.get("next"):
@@ -202,7 +213,7 @@ def _outcome(row: dict[str, Any]) -> tuple[int | None, int | None, str | None]:
 
 
 async def task(http: httpx.AsyncClient, conn: Connection, task_id: str) -> TaskState:
-    found = await _get(http, conn, "/api/tasks/", {"task_id": task_id})
+    found = await get(http, conn, "/api/tasks/", {"task_id": task_id})
     rows = found if isinstance(found, list) else found.get("results") or []
     if not rows:
         return TaskState(done=False)

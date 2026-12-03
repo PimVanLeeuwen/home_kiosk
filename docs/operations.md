@@ -131,6 +131,40 @@ method POST, request body JSON with `messages` = a list of one dictionary (`role
 the dictated question), then *Get dictionary value* `text`. A change it proposes comes back in
 `proposals` and is never made: open the Ask page for that.
 
+## Inbox
+
+Anything worth keeping goes into the hub's inbox (plan.md M39); Claude Code on the Mac files it
+into Paperless and the Obsidian vault (the `file-inbox` skill, daily at 12:30 and on request).
+Three ways in:
+
+- **The Inbox page** (`/now/inbox`): photos or files with a line of context, or only the line.
+- **The share sheet**: an Apple Shortcut posts to `/api/inbox` like the page does (no key: it
+  sends no Origin header, and the hub's writes are open on the LAN and tailnet). In Shortcuts,
+  make a new shortcut "Hub inbox":
+  1. Its details: Show in Share Sheet, receiving Images, PDFs and Files.
+  2. *Ask for Input*, Text, "What is it?" (leave it empty for none).
+  3. *Repeat with Each* item in Shortcut Input:
+     *Get Details of Files*, File Extension, of Repeat Item; *If* it is `heic`: *Convert Image*
+     (Repeat Item) to JPEG, *Set Variable* `file`; *Otherwise*: *Set Variable* `file` to Repeat
+     Item. Then *Base64 Encode* `file` (Line Breaks: None), *Dictionary* with `name` (*Get
+     Details of Files*, Name, of `file`) and `data` (the Base64 Encoded text), *Add to
+     Variable* `files`.
+  4. *Get Contents of URL* `https://<nas>.<tailnet>.ts.net/api/inbox`, method POST, request body
+     JSON: `note` = Provided Input, `files` = the variable `files` (an Array field set to it).
+  5. *Get Dictionary Value* `detail` of the answer; *If* it has any value, *Show Alert* with it
+     (the hub's reason, such as a file over 25 MB); *Otherwise* *Show Notification* "In the hub
+     inbox".
+
+  Text and links are not taken this way (the hub only accepts PDFs and photos as files): type
+  them on the Inbox page.
+- **Mail**: label a mail "Hub inbox" in Proton. Paperless takes its attachments, or the mail
+  itself when it has none, tagged "Hub inbox", and takes the label off again (two mail rules,
+  nas-docker `paperless/hub-inbox-rules.py`). Claude finds those documents with
+  `mailed_documents` and files them with `file_mailed_document`, which only names and labels
+  them and takes the tag off. This needs `PAPERLESS_API_KEY` to be allowed to change
+  documents too. Make the label in Proton before running the script; the Bridge shows it as
+  the folder `Labels/Hub inbox`.
+
 ## Claude Code and the hub's MCP server
 
 The hub answers MCP at `/mcp` (plan.md M33): read-only tools over what it already knows (the

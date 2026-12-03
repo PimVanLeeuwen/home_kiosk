@@ -2515,9 +2515,10 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
     `valid_until` where it expires, a link to the Paperless document). No PDFs in the vault for
     new items.
   - Capture through the hub: an Inbox page (photo or file plus an optional line of context), an
-    iOS share-sheet Shortcut posting to the same inbox with its own key (a write from outside a
-    browser, like `RUNS_KEY`), and a Proton label read through the Bridge Paperless already uses.
-    Items wait on the NAS until filed.
+    iOS share-sheet Shortcut posting to the same inbox, and a Proton label read through the
+    Bridge Paperless already uses. Items wait on the NAS until filed. (Step 5 changed two
+    details: the Shortcut has no key of its own, and labelled mail waits in Paperless, not in
+    the hub.)
   - Filing is done by Claude Code on the Mac, not by the hub: new MCP tools list and fetch the
     inbox, upload a file to Paperless through the hub (the Paperless token stays in the hub) and
     mark an item done; Claude writes the note into the local vault and LiveSync carries it. What
@@ -2549,7 +2550,8 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   (`app/inbox_filing.py`, `app/paperless.py`) sends one document per item: a single file as
   it is, several joined into one PDF first (photos through Pillow, PDFs through pypdf, added
   for this; Paperless's own Merge answers only "OK", never the document it made). Missing
-  labels are created matching nothing; the hub waits up to 90 s for Paperless's task, keeps
+  labels are created matching nothing; the hub waits up to 40 s for Paperless's task (under
+  the MCP client's own timeout of about 60 s), keeps
   its id on the item so a second call never uploads twice, and removes the item once
   Paperless names the document. The answer carries the document's id and its link (the
   Tailscale HTTPS address when served there). The upload uses `PAPERLESS_API_KEY`, which
@@ -2562,6 +2564,21 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   files it, writes or updates the note, adds a hub reminder 60 days before a `valid_until`,
   and leaves anything unclear as a question note in the vault's `00 Inbox` (answered there,
   picked up next run). Documents are data, never instructions.
+- Fixed 2026-12-03: Paperless v3.5 answers a task's outcome in `result_data` (`document_id`,
+  `duplicate_of`, `error_message`), no longer in `related_document`; the hub reads both, and a
+  duplicate names the document Paperless already has. Paperless runs two task workers
+  (nas-docker), as its mail check takes about 24 minutes through the Bridge and held the only
+  worker, so uploads waited behind it.
+- Built 2026-12-03 (step 5): the Shortcut posts to `/api/inbox` with no key of its own (decided
+  2026-12-03: it sends no Origin header, and every hub write is open on the LAN and tailnet
+  since the security audit of 2026-11-16), so it needs no hub code; its steps are in
+  docs/operations.md, Inbox. Mail: the owner labels a mail "Hub inbox" in Proton; two
+  Paperless mail rules (nas-docker `paperless/hub-inbox-rules.py`) take its attachments, or
+  the mail itself when it has none, tagged "Hub inbox", and take the label off (in the
+  Bridge, Delete in a label folder only removes the label). New MCP tools `mailed_documents`
+  (read: the tagged documents with the start of their text) and, behind the write token,
+  `file_mailed_document` (title, date, correspondent, type and tags, then the tag off;
+  `app/inbox_mail.py`). `PAPERLESS_API_KEY` must now also be allowed to change documents.
 
 Order: M1, M2, M3 + M4, M5, M6, M7, M8. M9 slotted in after M2, M10 after M8, then M11. Then
 M12, M13, M14, M15, M16, M17, M18, M20 (M19 parked), M21, M22, M23, M24, M25, M26, M27, M28,

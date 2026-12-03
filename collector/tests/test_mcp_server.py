@@ -223,7 +223,7 @@ def test_alerts_keep_open_incidents_and_drop_chat_ids_and_html():
 
 
 ALL_TOOLS = ["air", "alerts", "backups", "calendar", "docker", "forecast", "inbox_items",
-             "laundry", "lights", "media", "music", "nas", "paperless_labels",
+             "laundry", "lights", "mailed_documents", "media", "music", "nas", "paperless_labels",
              "outside_services", "reminders", "services", "todos", "train", "weather",
              "websites"]
 DEV_TOOLS = ["container_logs", "deployed_version", "hub_logs", "job_status", "panel_state",
@@ -245,7 +245,7 @@ def test_every_tool_answers_on_an_empty_hub(store):
     for name, result in results.items():
         if name == "music":  # asks Spotify itself, which is not set up here
             assert result.is_error and "not set up" in result.content[0].text
-        elif name == "paperless_labels":  # asks Paperless itself, which is not set up here
+        elif name in ("paperless_labels", "mailed_documents"):  # Paperless is not set up here
             assert result.is_error and "has no Paperless" in result.content[0].text
         else:
             assert not result.is_error, name
@@ -328,7 +328,7 @@ def test_the_write_and_developer_tools_only_show_with_the_token(store):
     writes = {"lights_room", "lights_change", "music_control", "music_volume",
               "music_play_favourite", "add_reminder", "tick_reminder", "add_todo",
               "tick_todo", "send_test_message", "file_inbox_item", "done_inbox_item",
-              "send_inbox_report"}
+              "file_mailed_document", "send_inbox_report"}
     # The developer tools read logs and raw payloads: only with the token too.
     assert plain == set(ALL_TOOLS)
     assert with_token == set(ALL_TOOLS + DEV_TOOLS) | writes

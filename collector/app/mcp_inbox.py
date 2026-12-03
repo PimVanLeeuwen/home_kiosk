@@ -8,7 +8,7 @@ token (mcp_server.py), like every write.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import UTC, date, datetime
 from typing import Any
 
@@ -17,7 +17,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import ToolAnnotations
 
-from . import inbox, inbox_filing, paperless
+from . import inbox, inbox_filing, inbox_mail, paperless
 from .alerts import core as alerts_core
 from .store import Store
 
@@ -26,6 +26,9 @@ SENDS = ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world
 READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 # Filing ends with the item gone from the hub (its files are then in Paperless).
 REMOVES = ToolAnnotations(read_only_hint=False, destructive_hint=True, open_world_hint=False)
+# Names and labels a document Paperless already has; asking twice changes nothing more.
+LABELS = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True,
+                         open_world_hint=False)
 
 
 def _hub_url(cfg: dict[str, Any]) -> str:
@@ -43,6 +46,21 @@ def listing(store: Store, cfg: dict[str, Any]) -> dict[str, Any]:
     return {"waiting": found["waiting"], "items": items}
 
 
+def filing(title: str, created: str | None, correspondent: str | None,
+           document_type: str | None, tags: list[str] | None) -> inbox_filing.Filing:
+    """What Claude chose, checked: a title, a date as YYYY-MM-DD, names trimmed."""
+    name = title.strip()
+    if not name or len(name) > 128:
+        raise ToolError("Give a title of 1 to 128 characters.")
+    try:
+        on = date.fromisoformat(created) if created else None
+    except ValueError:
+        raise ToolError(f"Give `created` as YYYY-MM-DD, not {created!r}.") from None
+    clean = tuple(t.strip() for t in tags or [] if t.strip())
+    return inbox_filing.Filing(name, on, (correspondent or "").strip() or None,
+                               (document_type or "").strip() or None, clean)
+
+
 def register(server: MCPServer, store: Callable[[], Store],
              config: Callable[[], dict[str, Any]], writes: bool,
              transport: Callable[[], httpx.AsyncBaseTransport | None] = lambda: None) -> None:
@@ -56,22 +74,34 @@ def register(server: MCPServer, store: Callable[[], Store],
         photo). An item without files is a note for the Obsidian vault only."""
         return listing(store(), config())
 
-    @server.tool(annotations=READ_ONLY)
-    async def paperless_labels() -> dict[str, Any]:
-        """The names Paperless already has: correspondents, document types and tags. Prefer
-        one of these when filing; a new name is created."""
-        s, cfg = store(), config()
-        conn = paperless.connection(cfg, s)
+    async def _with_paperless(work: Callable[[httpx.AsyncClient, paperless.Connection],
+                                             Awaitable[Any]]) -> Any:
+        conn = paperless.connection(config(), store())
         if conn is None:
             raise ToolError("The hub has no Paperless (its widget key or catalog entry is "
                             "missing).")
         try:
             async with paperless.client(transport()) as http:
-                return await paperless.labels(http, conn)
-        except paperless.PaperlessError as exc:
+                return await work(http, conn)
+        except (paperless.PaperlessError, inbox_filing.FilingError) as exc:
             raise ToolError(str(exc)) from None
         except httpx.HTTPError as exc:
             raise ToolError(f"Paperless did not answer ({type(exc).__name__}).") from None
+
+    @server.tool(annotations=READ_ONLY)
+    async def paperless_labels() -> dict[str, Any]:
+        """The names Paperless already has: correspondents, document types and tags. Prefer
+        one of these when filing; a new name is created."""
+        return await _with_paperless(paperless.labels)
+
+    @server.tool(annotations=READ_ONLY)
+    async def mailed_documents() -> dict[str, Any]:
+        """Documents Paperless took from the owner's "Hub inbox" mail label and that still
+        wait to be filed, oldest first: each one's id, the title Paperless gave it (the mail's
+        subject or the attachment's name), its file name and the start of its text. File each
+        with file_mailed_document; they are in Paperless already, so nothing is uploaded."""
+        found = await _with_paperless(inbox_mail.waiting)
+        return {"waiting": len(found), "documents": found}
 
     if not writes:
         return
@@ -87,20 +117,24 @@ def register(server: MCPServer, store: Callable[[], Store],
         paperless_labels, or new ones, which are created). Answers `filed` with the
         document's id and the link for the Obsidian note, or `processing` while Paperless
         is still reading it (call again; it never uploads twice)."""
-        name = title.strip()
-        if not name or len(name) > 128:
-            raise ToolError("Give a title of 1 to 128 characters.")
+        chosen = filing(title, created, correspondent, document_type, tags)
         try:
-            on = date.fromisoformat(created) if created else None
-        except ValueError:
-            raise ToolError(f"Give `created` as YYYY-MM-DD, not {created!r}.") from None
-        clean = tuple(t.strip() for t in tags or [] if t.strip())
-        filing = inbox_filing.Filing(name, on, (correspondent or "").strip() or None,
-                                     (document_type or "").strip() or None, clean)
-        try:
-            return await inbox_filing.file_item(store(), config(), item_id, filing, transport())
+            return await inbox_filing.file_item(store(), config(), item_id, chosen, transport())
         except inbox_filing.FilingError as exc:
             raise ToolError(str(exc)) from None
+
+    @server.tool(annotations=LABELS)
+    async def file_mailed_document(document_id: int, title: str, created: str | None = None,
+                                   correspondent: str | None = None,
+                                   document_type: str | None = None,
+                                   tags: list[str] | None = None) -> dict[str, Any]:
+        """File a document Paperless took from the owner's "Hub inbox" mail label (see
+        mailed_documents): set its title, `created` (the date on the document, YYYY-MM-DD),
+        `correspondent`, `document_type` and `tags` as for file_inbox_item, and take its
+        "Hub inbox" tag off. Answers `filed` with the link for the Obsidian note."""
+        chosen = filing(title, created, correspondent, document_type, tags)
+        return await _with_paperless(lambda http, conn: inbox_mail.file_document(
+            http, conn, store(), document_id, chosen))
 
     @server.tool(annotations=REMOVES)
     def done_inbox_item(item_id: int) -> dict[str, Any]:
