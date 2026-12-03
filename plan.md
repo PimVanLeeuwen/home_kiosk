@@ -2505,9 +2505,38 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   stay; a 2px hairline between the two other stories (a column of cells would push the second
   past the bottom edge under the hub's painted picture).
 
+**M39. Inbox to Obsidian** (added 2026-12-03)
+- Why: the Obsidian vault (synced through Self-hosted LiveSync and the NAS's CouchDB) is meant
+  to be where important things can be found again, but filing by hand falls behind, and a
+  document that does not come through the Paperless mail label gets lost. One place to drop
+  anything takes the filing decision away at the moment something arrives.
+- Decided 2026-12-03:
+  - Paperless keeps the files; the vault keeps one note per thing (what it is, dates, a
+    `valid_until` where it expires, a link to the Paperless document). No PDFs in the vault for
+    new items.
+  - Capture through the hub: an Inbox page (photo or file plus an optional line of context), an
+    iOS share-sheet Shortcut posting to the same inbox with its own key (a write from outside a
+    browser, like `RUNS_KEY`), and a Proton label read through the Bridge Paperless already uses.
+    Items wait on the NAS until filed.
+  - Filing is done by Claude Code on the Mac, not by the hub: new MCP tools list and fetch the
+    inbox, upload a file to Paperless through the hub (the Paperless token stays in the hub) and
+    mark an item done; Claude writes the note into the local vault and LiveSync carries it. What
+    Claude cannot place goes to the vault's Inbox folder with its question. A note with a
+    `valid_until` also gets a hub reminder before it expires.
+  - An exception to "no AI on mail or documents" (2026-10-23): Claude reads the items the owner
+    submits, and once, for building the vault, the existing Paperless documents and the NAS's
+    document shares. Mail Paperless takes in on its own stays AI-free.
+  - The vault is reorganised in full, in English, into numbered areas (Inbox, Personal, Home,
+    Car, Finance, Work, Projects, Travel, Archive), each with a home note, and a template per
+    note type.
+- Steps: (1) reorganise the vault and add the templates (no hub code; a backup first); (2) the
+  hub inbox: store, `POST /api/inbox`, the Inbox page; (3) the MCP tools and the Paperless
+  upload; (4) the Claude filing task and its instructions; (5) the Shortcut and the mail label;
+  (6) the one-off sweep of Paperless and the document shares.
+
 Order: M1, M2, M3 + M4, M5, M6, M7, M8. M9 slotted in after M2, M10 after M8, then M11. Then
 M12, M13, M14, M15, M16, M17, M18, M20 (M19 parked), M21, M22, M23, M24, M25, M26, M27, M28,
-M29, M30, M31, M32, M33, M34, M35, M36, M37.
+M29, M30, M31, M32, M33, M34, M35, M36, M37, M39.
 
 ## 4. Open items
 
