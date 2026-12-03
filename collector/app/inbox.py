@@ -27,7 +27,8 @@ TABLES = """
 CREATE TABLE IF NOT EXISTS inbox_item (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,  -- never reused: Claude files by id
     note       TEXT,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    paperless_task TEXT          -- the upload Paperless is still working on (inbox_filing)
 );
 CREATE TABLE IF NOT EXISTS inbox_file (
     item_id INTEGER NOT NULL REFERENCES inbox_item (id) ON DELETE CASCADE,
@@ -137,6 +138,9 @@ def ensure_tables(store: Store) -> None:
         return
     with store.connect() as conn:
         conn.executescript(TABLES)
+        columns = {r["name"] for r in conn.execute("PRAGMA table_info(inbox_item)")}
+        if "paperless_task" not in columns:  # an inbox from before filing (2026-12-03)
+            conn.execute("ALTER TABLE inbox_item ADD COLUMN paperless_task TEXT")
     _ready.add(store)
 
 
@@ -147,6 +151,11 @@ def folder(store: Store) -> Path:
 
 def _item_folder(store: Store, item_id: int) -> Path:
     return folder(store) / str(int(item_id))
+
+
+def file_url(item_id: int, n: int) -> str:
+    """Where the hub serves a file (inbox_api.show_file)."""
+    return f"/api/inbox/{int(item_id)}/files/{int(n)}"
 
 
 def count(store: Store) -> int:
@@ -188,6 +197,21 @@ def items(store: Store) -> list[dict[str, Any]]:
             {"n": f["n"], "name": f["name"], "type": f["type"], "size": f["size"]})
     return [{"id": r["id"], "note": r["note"], "created": r["created_at"],
              "files": by_item.get(r["id"], [])} for r in rows]
+
+
+def get(store: Store, item_id: int) -> dict[str, Any] | None:
+    """One waiting item with its files, and the Paperless task of an upload still running."""
+    with store.connect() as conn:
+        row = conn.execute("SELECT * FROM inbox_item WHERE id = ?", (item_id,)).fetchone()
+    if row is None:
+        return None
+    found = next(i for i in items(store) if i["id"] == item_id)
+    return found | {"paperless_task": row["paperless_task"]}
+
+
+def set_task(store: Store, item_id: int, task: str | None) -> None:
+    with store.connect() as conn:
+        conn.execute("UPDATE inbox_item SET paperless_task = ? WHERE id = ?", (task, item_id))
 
 
 def overview(store: Store, now: datetime | None = None) -> dict[str, Any]:

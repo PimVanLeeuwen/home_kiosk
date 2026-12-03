@@ -30,7 +30,7 @@ from mcp_types import ToolAnnotations
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from . import config, mcp_dev, mcp_writes
+from . import config, mcp_dev, mcp_inbox, mcp_writes
 from . import mcp_house as house
 from . import reminders as reminders_store
 from . import todos as todos_store
@@ -243,6 +243,7 @@ def build(store: Callable[[], Store], config: Callable[[], dict[str, Any]],
             raise ToolError("Spotify could not be reached.") from None
         return house.music(answer)
 
+    mcp_inbox.register(server, store, config, writes)
     if writes:
         mcp_dev.register(server, store, config, sched)
         mcp_writes.register(server, store, config, today_or)

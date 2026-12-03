@@ -19,6 +19,7 @@ from typing import Annotated, Any
 import httpx
 from fastapi import APIRouter, Query, Request
 
+from . import paperless
 from .models import DocumentHit, DocumentSearch
 from .sources.widgets import describe
 
@@ -32,14 +33,8 @@ TIMEOUT_SECONDS = 6
 
 def _paperless(request: Request) -> tuple[str, str] | None:
     """The Paperless base URL and token, as the service tile's widget has them."""
-    cfg = request.app.state.config
-    widgets = cfg.get("widgets") or {}
-    key = str((widgets.get("keys") or {}).get("paperless") or "").strip()
-    service = next((s for s in request.app.state.store.list_services()
-                    if s.widget == "paperless" and s.port), None)
-    if not key or service is None:
-        return None
-    return f"http://{widgets.get('host', 'localhost')}:{service.port}", key
+    conn = paperless.connection(request.app.state.config, request.app.state.store)
+    return (conn.base, conn.key) if conn else None
 
 
 async def search(base: str, key: str, q: str,

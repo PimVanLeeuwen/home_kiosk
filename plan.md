@@ -2544,6 +2544,16 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   never reused. The Inbox page (`/now/inbox`, in the palette): pick files (HEIC left out of the
   picker so an iPhone hands over a JPEG) with a note, the waiting items with thumbnails and
   their files, removal after a second tap. A quiet Inbox card on Home while anything waits.
+- Built 2026-12-03 (step 3): MCP tools `inbox_items` and `paperless_labels` (read) and, behind
+  the write token, `file_inbox_item` and `done_inbox_item` (`app/mcp_inbox.py`). Filing
+  (`app/inbox_filing.py`, `app/paperless.py`) sends one document per item: a single file as
+  it is, several joined into one PDF first (photos through Pillow, PDFs through pypdf, added
+  for this; Paperless's own Merge answers only "OK", never the document it made). Missing
+  labels are created matching nothing; the hub waits up to 90 s for Paperless's task, keeps
+  its id on the item so a second call never uploads twice, and removes the item once
+  Paperless names the document. The answer carries the document's id and its link (the
+  Tailscale HTTPS address when served there). The upload uses `PAPERLESS_API_KEY`, which
+  must now be allowed to add documents and labels.
 
 Order: M1, M2, M3 + M4, M5, M6, M7, M8. M9 slotted in after M2, M10 after M8, then M11. Then
 M12, M13, M14, M15, M16, M17, M18, M20 (M19 parked), M21, M22, M23, M24, M25, M26, M27, M28,

@@ -27,6 +27,8 @@ dependencies = [
     "anthropic>=2.3",
     # The hub's MCP server at /mcp (plan.md M33): Claude asks the house over the tailnet.
     "mcp>=2.3",
+    # The inbox (plan.md M39): an item's files joined into one PDF before Paperless gets it.
+    "pypdf>=7.2",
 ]
 
 [project.optional-dependencies]

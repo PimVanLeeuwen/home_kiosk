@@ -1,0 +1,115 @@
+"""The inbox over MCP (plan.md M39, step 3): what waits, Paperless's labels, and filing.
+
+Claude Code on the Mac files each item: it reads the files (downloading them from the `url`
+each one has), files them into Paperless here, and writes the note into the Obsidian vault
+itself. Reading is on both servers; filing and dropping only on the one behind the write
+token (mcp_server.py), like every write.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import date
+from typing import Any
+
+import httpx
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp_types import ToolAnnotations
+
+from . import inbox, inbox_filing, paperless
+from .store import Store
+
+READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=False)
+# Filing ends with the item gone from the hub (its files are then in Paperless).
+REMOVES = ToolAnnotations(read_only_hint=False, destructive_hint=True, open_world_hint=False)
+
+
+def _hub_url(cfg: dict[str, Any]) -> str:
+    return str((cfg.get("hub") or {}).get("url") or "").rstrip("/")
+
+
+def listing(store: Store, cfg: dict[str, Any]) -> dict[str, Any]:
+    """The waiting items, oldest first (the order to file them in), each file with its url."""
+    base = _hub_url(cfg)
+    found = inbox.overview(store)
+    items = [{"id": i["id"], "note": i["note"], "created": i["created"],
+              "files": [{"name": f["name"], "type": f["type"], "size": f["size"],
+                         "url": f"{base}{inbox.file_url(i['id'], f['n'])}"} for f in i["files"]]}
+             for i in reversed(found["items"])]
+    return {"waiting": found["waiting"], "items": items}
+
+
+def register(server: MCPServer, store: Callable[[], Store],
+             config: Callable[[], dict[str, Any]], writes: bool,
+             transport: Callable[[], httpx.AsyncBaseTransport | None] = lambda: None) -> None:
+    """Adds the inbox tools to `server`; the writes only when `writes`. `transport` is for
+    tests (Paperless)."""
+
+    @server.tool(annotations=READ_ONLY)
+    def inbox_items() -> dict[str, Any]:
+        """What waits in the hub's inbox to be filed, oldest first: each item's id, its note
+        (what the owner said it is) and its files with a url to download each (a PDF or a
+        photo). An item without files is a note for the Obsidian vault only."""
+        return listing(store(), config())
+
+    @server.tool(annotations=READ_ONLY)
+    async def paperless_labels() -> dict[str, Any]:
+        """The names Paperless already has: correspondents, document types and tags. Prefer
+        one of these when filing; a new name is created."""
+        s, cfg = store(), config()
+        conn = paperless.connection(cfg, s)
+        if conn is None:
+            raise ToolError("The hub has no Paperless (its widget key or catalog entry is "
+                            "missing).")
+        try:
+            async with paperless.client(transport()) as http:
+                return await paperless.labels(http, conn)
+        except paperless.PaperlessError as exc:
+            raise ToolError(str(exc)) from None
+        except httpx.HTTPError as exc:
+            raise ToolError(f"Paperless did not answer ({type(exc).__name__}).") from None
+
+    if not writes:
+        return
+
+    @server.tool(annotations=REMOVES)
+    async def file_inbox_item(item_id: int, title: str, created: str | None = None,
+                              correspondent: str | None = None, document_type: str | None = None,
+                              tags: list[str] | None = None) -> dict[str, Any]:
+        """File an inbox item's files into Paperless as one document (several files are
+        joined into one PDF), then remove the item from the hub. `title` is the document's
+        title; `created` the date on the document (YYYY-MM-DD), not today; `correspondent`
+        who it is from, `document_type` what it is, `tags` a few more (names from
+        paperless_labels, or new ones, which are created). Answers `filed` with the
+        document's id and the link for the Obsidian note, or `processing` while Paperless
+        is still reading it (call again; it never uploads twice)."""
+        name = title.strip()
+        if not name or len(name) > 128:
+            raise ToolError("Give a title of 1 to 128 characters.")
+        try:
+            on = date.fromisoformat(created) if created else None
+        except ValueError:
+            raise ToolError(f"Give `created` as YYYY-MM-DD, not {created!r}.") from None
+        clean = tuple(t.strip() for t in tags or [] if t.strip())
+        filing = inbox_filing.Filing(name, on, (correspondent or "").strip() or None,
+                                     (document_type or "").strip() or None, clean)
+        try:
+            return await inbox_filing.file_item(store(), config(), item_id, filing, transport())
+        except inbox_filing.FilingError as exc:
+            raise ToolError(str(exc)) from None
+
+    @server.tool(annotations=REMOVES)
+    def done_inbox_item(item_id: int) -> dict[str, Any]:
+        """Remove an inbox item and its files from the hub without Paperless: for a note-only
+        item once its note is in the vault, or a document Paperless already has. Not for an
+        item still to be filed."""
+        s = store()
+        item = inbox.get(s, item_id)
+        if item is None:
+            raise ToolError(f"No inbox item with id {item_id}; see the inbox_items tool.")
+        if item["paperless_task"]:
+            raise ToolError("Paperless is still reading this item; call file_inbox_item to "
+                            "finish it instead.")
+        inbox.remove(s, item_id)
+        return {"ok": True, "removed": item_id, "waiting": inbox.count(s)}
