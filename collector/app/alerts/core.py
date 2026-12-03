@@ -81,6 +81,8 @@ CATEGORIES = {
     "reminders": "Reminders",
     # The open todos, once a day (app/todos.py, plan.md M37).
     "todos": "Todos",
+    # What Claude filed from the inbox, once a run (app/mcp_inbox.py, plan.md M39).
+    "inbox": "Inbox",
     # Media requests and their status from Seerr's Webhook agent (nas-docker README, Alerts).
     "media": "Media requests",
     "manual": "Sent from the hub",

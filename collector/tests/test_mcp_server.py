@@ -327,7 +327,8 @@ def test_the_write_and_developer_tools_only_show_with_the_token(store):
 
     writes = {"lights_room", "lights_change", "music_control", "music_volume",
               "music_play_favourite", "add_reminder", "tick_reminder", "add_todo",
-              "tick_todo", "send_test_message", "file_inbox_item", "done_inbox_item"}
+              "tick_todo", "send_test_message", "file_inbox_item", "done_inbox_item",
+              "send_inbox_report"}
     # The developer tools read logs and raw payloads: only with the token too.
     assert plain == set(ALL_TOOLS)
     assert with_token == set(ALL_TOOLS + DEV_TOOLS) | writes

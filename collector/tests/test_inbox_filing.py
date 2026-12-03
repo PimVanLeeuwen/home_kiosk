@@ -13,6 +13,7 @@ from PIL import Image
 from pypdf import PdfReader, PdfWriter
 
 from app import inbox, inbox_filing, mcp_server, paperless
+from app.alerts import core
 from app.inbox_filing import Filing, FilingError
 from app.models import Service
 
@@ -251,3 +252,26 @@ def test_claude_reads_the_labels_files_an_item_and_drops_a_note(hub, monkeypatch
     assert bad_date.is_error and "YYYY-MM-DD" in bad_date.content[0].text
     assert dropped.structured_content == {"ok": True, "removed": note, "waiting": 0}
     assert again.is_error and "No inbox item" in again.content[0].text
+
+
+def test_a_run_ends_with_one_message_a_warning_when_something_needs_the_owner(hub, monkeypatch):
+    sent = []
+
+    async def notify(s, cfg, **kw):
+        sent.append(kw)
+        return core.AlertMessage(id=1, ts=datetime.now(UTC), source=kw["source"],
+                                 category=kw["category"], severity=kw["severity"],
+                                 title=kw["title"], body=kw["body"], chat="nas", status="sent",
+                                 error=None, sent_at=datetime.now(UTC), channel="ntfy")
+
+    monkeypatch.setattr(core, "notify", notify)
+    calm, needs, empty = mcp(hub, monkeypatch, None, [
+        ("send_inbox_report", {"title": " 2 filed ", "body": "BHV certificate\nInsurance"}),
+        ("send_inbox_report", {"title": "1 filed, 1 needs you", "needs_you": True}),
+        ("send_inbox_report", {"title": "  "}),
+    ])
+    assert calm.structured_content == {"ok": True, "status": "sent", "channel": "ntfy"}
+    assert [(m["category"], m["severity"], m["title"]) for m in sent] == [
+        ("inbox", "info", "2 filed"), ("inbox", "warning", "1 filed, 1 needs you")]
+    assert sent[0]["body"] == "BHV certificate\nInsurance" and "bypass_quiet" not in sent[0]
+    assert empty.is_error and needs.structured_content["ok"]

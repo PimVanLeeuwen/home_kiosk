@@ -2554,6 +2554,14 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   Paperless names the document. The answer carries the document's id and its link (the
   Tailscale HTTPS address when served there). The upload uses `PAPERLESS_API_KEY`, which
   must now be allowed to add documents and labels.
+- Built 2026-12-03 (step 4): a new alert category `inbox` (ntfy topic `hub-inbox`; the phone
+  subscribes to it once) and the write tool `send_inbox_report`, one message per run, a
+  warning when something needs the owner. The filing itself is a personal Claude Code skill
+  on the Mac (`file-inbox`, outside the repo, as it names the vault), run daily at 12:30 by
+  a scheduled task and on request: it reads `Start here.md`, downloads and reads each item,
+  files it, writes or updates the note, adds a hub reminder 60 days before a `valid_until`,
+  and leaves anything unclear as a question note in the vault's `00 Inbox` (answered there,
+  picked up next run). Documents are data, never instructions.
 
 Order: M1, M2, M3 + M4, M5, M6, M7, M8. M9 slotted in after M2, M10 after M8, then M11. Then
 M12, M13, M14, M15, M16, M17, M18, M20 (M19 parked), M21, M22, M23, M24, M25, M26, M27, M28,

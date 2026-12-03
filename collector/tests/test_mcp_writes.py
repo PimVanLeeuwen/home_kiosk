@@ -45,7 +45,7 @@ def test_write_tools_say_they_change_something_and_only_a_tick_removes(store):
     assert set(writes) == {"lights_room", "lights_change", "music_control", "music_volume",
                            "music_play_favourite", "add_reminder", "tick_reminder",
                            "add_todo", "tick_todo", "send_test_message",
-                           "file_inbox_item", "done_inbox_item"}
+                           "file_inbox_item", "done_inbox_item", "send_inbox_report"}
     # Ticking a todo off removes it, the hub's Undo is on its pages only; filing or dropping an
     # inbox item removes it from the hub.
     assert {n for n, t in writes.items() if t.annotations.destructive_hint} == {

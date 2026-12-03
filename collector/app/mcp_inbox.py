@@ -9,7 +9,7 @@ token (mcp_server.py), like every write.
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Any
 
 import httpx
@@ -18,8 +18,11 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import ToolAnnotations
 
 from . import inbox, inbox_filing, paperless
+from .alerts import core as alerts_core
 from .store import Store
 
+# A message to the owner's phone: changes nothing in the house.
+SENDS = ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=False)
 READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 # Filing ends with the item gone from the hub (its files are then in Paperless).
 REMOVES = ToolAnnotations(read_only_hint=False, destructive_hint=True, open_world_hint=False)
@@ -113,3 +116,19 @@ def register(server: MCPServer, store: Callable[[], Store],
                             "finish it instead.")
         inbox.remove(s, item_id)
         return {"ok": True, "removed": item_id, "waiting": inbox.count(s)}
+
+    @server.tool(annotations=SENDS)
+    async def send_inbox_report(title: str, body: str = "",
+                                needs_you: bool = False) -> dict[str, Any]:
+        """Send the owner one message about a filing run (ntfy, topic hub-inbox): a short
+        title ("2 filed, 1 needs you") and a few lines, one per item. `needs_you` when an item
+        waits for the owner (shown as a warning). Once per run, not per item; never the
+        contents of a document, account numbers or amounts."""
+        head = " ".join(title.split())[:120]
+        if not head:
+            raise ToolError("Give the message a title.")
+        sent = await alerts_core.notify(
+            store(), config(), source="inbox", category="inbox",
+            severity="warning" if needs_you else "info", title=head,
+            body=body.strip()[:1500], now=datetime.now(UTC))
+        return {"ok": sent.status == "sent", "status": sent.status, "channel": sent.channel}

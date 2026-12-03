@@ -55,6 +55,7 @@ _CATEGORIES: dict[str, list[tuple[str, ...]]] = {
     "train": [("Home", "/", "your train")],
     "reminders": [("Reminders page", "/reminders", "")],
     "todos": [("Todos page", "/todos", "")],
+    "inbox": [("Inbox page", "/now/inbox", ""), ("Paperless", "@paperless", "/", "")],
 }
 
 
