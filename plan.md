@@ -2588,7 +2588,14 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   it is. Claude reads Paperless through two new read-only MCP tools,
   `paperless_documents` (a page of documents, oldest id first, with labels by name, the link
   and the start of the text) and `paperless_document` (one with its whole text), in
-  `app/paperless_documents.py`; the sweep changes nothing in Paperless.
+  `app/paperless_documents.py`.
+- Decided 2026-12-04 (step 6): the sweep also tidies Paperless (titles, dates, correspondents,
+  types, tags; 293 documents had no type) through a write tool behind the token,
+  `relabel_document`, which sets what it is given on any document but never deletes, and
+  leaves documents waiting in the mail inbox to `file_mailed_document`. Duplicates are listed
+  for the owner, not removed. Purchases get a note per thing worth tracking (a warranty, a
+  price) and one log note per year for the rest; mails kept as documents get one line in
+  their group's note.
 
 Order: M1, M2, M3 + M4, M5, M6, M7, M8. M9 slotted in after M2, M10 after M8, then M11. Then
 M12, M13, M14, M15, M16, M17, M18, M20 (M19 parked), M21, M22, M23, M24, M25, M26, M27, M28,

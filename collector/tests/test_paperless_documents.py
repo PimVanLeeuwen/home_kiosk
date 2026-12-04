@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+import json
+from datetime import date
 from typing import Any
 
 import httpx
@@ -112,3 +114,93 @@ def test_claude_reads_paperless_over_mcp_without_the_write_token(hub, monkeypatc
     assert [d["id"] for d in listed.structured_content["documents"]] == [1, 2, 3]
     assert one.structured_content["title"] == "Doc 2"
     assert missing.is_error and "no document #9" in missing.content[0].text
+
+
+class WritablePaperless(FakePaperless):
+    """The same Paperless, which also takes changes and new labels; document 5 waits in the
+    mail inbox (tag 9)."""
+
+    def __init__(self):
+        super().__init__()
+        self.labels["tags"]["Hub inbox"] = 9
+        self.docs[5]["tags"] = [9]
+        self.patched: list[tuple[int, dict[str, Any]]] = []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        parts = request.url.path.strip("/").split("/")
+        if request.method == "PATCH":
+            body = json.loads(request.content)
+            self.patched.append((int(parts[2]), body))
+            self.docs[int(parts[2])].update(body)
+            return httpx.Response(200, json=self.docs[int(parts[2])])
+        if request.method == "POST":
+            made = json.loads(request.content)
+            ident = 100 + sum(len(v) for v in self.labels.values())
+            self.labels[parts[1]][made["name"]] = ident
+            return httpx.Response(201, json={"id": ident, "name": made["name"]})
+        return super().__call__(request)
+
+
+def relabel(fake, *args, **kwargs):
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(fake)) as http:
+            conn = paperless.Connection("http://nas:8010", "secret", 8010)
+            return await sweep.relabel(http, conn, *args, **kwargs)
+    return asyncio.run(go())
+
+
+def test_relabel_sets_what_is_given_and_leaves_the_rest(hub):
+    fake = WritablePaperless()
+    answer = relabel(fake, hub, 2, title="Payslip March 2024", created=date(2024, 3, 22),
+                     correspondent="EuFlex", tags=["work"])
+
+    euflex = fake.labels["correspondents"]["EuFlex"]
+    work = fake.labels["tags"]["work"]
+    assert fake.patched == [(2, {"title": "Payslip March 2024", "created": "2024-03-22",
+                                 "correspondent": euflex, "tags": [work]})]
+    assert answer == {"status": "changed", "document_id": 2,
+                      "changed": ["correspondent", "created", "tags", "title"],
+                      "link": "https://nas.example.ts.net:18010/documents/2/details",
+                      "created_labels": ["correspondent EuFlex", "tag work"]}
+    assert fake.docs[2]["document_type"] == 4  # not given: unchanged
+
+
+def test_relabel_with_no_tags_removes_them_and_finds_names_without_case(hub):
+    fake = WritablePaperless()
+    relabel(fake, hub, 2, document_type="certificate", tags=[])
+    assert fake.patched == [(2, {"document_type": 4, "tags": []})]
+
+
+@pytest.mark.parametrize(("ident", "kwargs", "says"), [
+    (2, {}, "at least one"),
+    (9, {"title": "x"}, "no document #9"),
+    (5, {"title": "x"}, "file_mailed_document"),
+    (2, {"tags": ["hub inbox"]}, "mail rules"),
+])
+def test_relabel_refuses(hub, ident, kwargs, says):
+    fake = WritablePaperless()
+    with pytest.raises(sweep.RelabelError, match=says):
+        relabel(fake, hub, ident, **kwargs)
+    assert fake.patched == []
+
+
+def test_claude_relabels_over_mcp_only_with_the_write_token(hub, monkeypatch):
+    fake = WritablePaperless()
+    real = paperless.client
+    monkeypatch.setattr(paperless, "client", lambda transport=None: real(httpx.MockTransport(fake)))
+
+    async def ask(writes):
+        async with Client(mcp_server.build(lambda: hub, lambda: CFG, writes=writes)) as client:
+            names = {t.name for t in (await client.list_tools()).tools}
+            if not writes:
+                return names, None, None
+            return names, *[await client.call_tool("relabel_document", args) for args in (
+                {"document_id": 3, "title": " Rental contract ", "created": "2023-07-01"},
+                {"document_id": 3, "created": "1 July"})]
+
+    plain, _, _ = asyncio.run(ask(False))
+    assert "relabel_document" not in plain
+    _, done, bad = asyncio.run(ask(True))
+    assert done.structured_content["changed"] == ["created", "title"]
+    assert fake.docs[3]["title"] == "Rental contract"
+    assert bad.is_error and "YYYY-MM-DD" in bad.content[0].text

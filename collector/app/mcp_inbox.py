@@ -50,16 +50,27 @@ def listing(store: Store, cfg: dict[str, Any]) -> dict[str, Any]:
 def filing(title: str, created: str | None, correspondent: str | None,
            document_type: str | None, tags: list[str] | None) -> inbox_filing.Filing:
     """What Claude chose, checked: a title, a date as YYYY-MM-DD, names trimmed."""
+    clean = tuple(t.strip() for t in tags or [] if t.strip())
+    return inbox_filing.Filing(_title(title), _day(created), _name(correspondent),
+                               _name(document_type), clean)
+
+
+def _title(title: str) -> str:
     name = title.strip()
     if not name or len(name) > 128:
         raise ToolError("Give a title of 1 to 128 characters.")
+    return name
+
+
+def _day(created: str | None) -> date | None:
     try:
-        on = date.fromisoformat(created) if created else None
+        return date.fromisoformat(created) if created else None
     except ValueError:
         raise ToolError(f"Give `created` as YYYY-MM-DD, not {created!r}.") from None
-    clean = tuple(t.strip() for t in tags or [] if t.strip())
-    return inbox_filing.Filing(name, on, (correspondent or "").strip() or None,
-                               (document_type or "").strip() or None, clean)
+
+
+def _name(name: str | None) -> str | None:
+    return (name or "").strip() or None
 
 
 def register(server: MCPServer, store: Callable[[], Store],
@@ -84,7 +95,8 @@ def register(server: MCPServer, store: Callable[[], Store],
         try:
             async with paperless.client(transport()) as http:
                 return await work(http, conn)
-        except (paperless.PaperlessError, inbox_filing.FilingError) as exc:
+        except (paperless.PaperlessError, inbox_filing.FilingError,
+                sweep.RelabelError) as exc:
             raise ToolError(str(exc)) from None
         except httpx.HTTPError as exc:
             raise ToolError(f"Paperless did not answer ({type(exc).__name__}).") from None
@@ -154,6 +166,23 @@ def register(server: MCPServer, store: Callable[[], Store],
         chosen = filing(title, created, correspondent, document_type, tags)
         return await _with_paperless(lambda http, conn: inbox_mail.file_document(
             http, conn, store(), document_id, chosen))
+
+    @server.tool(annotations=LABELS)
+    async def relabel_document(document_id: int, title: str | None = None,
+                               created: str | None = None, correspondent: str | None = None,
+                               document_type: str | None = None,
+                               tags: list[str] | None = None) -> dict[str, Any]:
+        """Tidy any Paperless document during the sweep: set its title, `created`
+        (YYYY-MM-DD), `correspondent`, `document_type` and/or `tags`; what is not given stays
+        as it is. `tags` replaces all its tags ([] removes them). Names as for
+        file_inbox_item (new ones are created). Never deletes; a document still tagged "Hub
+        inbox" goes through file_mailed_document."""
+        name = None if title is None else _title(title)
+        on = _day(created)
+        clean = None if tags is None else [t.strip() for t in tags if t.strip()]
+        return await _with_paperless(lambda http, conn: sweep.relabel(
+            http, conn, store(), document_id, name, on, _name(correspondent),
+            _name(document_type), clean))
 
     @server.tool(annotations=REMOVES)
     def done_inbox_item(item_id: int) -> dict[str, Any]:

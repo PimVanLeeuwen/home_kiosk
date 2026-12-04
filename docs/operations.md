@@ -189,7 +189,9 @@ Three ways in:
 - **The sweep** (once, plan.md M39 step 6): `paperless_documents` pages through every document
   in Paperless (labels by name, the link, the start of the text) and `paperless_document`
   gives one with its whole text, so Claude can write a vault note per thing. Both only read,
-  with the same key, and need no write token.
+  with the same key, and need no write token. `relabel_document` (write token) tidies a
+  document on the way: its title, date, correspondent, type or tags; it never deletes, and
+  leaves documents still tagged "Hub inbox" to `file_mailed_document`.
 
 ## Claude Code and the hub's MCP server
 
