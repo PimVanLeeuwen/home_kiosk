@@ -186,6 +186,10 @@ Three ways in:
   them and takes the tag off. This needs `PAPERLESS_API_KEY` to be allowed to change
   documents too. Make the label in Proton before running the script; the Bridge shows it as
   the folder `Labels/Hub inbox`.
+- **The sweep** (once, plan.md M39 step 6): `paperless_documents` pages through every document
+  in Paperless (labels by name, the link, the start of the text) and `paperless_document`
+  gives one with its whole text, so Claude can write a vault note per thing. Both only read,
+  with the same key, and need no write token.
 
 ## Claude Code and the hub's MCP server
 

@@ -2579,6 +2579,16 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   (read: the tagged documents with the start of their text) and, behind the write token,
   `file_mailed_document` (title, date, correspondent, type and tags, then the tag off;
   `app/inbox_mail.py`). `PAPERLESS_API_KEY` must now also be allowed to change documents.
+- Decided 2026-12-04 (step 6): the sweep gives every Paperless document a vault note, grouped
+  into the areas' folders by thing (not one note per receipt where a thing has several); the
+  17 PDFs still in the vault go to Paperless through the inbox and leave the vault once the
+  owner has checked the list; on the NAS's `files` share, the owner's personal papers, club
+  and other small folders are read too (not university, the old Obsidian notes, pictures or
+  game backups), and their documents go into Paperless through the inbox, the share left as
+  it is. Claude reads Paperless through two new read-only MCP tools,
+  `paperless_documents` (a page of documents, oldest id first, with labels by name, the link
+  and the start of the text) and `paperless_document` (one with its whole text), in
+  `app/paperless_documents.py`; the sweep changes nothing in Paperless.
 
 Order: M1, M2, M3 + M4, M5, M6, M7, M8. M9 slotted in after M2, M10 after M8, then M11. Then
 M12, M13, M14, M15, M16, M17, M18, M20 (M19 parked), M21, M22, M23, M24, M25, M26, M27, M28,

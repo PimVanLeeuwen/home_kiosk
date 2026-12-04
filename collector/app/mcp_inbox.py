@@ -18,6 +18,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import ToolAnnotations
 
 from . import inbox, inbox_filing, inbox_mail, paperless
+from . import paperless_documents as sweep
 from .alerts import core as alerts_core
 from .store import Store
 
@@ -102,6 +103,24 @@ def register(server: MCPServer, store: Callable[[], Store],
         with file_mailed_document; they are in Paperless already, so nothing is uploaded."""
         found = await _with_paperless(inbox_mail.waiting)
         return {"waiting": len(found), "documents": found}
+
+    @server.tool(annotations=READ_ONLY)
+    async def paperless_documents(page: int = 1, page_size: int = sweep.PAGE_SIZE,
+                                  text_chars: int = sweep.TEXT_CHARS
+                                  ) -> dict[str, Any]:
+        """Every document in Paperless, one page at a time, oldest id first: id, title, date,
+        file name, correspondent, document type and tags by name, its link for an Obsidian
+        note, and the start of its text (`text_chars`, up to 6000; `text_cut` says there is
+        more). `count` and `pages` say how far there is to go; `page_size` up to 100. For the
+        one-off sweep that builds the vault; it changes nothing."""
+        return await _with_paperless(lambda http, conn: sweep.page(
+            http, conn, store(), page, page_size, text_chars))
+
+    @server.tool(annotations=READ_ONLY)
+    async def paperless_document(document_id: int) -> dict[str, Any]:
+        """One Paperless document as in paperless_documents, with its whole text."""
+        return await _with_paperless(lambda http, conn: sweep.document(
+            http, conn, store(), document_id))
 
     if not writes:
         return

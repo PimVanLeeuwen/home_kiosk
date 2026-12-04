@@ -223,9 +223,11 @@ def test_alerts_keep_open_incidents_and_drop_chat_ids_and_html():
 
 
 ALL_TOOLS = ["air", "alerts", "backups", "calendar", "docker", "forecast", "inbox_items",
-             "laundry", "lights", "mailed_documents", "media", "music", "nas", "paperless_labels",
-             "outside_services", "reminders", "services", "todos", "train", "weather",
-             "websites"]
+             "laundry", "lights", "mailed_documents", "media", "music", "nas", "paperless_document",
+             "paperless_documents", "paperless_labels", "outside_services", "reminders",
+             "services", "todos", "train", "weather", "websites"]
+ARGS = {"paperless_document": {"document_id": 1}}
+PAPERLESS = {"paperless_labels", "mailed_documents", "paperless_documents", "paperless_document"}
 DEV_TOOLS = ["container_logs", "deployed_version", "hub_logs", "job_status", "panel_state",
              "source_sample"]
 
@@ -238,14 +240,14 @@ def test_every_tool_answers_on_an_empty_hub(store):
 
     async def ask():
         async with Client(server) as client:
-            return {name: await client.call_tool(name, {}) for name in ALL_TOOLS}
+            return {name: await client.call_tool(name, ARGS.get(name, {})) for name in ALL_TOOLS}
 
     results = asyncio.run(ask())
 
     for name, result in results.items():
         if name == "music":  # asks Spotify itself, which is not set up here
             assert result.is_error and "not set up" in result.content[0].text
-        elif name in ("paperless_labels", "mailed_documents"):  # Paperless is not set up here
+        elif name in PAPERLESS:  # Paperless is not set up here
             assert result.is_error and "has no Paperless" in result.content[0].text
         else:
             assert not result.is_error, name
