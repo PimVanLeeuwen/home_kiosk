@@ -51,6 +51,31 @@ def test_monthly_falls_on_its_day_or_the_last_day():
     assert reminders.next_day(last, date(2026, 2, 1)) == date(2026, 2, 28)
 
 
+def test_every_n_months_counts_from_the_first_time_it_falls():
+    quarterly = draft(start=date(2027, 1, 1), kind="monthly", day=1, months=3)
+    assert days(quarterly, date(2027, 1, 1), 365) == [
+        "2027-01-01", "2027-04-01", "2027-07-01", "2027-10-01"]
+    # The 1st has passed on 15 January, so it first falls on 1 February.
+    later = draft(start=date(2027, 1, 15), kind="monthly", day=1, months=3)
+    assert reminders.next_day(later, date(2027, 1, 15)) == date(2027, 2, 1)
+    assert reminders.next_day(later, date(2027, 2, 2)) == date(2027, 5, 1)
+    last = draft(start=date(2027, 1, 31), kind="monthly", day="last", months=2)
+    assert days(last, date(2027, 1, 1), 120) == ["2027-01-31", "2027-03-31"]
+    yearly = draft(start=date(2027, 1, 1), kind="monthly", day=31, months=12)
+    assert reminders.next_day(yearly, date(2027, 2, 1)) == date(2028, 1, 31)
+
+
+def test_monthly_reminders_from_before_the_interval_stay_monthly():
+    # Saved before M40 without `months`, and with `every` left over from "Every 3 days".
+    old = Repeat.model_validate({"kind": "monthly", "every": 3, "unit": "days",
+                                 "weekdays": [], "day": 5})
+    assert old.months == 1
+    r = Draft(title="Rent", start=date(2027, 1, 1), repeat=old)
+    assert days(r, date(2027, 1, 1), 70) == ["2027-01-05", "2027-02-05", "2027-03-05"]
+    with pytest.raises(ValueError):
+        Repeat(kind="monthly", months=13)
+
+
 def test_yearly_falls_on_its_date_and_29_february_on_the_28th():
     leap = draft(start=date(2024, 2, 29), kind="yearly")
     assert reminders.next_day(leap, date(2026, 1, 1)) == date(2026, 2, 28)

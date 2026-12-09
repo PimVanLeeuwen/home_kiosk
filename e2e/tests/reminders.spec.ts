@@ -7,7 +7,7 @@ const today = (() => {
 
 const BINS = {
   id: 1, title: 'Bins out', start: today, at: '07:30', notify: 'evening', next: today,
-  repeat: { kind: 'every', every: 2, unit: 'weeks', weekdays: [], day: 1 },
+  repeat: { kind: 'every', every: 2, unit: 'weeks', weekdays: [], day: 1, months: 1 },
 }
 const answer = (reminders: unknown[], done = false) => ({
   as_of: new Date().toISOString(), stale: false, today,

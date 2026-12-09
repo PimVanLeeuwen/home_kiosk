@@ -2684,6 +2684,12 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   sent anyway and keeps the reason; a round every 15 minutes tries every sent invoice not yet
   filed, and the page shows "Filing in Paperless…" (asking every 10 seconds), "In Paperless ↗"
   (a link to the document) or the reason with Try again (`POST /api/invoices/{id}/file`).
+- Built 2026-12-09 (step 5): a monthly reminder repeats every 1 to 12 months
+  (`repeat.months`), counted from the month it first falls in: its start's, or the next one
+  when its day has passed by then ("from 15 January, every 3 months on the 1st" falls on 1
+  February, 1 May, ...). A new field rather than `every`, which the form leaves over from
+  "Every N days" when switching to Monthly; reminders saved before have no `months` and stay
+  monthly. The form reads "Every [3] months on the [1]", the list "Every 3 months on the 1st".
 
 Order: M1, M2, M3 + M4, M5, M6, M7, M8. M9 slotted in after M2, M10 after M8, then M11. Then
 M12, M13, M14, M15, M16, M17, M18, M20 (M19 parked), M21, M22, M23, M24, M25, M26, M27, M28,

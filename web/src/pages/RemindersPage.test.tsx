@@ -6,7 +6,7 @@ import { failWith, sentBody, stubApi } from '../test/stubApi'
 const NOW = new Date(2026, 10, 4, 9, 0)
 const BINS = {
   id: 1, title: 'Bins out', start: '2026-11-04', at: '07:30', notify: 'evening' as const, next: '2026-11-04',
-  repeat: { kind: 'every' as const, every: 2, unit: 'weeks' as const, weekdays: [], day: 1 as const },
+  repeat: { kind: 'every' as const, every: 2, unit: 'weeks' as const, weekdays: [], day: 1 as const, months: 1 },
 }
 const DATA: Reminders = {
   as_of: NOW.toISOString(), stale: false, today: '2026-11-04',
@@ -51,6 +51,27 @@ describe('RemindersPage', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Bins out done' }))
     await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Bins out done' })).toHaveAttribute('aria-checked', 'true'))
     expect(sentBody(fetchMock, 'POST', '/api/reminders/1/done')).toEqual({ day: '2026-11-04', done: true })
+  })
+
+  it('adds a reminder every few months', async () => {
+    const fetchMock = stubApi({ '/api/reminders': DATA, 'POST /api/reminders': DATA })
+    renderRoute('/now/reminders')
+
+    const form = await screen.findByRole('form', { name: 'Add a reminder' })
+    fireEvent.change(within(form).getByLabelText('Title'), { target: { value: 'Send the invoice' } })
+    fireEvent.click(within(form).getByRole('radio', { name: 'Monthly' }))
+    const months = within(form).getByRole('spinbutton', { name: 'How many months' })
+    expect(months).toHaveValue(1)
+    expect(within(form).getByText(/month on the/)).toBeInTheDocument()
+    fireEvent.change(months, { target: { value: '40' } })
+    expect(months).toHaveValue(12)
+    fireEvent.change(months, { target: { value: '3' } })
+    expect(within(form).getByText(/months on the/)).toBeInTheDocument()
+    fireEvent.click(within(form).getByRole('button', { name: 'Add reminder' }))
+
+    await waitFor(() => expect(sentBody(fetchMock, 'POST', '/api/reminders')).toMatchObject({
+      title: 'Send the invoice', repeat: { kind: 'monthly', day: 1, months: 3 },
+    }))
   })
 
   it('changes and deletes a reminder, and says why a write failed', async () => {

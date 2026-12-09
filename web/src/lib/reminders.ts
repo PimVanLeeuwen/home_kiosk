@@ -15,6 +15,8 @@ export interface Repeat {
   weekdays: number[]
   /** The day of the month, or the last one, for monthly. */
   day: number | 'last'
+  /** Every N months, for monthly (1 to MAX_MONTHS). */
+  months: number
 }
 
 export interface ReminderDraft {
@@ -50,7 +52,10 @@ export interface Reminders {
   reminders: Reminder[]
 }
 
-export const NO_REPEAT: Repeat = { kind: 'none', every: 1, unit: 'days', weekdays: [], day: 1 }
+export const NO_REPEAT: Repeat = { kind: 'none', every: 1, unit: 'days', weekdays: [], day: 1, months: 1 }
+
+/** The longest interval of a monthly reminder, as the hub allows. */
+export const MAX_MONTHS = 12
 
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -77,7 +82,7 @@ function list(words: string[]): string {
   return words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
 }
 
-/** "Once", "Every 2 weeks", "Every Mon and Thu", "Monthly on the last day", "Every year on 4 Nov". */
+/** "Once", "Every 2 weeks", "Every Mon and Thu", "Monthly on the last day", "Every 3 months on the 1st", "Every year on 4 Nov". */
 export function repeatText(r: Pick<ReminderDraft, 'start' | 'repeat'>): string {
   const rep = r.repeat
   switch (rep.kind) {
@@ -88,8 +93,10 @@ export function repeatText(r: Pick<ReminderDraft, 'start' | 'repeat'>): string {
       return `Every ${rep.every} ${rep.unit}`
     case 'weekly':
       return `Every ${list(rep.weekdays.map((d) => WEEKDAYS[d]))}`
-    case 'monthly':
-      return rep.day === 'last' ? 'Monthly on the last day' : `Monthly on the ${ordinal(rep.day)}`
+    case 'monthly': {
+      const on = rep.day === 'last' ? 'the last day' : `the ${ordinal(rep.day)}`
+      return rep.months > 1 ? `Every ${rep.months} months on ${on}` : `Monthly on ${on}`
+    }
     case 'yearly':
       return `Every year on ${dayMonth.format(localDay(r.start))}`
   }

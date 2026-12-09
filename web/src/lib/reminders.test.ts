@@ -11,6 +11,8 @@ describe('reminders wording', () => {
     expect(repeatText(r({ kind: 'monthly', day: 22 }))).toBe('Monthly on the 22nd')
     expect(repeatText(r({ kind: 'monthly', day: 11 }))).toBe('Monthly on the 11th')
     expect(repeatText(r({ kind: 'monthly', day: 'last' }))).toBe('Monthly on the last day')
+    expect(repeatText(r({ kind: 'monthly', day: 1, months: 3 }))).toBe('Every 3 months on the 1st')
+    expect(repeatText(r({ kind: 'monthly', day: 'last', months: 2 }))).toBe('Every 2 months on the last day')
     expect(repeatText(r({ kind: 'yearly' }))).toBe('Every year on 4 Nov')
   })
 

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { cn } from '../../lib/cn'
-import { NO_REPEAT, WEEKDAYS, type Notify, type ReminderDraft, type RepeatKind } from '../../lib/reminders'
+import { MAX_MONTHS, NO_REPEAT, WEEKDAYS, type Notify, type ReminderDraft, type RepeatKind } from '../../lib/reminders'
 import { Button } from '../ui/Button'
 import { inlineInputClass, inputClass } from '../ui/fieldStyles'
 import { Segmented } from '../ui/Segmented'
@@ -127,7 +127,17 @@ export function ReminderForm({ initial, editing, busy, onSave, onCancel }: Props
         )}
         {rep.kind === 'monthly' && (
           <div className="mt-3 flex flex-wrap items-center gap-2 text-small">
-            On the
+            Every
+            <input
+              aria-label="How many months"
+              type="number"
+              min={1}
+              max={MAX_MONTHS}
+              className={cn(inlineInputClass, 'w-16')}
+              value={rep.months}
+              onChange={(e) => setRepeat({ months: Math.max(1, Math.min(MAX_MONTHS, Number(e.target.value) || 1)) })}
+            />
+            {rep.months === 1 ? 'month' : 'months'} on the
             <select
               aria-label="Day of the month"
               className={inlineInputClass}

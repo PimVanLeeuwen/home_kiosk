@@ -2,8 +2,8 @@
 for the Door panel, a card on Home and an ntfy message.
 
 A reminder has a title, a date and an optional time, and repeats never, every N days or
-weeks, weekly on chosen days, monthly on a day (or the last day), or yearly, counted from
-its date. Ticking one off marks that day's occurrence, never the series. Each reminder
+weeks, weekly on chosen days, every N months on a day (or the last day), or yearly, counted
+from its date. Ticking one off marks that day's occurrence, never the series. Each reminder
 chooses its ntfy message: none, at its time (08:00 without one), an hour before, or the
 evening before at 20:00; `due` sends each one once.
 
@@ -54,6 +54,7 @@ WHOLE_DAY_AT = time(8, 0)  # "at its time" for a reminder without one
 EVENING_AT = time(20, 0)  # "the evening before"
 LATE = timedelta(hours=2)  # a message missed by more than this (the hub was down) is not sent
 AHEAD_DAYS = 400  # how far `next_day` looks: a yearly one always falls inside
+MAX_MONTHS = 12  # every N months at most; inside AHEAD_DAYS too
 
 
 class Repeat(BaseModel):
@@ -62,6 +63,8 @@ class Repeat(BaseModel):
     unit: Literal["days", "weeks"] = "days"  # ... days or weeks
     weekdays: list[Annotated[int, Field(ge=0, le=6)]] = []  # Monday 0, for weekly
     day: Annotated[int, Field(ge=1, le=31)] | Literal["last"] = 1  # for monthly
+    # Every N months, for monthly; missing in reminders from before M40, so 1.
+    months: Annotated[int, Field(ge=1, le=MAX_MONTHS)] = 1
 
     @model_validator(mode="after")
     def _complete(self) -> Repeat:
@@ -103,6 +106,22 @@ def _last_day(year: int, month: int) -> int:
     return calendar.monthrange(year, month)[1]
 
 
+def _month_day(rep: Repeat, year: int, month: int) -> int:
+    last = _last_day(year, month)
+    return last if rep.day == "last" else min(rep.day, last)
+
+
+def _month_number(day: date) -> int:
+    return day.year * 12 + day.month - 1
+
+
+def _first_month(r: Draft) -> int:
+    """The month a monthly reminder first falls in: its start's, or the next one when the
+    day has passed by then. Every N months counts from there."""
+    first = _month_number(r.start)
+    return first if r.start.day <= _month_day(r.repeat, r.start.year, r.start.month) else first + 1
+
+
 def occurs(r: Draft, day: date) -> bool:
     """Whether the reminder falls on `day`. A monthly day past the month's end falls on its
     last day (the 31st on 30 April); 29 February falls on the 28th in other years."""
@@ -118,7 +137,8 @@ def occurs(r: Draft, day: date) -> bool:
         return day.weekday() in rep.weekdays
     last = _last_day(day.year, day.month)
     if rep.kind == "monthly":
-        return day.day == (last if rep.day == "last" else min(rep.day, last))
+        return (day.day == _month_day(rep, day.year, day.month)
+                and (_month_number(day) - _first_month(r)) % rep.months == 0)
     return day.month == r.start.month and day.day == min(r.start.day, last)  # yearly
 
 
