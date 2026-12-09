@@ -2597,6 +2597,50 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   price) and one log note per year for the rest; mails kept as documents get one line in
   their group's note.
 
+**M40. Invoices** (added 2026-12-09)
+- Why: one invoice a quarter to one client for running a website: the costs passed on at cost
+  price plus a fee. A good-looking PDF from the hub, numbered and kept, instead of a document
+  edited by hand every quarter.
+- Decided 2026-12-09:
+  - Invoiced as a private person (resultaat uit overige werkzaamheden): no KvK or BTW number
+    and no BTW line; the PDF says "Geen btw in rekening gebracht." The PDF is in Dutch, the
+    page in English like the rest of the hub.
+  - Settings, Invoices: the sender's name, address, email and IBAN; the client's name,
+    address and an optional reference; the default fee and its description; the payment term
+    in days (30). Kept in SQLite only, never in `config.yaml`, fixtures or docs (the repo is
+    public); personal data, never logged. One client; a list only if a second one comes.
+  - An invoice has a number `YYYY-NN` (sequential per year, given when the draft is made), a
+    date, a period (a quarter, "Q1 2027 (januari t/m maart)"), up to 10 cost lines
+    (description and amount, as paid, so including the supplier's VAT), one fee line, and a
+    status: draft, sent (with its date) or paid (with its date). Amounts in cents.
+  - The PDF (A4, Instrument Sans, already bundled): "Doorbelaste kosten (tegen kostprijs)" with
+    a subtotal, then "Vergoeding", then the total and "Graag binnen 30 dagen overmaken op
+    <IBAN> o.v.v. <number>". A yearly cost (the domain) appears in full in the quarter it was
+    paid, never spread. Supplier receipts are not attached.
+  - New invoice copies the last one: the next number, today's date, the next quarter, the same
+    cost lines and fee, amounts to check before sending.
+  - Locked once sent: a sent invoice is read-only apart from Mark paid; a mistake is put right
+    with a new invoice. Drafts can be edited; only the newest draft can be deleted, so the
+    numbers have no gaps.
+  - The PDF is rendered by Typst (`typst` on PyPI, 0.15.2 on 2026-12-09, abi3 wheels with no
+    system libraries, so the Dockerfile stays as it is); the template is
+    `collector/app/invoice.typ`, given the invoice as JSON. New dependency approved
+    2026-12-09.
+  - An Invoices tab in the Money space (`/money/invoices`) and the palette: the invoices
+    (number, period, total, status), the draft form with live totals, Preview and Download
+    PDF, Mark sent, Mark paid.
+  - Mark sent also files the PDF in Paperless (title "Factuur <number>"), through the upload
+    M39 uses, remembering the upload's task so a retry never sends it twice. A new deliberate
+    write, added to the project rules.
+  - The quarterly nudge is a reminder: monthly reminders get an interval ("every 3 months",
+    default 1, so every existing reminder stays as it is), and the owner sets "Send the
+    invoice" in the hub. Nothing seeded by code.
+  - Not in this milestone: sending mail from the hub, fetching suppliers' costs, MCP tools, a
+    message when an invoice is overdue.
+- Steps, each with its tests and commit: (1) the store, numbering, Settings, Invoices and
+  `/api/invoices`; (2) the Typst template and the PDF endpoint; (3) the Invoices page in
+  Money; (4) Paperless on Mark sent; (5) monthly reminders every N months.
+
 Order: M1, M2, M3 + M4, M5, M6, M7, M8. M9 slotted in after M2, M10 after M8, then M11. Then
 M12, M13, M14, M15, M16, M17, M18, M20 (M19 parked), M21, M22, M23, M24, M25, M26, M27, M28,
 M29, M30, M31, M32, M33, M34, M35, M36, M37, M39.
