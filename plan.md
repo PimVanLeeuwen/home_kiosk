@@ -2640,6 +2640,18 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
 - Steps, each with its tests and commit: (1) the store, numbering, Settings, Invoices and
   `/api/invoices`; (2) the Typst template and the PDF endpoint; (3) the Invoices page in
   Money; (4) Paperless on Mark sent; (5) monthly reminders every N months.
+- Built 2026-12-09 (step 1): `app/invoices.py` (table `invoice`, its lines as JSON) and
+  `/api/invoices`: the list newest first with `costs_cents` and `total_cents` and whether
+  Settings, Invoices is `ready` (sender name, IBAN and client name filled in); `GET /next`,
+  the proposal New invoice starts from (numbered only once posted, so an abandoned one leaves
+  no gap; the first one takes the fee from Settings for the quarter before today); add
+  (`POST`), change (`PUT /{id}`), delete (`DELETE /{id}`, newest draft only), `POST
+  /{id}/sent` and `POST /{id}/paid` (each with an optional `on`, today otherwise); a change
+  the state does not allow is a 409 with the reason. A draft's date stays in its number's
+  year. Mark sent copies Settings, Invoices into the invoice (`parties`), so a later change
+  there leaves a sent invoice as it went out. Settings, Invoices at `/api/settings/invoices`
+  (kept as the setting `invoice_settings`): addresses up to 4 lines, the IBAN checked by its
+  check digits, the fee and its description, the term (30 days).
 
 Order: M1, M2, M3 + M4, M5, M6, M7, M8. M9 slotted in after M2, M10 after M8, then M11. Then
 M12, M13, M14, M15, M16, M17, M18, M20 (M19 parked), M21, M22, M23, M24, M25, M26, M27, M28,

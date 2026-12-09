@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from . import desk_boards, desk_keys, todos
+from . import desk_boards, desk_keys, invoices, todos
 from .models import Service
 from .security import same_origin_json
 from .sources import agenda, ns, widgets
@@ -264,6 +264,19 @@ def todo_settings(request: Request) -> TodoSettings:
 @router.put("/todos", dependencies=write)
 def put_todo_settings(body: TodoSettings, request: Request) -> TodoSettings:
     return TodoSettings(at=todos.put_message_at(_store(request), body.at))
+
+
+@router.get("/invoices")
+def invoice_settings(request: Request) -> dict[str, Any]:
+    """Who sends and who pays (plan.md M40), and whether that is enough to send one."""
+    details = invoices.parties(_store(request))
+    return details.model_dump() | {"ready": details.ready}
+
+
+@router.put("/invoices", dependencies=write)
+def put_invoice_settings(body: invoices.Parties, request: Request) -> dict[str, Any]:
+    details = invoices.put_parties(_store(request), body)
+    return details.model_dump() | {"ready": details.ready}
 
 
 class BoardPanel(BaseModel):
