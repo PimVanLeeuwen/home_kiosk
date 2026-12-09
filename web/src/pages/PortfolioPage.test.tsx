@@ -120,7 +120,9 @@ describe('PortfolioPage', () => {
     expect(within(rows[0]).getByText('Sell')).toHaveStyle({ color: 'var(--color-data-blue)' })
     expect(screen.getByText('+120,62% gain')).toHaveClass('text-up')
     expect(screen.getByRole('img', { name: /NVDA price since you first bought it/ }).parentElement).toHaveClass('-mx-5')
-    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Portfolio' })).toHaveAttribute('href', '/money/portfolio')
+    // The way back, beside Money's own Portfolio tab (plan.md M40).
+    const back = within(screen.getByRole('main')).getAllByRole('link', { name: 'Portfolio' }).find((a) => !a.closest('nav'))
+    expect(back).toHaveAttribute('href', '/money/portfolio')
   })
 
   it('says when Ghostfolio is down', async () => {

@@ -39,8 +39,17 @@ describe('Layout', () => {
   })
 
   it('shows no tabs for a space with one page, nor on Ask', () => {
-    renderRoute('/money/portfolio')
+    renderRoute('/kitchen/recipes')
     expect(screen.queryByRole('navigation', { name: /pages$/ })).toBeNull()
+    renderRoute('/ask')
+    expect(screen.queryByRole('navigation', { name: /pages$/ })).toBeNull()
+  })
+
+  it('shows Money its tabs since Invoices joined Portfolio (plan.md M40)', () => {
+    renderRoute('/money/invoices')
+    const tabs = within(screen.getByRole('navigation', { name: 'Money pages' }))
+    expect(tabs.getAllByRole('link').map((a) => a.textContent)).toEqual(['Portfolio', 'Invoices'])
+    expect(tabs.getByRole('link', { name: 'Invoices' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('keeps Settings behind the menu', () => {

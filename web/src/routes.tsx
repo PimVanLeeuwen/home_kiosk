@@ -38,6 +38,7 @@ import { SettingsPage } from './pages/SettingsPage'
 import { TailscalePage } from './pages/TailscalePage'
 import { TodosPage } from './pages/TodosPage'
 import { InboxPage } from './pages/InboxPage'
+import { InvoicesPage } from './pages/InvoicesPage'
 import { WeatherPage } from './pages/WeatherPage'
 
 /** Sections that are built; the rest show their placeholder. */
@@ -67,6 +68,7 @@ const PAGES: Record<string, ReactElement> = {
   [PATHS.news]: <NewsPage />,
   [PATHS.saved]: <SavedPage />,
   [PATHS.portfolio]: <PortfolioPage />,
+  [PATHS.invoices]: <InvoicesPage />,
   [PATHS.network]: <TailscalePage />,
   [PATHS.media]: <MediaPage />,
   [PATHS.recipes]: <RecipesPage />,

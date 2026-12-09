@@ -28,6 +28,7 @@ export const PATHS = {
   news: '/read/news',
   saved: '/read/saved',
   portfolio: '/money/portfolio',
+  invoices: '/money/invoices',
   recipes: '/kitchen/recipes',
   ask: '/ask',
   settings: '/settings',

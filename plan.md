@@ -2667,6 +2667,15 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   Google Fonts' static Inter at its 18pt optical size (Regular, SemiBold, Bold; Typst knows
   the family as "Inter 18pt") and JetBrains Mono v2.304 (Regular, Bold), with their licences;
   Instrument Sans stands in if they are missing.
+- Built 2026-12-09 (step 3): the Invoices tab in Money (`/money/invoices`, so Money now shows
+  its tabs; on the phone both sit under More): the invoices newest first with quarter, state
+  and total, the PDF to open or download, and what each state allows (a draft: change, Mark
+  sent, and Delete when it is the newest; a sent one: Mark paid). Mark sent and Mark paid ask
+  first with the day, today unless changed. The form starts from `/api/invoices/next`: date,
+  quarter, up to ten costs and the fee, amounts read as typed ("21,78", "1.234,56", "21.78")
+  with live totals. Settings, Invoices (`/settings/invoices`) holds you, the client, the
+  default fee and the term, with "Ready to send" once enough is filled in; the page points
+  there until it is.
 
 Order: M1, M2, M3 + M4, M5, M6, M7, M8. M9 slotted in after M2, M10 after M8, then M11. Then
 M12, M13, M14, M15, M16, M17, M18, M20 (M19 parked), M21, M22, M23, M24, M25, M26, M27, M28,

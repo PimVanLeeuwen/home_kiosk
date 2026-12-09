@@ -245,6 +245,7 @@ describe('SettingsPage sections', () => {
       'Calendars',
       'Train',
       'Todos',
+      'Invoices',
       'Music',
       'Running',
       'Desk panels',

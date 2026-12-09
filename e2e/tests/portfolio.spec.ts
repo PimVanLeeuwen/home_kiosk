@@ -44,7 +44,8 @@ test('Portfolio shows the summary and opens a holding', async ({ page }) => {
   await expect(page).toHaveURL('/money/portfolio?h=YAHOO%2FNVDA')
   await expect(page.getByRole('heading', { name: 'NVDA', level: 1 })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Transactions' })).toContainText('Sell')
-  await page.getByRole('main').getByRole('link', { name: 'Portfolio' }).click()
+  // The way back, not Money's own Portfolio tab (plan.md M40).
+  await page.getByRole('main').locator('a:not(nav a)', { hasText: 'Portfolio' }).click()
   await expect(page).toHaveURL('/money/portfolio')
 })
 

@@ -1,7 +1,9 @@
 import type { Locator, Page } from '@playwright/test'
 
-/** Spaces of one page: no tabs, and on a phone no tab of their own (they sit under More). */
-const ONE_PAGE = ['Money', 'Kitchen']
+/** Spaces of one page: no tabs of their own pages. */
+const ONE_PAGE = ['Kitchen']
+/** Spaces without a tab in the phone's tab bar: their pages sit under More. */
+const UNDER_MORE = ['Money', 'Kitchen']
 
 /** Page object for the Home hub shell: the top bar's spaces on desktop, the tab bar on a phone, and a space's tabs. */
 export class Shell {
@@ -26,7 +28,7 @@ export class Shell {
 
   /** Go to a space, then one of its tabs, the way a person would on this device. */
   async open(space: string, tab: string | undefined, isMobile: boolean) {
-    if (isMobile && ONE_PAGE.includes(space)) {
+    if (isMobile && UNDER_MORE.includes(space)) {
       await this.tabBar.getByRole('link', { name: 'More' }).click()
       await this.main.getByRole('link', { name: new RegExp(tab ?? space) }).click()
       return

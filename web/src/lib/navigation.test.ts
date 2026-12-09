@@ -39,7 +39,7 @@ describe('navigation (the spaces, plan.md M38)', () => {
 
   it('puts four spaces in the phone tab bar and the rest, with Ask and Settings, under More', () => {
     expect(TAB_SPACES).toEqual(['now', 'home', 'house', 'read'])
-    expect(MORE_ITEMS.map((item) => item.label)).toEqual(['Portfolio', 'Recipes', 'Ask', 'Settings'])
+    expect(MORE_ITEMS.map((item) => item.label)).toEqual(['Portfolio', 'Invoices', 'Recipes', 'Ask', 'Settings'])
   })
 
   it('moves every old page address to a page that exists', () => {

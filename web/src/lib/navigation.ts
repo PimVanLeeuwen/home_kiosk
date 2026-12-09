@@ -20,6 +20,7 @@ import {
   Music as MusicIcon,
   Network,
   Newspaper,
+  ReceiptText,
   Server,
   Speaker,
   Sparkles,
@@ -118,7 +119,10 @@ export const SPACES: Space[] = [
     id: 'money',
     label: 'Money',
     icon: TrendingUp,
-    tabs: [item(PATHS.portfolio, 'Portfolio', TrendingUp, 'Value, holdings and allocation from Ghostfolio', 'M7')],
+    tabs: [
+      item(PATHS.portfolio, 'Portfolio', TrendingUp, 'Value, holdings and allocation from Ghostfolio', 'M7'),
+      item(PATHS.invoices, 'Invoices', ReceiptText, 'One a quarter: costs at cost price plus your fee, as a PDF', 'M40', 'factuur invoice pdf bill'),
+    ],
   },
   {
     id: 'kitchen',
