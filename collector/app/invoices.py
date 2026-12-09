@@ -47,6 +47,7 @@ SETTINGS = "invoice_settings"
 MAX_COSTS = 10
 MAX_CENTS = 10_000_000  # 100,000 euro: far above any line, below any typo worth keeping
 DEFAULT_FEE = "Beheer, onderhoud en kleine inhoudelijke wijzigingen"
+NOT_READY = "Fill in your name, IBAN and the client's name in Settings, Invoices first."
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 Blankable = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
@@ -286,8 +287,7 @@ def mark_sent(store: Store, invoice_id: int, day: date, now: datetime | None = N
         return False
     details = parties(store)
     if not details.ready:
-        raise InvoiceError("Fill in your name, IBAN and the client's name in Settings, "
-                           "Invoices first.")
+        raise InvoiceError(NOT_READY)
     with store.connect() as conn:
         conn.execute("UPDATE invoice SET status = 'sent', sent_on = ?, parties = ?,"
                      " updated_at = ? WHERE id = ?",

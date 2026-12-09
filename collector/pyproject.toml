@@ -29,6 +29,8 @@ dependencies = [
     "mcp>=2.3",
     # The inbox (plan.md M39): an item's files joined into one PDF before Paperless gets it.
     "pypdf>=7.2",
+    # Invoices (plan.md M40): the PDF laid out by Typst, a self-contained wheel.
+    "typst>=0.15.2",
 ]
 
 [project.optional-dependencies]
@@ -45,8 +47,9 @@ packages = ["app", "app.alerts", "app.news", "app.portfolio", "app.sources", "ap
 # Signify's root certificates for the Hue Bridge (app/sources/hue.py).
 "app.sources" = ["*.pem"]
 # The rain radar's outline of the land (app/paint_radar.py), and Instrument Sans (OFL) for
-# the text in notification pictures (app/paint_notify.py).
-"app" = ["*.json", "*.ttf", "instrument-sans-OFL.txt"]
+# the text in notification pictures (app/paint_notify.py); invoices are laid out by
+# app/invoice.typ in Inter and JetBrains Mono (OFL) from app/fonts.
+"app" = ["*.json", "*.ttf", "*.typ", "instrument-sans-OFL.txt", "fonts/*.ttf", "fonts/*.txt"]
 
 [tool.ruff]
 line-length = 100

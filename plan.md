@@ -2652,6 +2652,21 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   there leaves a sent invoice as it went out. Settings, Invoices at `/api/settings/invoices`
   (kept as the setting `invoice_settings`): addresses up to 4 lines, the IBAN checked by its
   check digits, the fee and its description, the term (30 days).
+- Built 2026-12-09 (step 2): `app/invoice_pdf.py` writes everything out in Dutch ("€ 1.234,56",
+  "1 april 2027", "Q1 2027 (januari t/m maart)", the IBAN in groups of four, the due date
+  from the term) and hands it to `app/invoice.typ` as JSON in `sys.inputs`, so text from the
+  data is never run as markup; Typst (`typst` 0.15.2, Typst 0.15.1 inside) lays it out on A4
+  in the bundled Instrument Sans only (`ignore_system_fonts`). No costs, no costs section.
+  `GET /api/invoices/{id}/pdf` shows it (`?download=true` saves it as "Factuur 2027-01.pdf");
+  a draft needs Settings, Invoices filled in (409 otherwise), a sent one uses its own copy.
+  Tried in the image on arm64 and amd64.
+- Decided 2026-12-09 (step 2): the PDF follows the sender's own site on white paper: Inter
+  with JetBrains Mono labels after a violet ">", navy ink, the site's mint-to-violet gradient
+  as a bar along the top and the rule over the total, and a monogram of the sender's initials
+  as written ("PvL") in mint on a navy square. The fonts are OFL TTFs in `app/fonts`:
+  Google Fonts' static Inter at its 18pt optical size (Regular, SemiBold, Bold; Typst knows
+  the family as "Inter 18pt") and JetBrains Mono v2.304 (Regular, Bold), with their licences;
+  Instrument Sans stands in if they are missing.
 
 Order: M1, M2, M3 + M4, M5, M6, M7, M8. M9 slotted in after M2, M10 after M8, then M11. Then
 M12, M13, M14, M15, M16, M17, M18, M20 (M19 parked), M21, M22, M23, M24, M25, M26, M27, M28,

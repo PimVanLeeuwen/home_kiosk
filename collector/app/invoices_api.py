@@ -1,6 +1,6 @@
 """The Invoices page's side of the hub (plan.md M40): list, propose, add, change, delete,
-mark sent and mark paid. Every change goes through the same-origin check; a change the
-invoice's state does not allow is a 409 with the reason.
+mark sent and mark paid, and the PDF. Every change goes through the same-origin check; a
+change the invoice's state does not allow is a 409 with the reason.
 """
 
 from __future__ import annotations
@@ -9,10 +9,10 @@ from collections.abc import Callable
 from datetime import UTC, date, datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
-from . import config, invoices
+from . import config, invoice_pdf, invoices
 from .security import same_origin_json
 
 router = APIRouter(prefix="/api/invoices")
@@ -51,6 +51,25 @@ def overview(request: Request) -> dict[str, Any]:
 def proposal(request: Request) -> invoices.Draft:
     """What New invoice starts from; saved (and numbered) only once posted back."""
     return invoices.proposal(request.app.state.store, _today(request))
+
+
+@router.get("/{invoice_id}/pdf")
+def pdf(invoice_id: int, request: Request, download: bool = False) -> Response:
+    """The invoice as a PDF: shown in the browser, or saved with `?download=true`. Needs
+    Settings, Invoices filled in, for a draft; a sent one has its own copy."""
+    store = request.app.state.store
+    found = invoices.get(store, invoice_id)
+    if found is None:
+        raise HTTPException(404, "No such invoice.")
+    current = invoices.parties(store)
+    if found.parties is None and not current.ready:
+        raise HTTPException(409, invoices.NOT_READY)
+    body = invoice_pdf.render(invoice_pdf.view(found, current))
+    name = invoice_pdf.file_name(found)
+    how = "attachment" if download else "inline"
+    return Response(body, media_type="application/pdf",
+                    headers={"Content-Disposition": f'{how}; filename="{name}"',
+                             "Cache-Control": "no-store"})
 
 
 @router.post("", dependencies=write)
