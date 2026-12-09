@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import re
 import weakref
+from collections.abc import Callable
 from datetime import UTC, date, datetime
 from typing import Annotated, Any, Literal
 
@@ -37,6 +38,9 @@ CREATE TABLE IF NOT EXISTS invoice (
     sent_on    TEXT,
     paid_on    TEXT,
     parties    TEXT,                      -- Settings, Invoices as it was when sent
+    paperless_task     TEXT,              -- the upload Paperless is working on (invoice_filing)
+    paperless_document INTEGER,           -- the document it became
+    paperless_problem  TEXT,              -- why the last try did not file it
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     UNIQUE (year, seq)
@@ -44,6 +48,8 @@ CREATE TABLE IF NOT EXISTS invoice (
 """
 
 SETTINGS = "invoice_settings"
+PAPERLESS_COLUMNS = (("paperless_task", "TEXT"), ("paperless_document", "INTEGER"),
+                     ("paperless_problem", "TEXT"))
 MAX_COSTS = 10
 MAX_CENTS = 10_000_000  # 100,000 euro: far above any line, below any typo worth keeping
 DEFAULT_FEE = "Beheer, onderhoud en kleine inhoudelijke wijzigingen"
@@ -172,6 +178,20 @@ class Invoice(Draft):
     sent_on: date | None = None
     paid_on: date | None = None
     parties: Parties | None = None  # set once sent
+    # Filing the sent PDF in Paperless (invoice_filing): the task while it runs, then the
+    # document, or why the last try failed.
+    paperless_task: str | None = Field(default=None, exclude=True)
+    paperless_document: int | None = None
+    paperless_problem: str | None = None
+
+    @property
+    def paperless(self) -> Literal["filing", "filed", "failed"] | None:
+        """Where a sent invoice is in Paperless; None for a draft."""
+        if self.status == "draft":
+            return None
+        if self.paperless_document is not None:
+            return "filed"
+        return "failed" if self.paperless_problem else "filing"
 
     @property
     def costs_cents(self) -> int:
@@ -194,6 +214,10 @@ def ensure_tables(store: Store) -> None:
         return
     with store.connect() as conn:
         conn.executescript(TABLES)
+        columns = {r["name"] for r in conn.execute("PRAGMA table_info(invoice)")}
+        for column, kind in PAPERLESS_COLUMNS:  # invoices from before filing (2026-12-09)
+            if column not in columns:
+                conn.execute(f"ALTER TABLE invoice ADD COLUMN {column} {kind}")
     _ready.add(store)
 
 
@@ -213,7 +237,9 @@ def _row(row: Any) -> Invoice:
         costs=[Line.model_validate(c) for c in json.loads(row["costs"])],
         fee=Line.model_validate_json(row["fee"]), status=row["status"],
         sent_on=_day(row["sent_on"]), paid_on=_day(row["paid_on"]),
-        parties=Parties.model_validate_json(row["parties"]) if row["parties"] else None)
+        parties=Parties.model_validate_json(row["parties"]) if row["parties"] else None,
+        paperless_task=row["paperless_task"], paperless_document=row["paperless_document"],
+        paperless_problem=row["paperless_problem"])
 
 
 def _columns(draft: Draft) -> tuple[str, str, str, str]:
@@ -308,6 +334,25 @@ def mark_paid(store: Store, invoice_id: int, day: date, now: datetime | None = N
     return True
 
 
+# --- filing in Paperless -------------------------------------------------------------
+
+
+def to_file(store: Store) -> list[Invoice]:
+    """Sent (or paid) invoices not in Paperless yet, oldest first."""
+    with store.connect() as conn:
+        rows = conn.execute("SELECT * FROM invoice WHERE status != 'draft' AND "
+                            "paperless_document IS NULL ORDER BY year, seq").fetchall()
+    return [_row(r) for r in rows]
+
+
+def set_filing(store: Store, invoice_id: int, task: str | None = None,
+               document: int | None = None, problem: str | None = None) -> None:
+    """Where filing stands: a task running, the document it became, or why it failed."""
+    with store.connect() as conn:
+        conn.execute("UPDATE invoice SET paperless_task = ?, paperless_document = ?,"
+                     " paperless_problem = ? WHERE id = ?", (task, document, problem, invoice_id))
+
+
 # --- what the page shows --------------------------------------------------------------
 
 
@@ -323,13 +368,19 @@ def proposal(store: Store, day: date) -> Draft:
                  fee=Line(description=details.fee_description, cents=details.fee_cents))
 
 
-def shown(invoice: Invoice) -> dict[str, Any]:
+def shown(invoice: Invoice, link: Callable[[int], str | None] | None = None) -> dict[str, Any]:
+    """An invoice for the page, with its totals, where it is in Paperless, and a link to its
+    document there when the hub knows Paperless's address."""
+    document = invoice.paperless_document
     return invoice.model_dump(mode="json") | {
-        "costs_cents": invoice.costs_cents, "total_cents": invoice.total_cents}
+        "costs_cents": invoice.costs_cents, "total_cents": invoice.total_cents,
+        "paperless": invoice.paperless,
+        "paperless_link": link(document) if link and document is not None else None}
 
 
-def overview(store: Store, now: datetime) -> dict[str, Any]:
+def overview(store: Store, now: datetime,
+             link: Callable[[int], str | None] | None = None) -> dict[str, Any]:
     """The Invoices page: every invoice, newest first, with its totals, and whether
     Settings, Invoices is filled in enough to send one."""
     return {"as_of": now.isoformat(), "stale": False, "ready": parties(store).ready,
-            "invoices": [shown(i) for i in all_invoices(store)]}
+            "invoices": [shown(i, link) for i in all_invoices(store)]}

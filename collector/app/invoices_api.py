@@ -9,10 +9,10 @@ from collections.abc import Callable
 from datetime import UTC, date, datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
-from . import config, invoice_pdf, invoices
+from . import config, invoice_filing, invoice_pdf, invoices, paperless
 from .security import same_origin_json
 
 router = APIRouter(prefix="/api/invoices")
@@ -29,7 +29,10 @@ def _today(request: Request) -> date:
 
 
 def _overview(request: Request) -> dict[str, Any]:
-    return invoices.overview(request.app.state.store, datetime.now(UTC))
+    store = request.app.state.store
+    conn = paperless.connection(request.app.state.config, store)
+    link = (lambda document: paperless.document_link(store, conn, document)) if conn else None
+    return invoices.overview(store, datetime.now(UTC), link)
 
 
 def _apply(request: Request, act: Callable[[], bool]) -> dict[str, Any]:
@@ -89,9 +92,23 @@ def delete(invoice_id: int, request: Request) -> dict[str, Any]:
 
 
 @router.post("/{invoice_id}/sent", dependencies=write)
-def mark_sent(invoice_id: int, body: On, request: Request) -> dict[str, Any]:
+def mark_sent(invoice_id: int, body: On, request: Request,
+              background: BackgroundTasks) -> dict[str, Any]:
+    """Locks the invoice; its PDF then goes to Paperless in the background (step 4)."""
+    store, cfg = request.app.state.store, request.app.state.config
     day = body.on or _today(request)
-    return _apply(request, lambda: invoices.mark_sent(request.app.state.store, invoice_id, day))
+    answer = _apply(request, lambda: invoices.mark_sent(store, invoice_id, day))
+    background.add_task(invoice_filing.file_one, store, cfg, invoice_id)
+    return answer
+
+
+@router.post("/{invoice_id}/file", dependencies=write)
+async def file(invoice_id: int, request: Request) -> dict[str, Any]:
+    """Try again: files a sent invoice in Paperless now, waiting a little for it."""
+    store, cfg = request.app.state.store, request.app.state.config
+    if await invoice_filing.file_one(store, cfg, invoice_id, seconds=20) is None:
+        raise HTTPException(404, "No sent invoice with that number.")
+    return _overview(request)
 
 
 @router.post("/{invoice_id}/paid", dependencies=write)

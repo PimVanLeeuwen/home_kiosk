@@ -6,11 +6,13 @@ const DRAFT = {
   costs: [{ description: 'Hosting server, april t/m juni', cents: 2178 }],
   fee: { description: 'Beheer, onderhoud en kleine inhoudelijke wijzigingen', cents: 15000 },
   status: 'draft', sent_on: null, paid_on: null, costs_cents: 2178, total_cents: 17178,
+  paperless: null, paperless_problem: null, paperless_link: null,
 }
 const SENT = {
   ...DRAFT, id: 1, number: '2027-01', issued: '2027-04-01', period: { year: 2027, quarter: 1 },
   costs: [...DRAFT.costs, { description: 'Domeinnaam, jaarregistratie 2027', cents: 1149 }],
   status: 'sent', sent_on: '2027-04-02', costs_cents: 3327, total_cents: 18327,
+  paperless: 'filed', paperless_link: 'https://paperless.example/documents/42/details',
 }
 const NEXT = { issued: '2027-10-01', period: { year: 2027, quarter: 3 }, costs: DRAFT.costs, fee: DRAFT.fee }
 let seq = 0
@@ -40,6 +42,7 @@ test('Invoices drafts the next quarter and marks a sent one paid', async ({ page
   await expect(page).toHaveURL('/money/invoices')
   await expect(page.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible()
   await expect(page.getByText('1 awaiting payment')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'In Paperless ↗' })).toHaveAttribute('href', /documents\/42/)
 
   const form = page.getByRole('form', { name: 'New invoice' })
   await expect(form.getByLabel('Cost 1 amount')).toHaveValue('21,78')

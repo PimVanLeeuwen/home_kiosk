@@ -69,6 +69,7 @@ export function InvoicesPage() {
               onDelete={remove}
               onSent={(inv, on) => invoices.markSent(inv.id, on)}
               onPaid={(inv, on) => invoices.markPaid(inv.id, on)}
+              onFile={(inv) => invoices.file(inv.id)}
             />
           </Card>
           <Card title={editing ? `Change ${editing.number}` : 'New invoice'} note={editing ? undefined : 'Starts from the last one'} className="content-start">

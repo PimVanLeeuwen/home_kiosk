@@ -3,7 +3,7 @@ import { amountText, deletable, euro, headerText, parseAmount, pdfPath, quarterT
 const invoice = (over: Partial<Invoice>): Invoice => ({
   id: 1, number: '2027-01', issued: '2027-04-01', period: { year: 2027, quarter: 1 }, costs: [],
   fee: { description: 'Beheer', cents: 15000 }, status: 'draft', sent_on: null, paid_on: null,
-  costs_cents: 0, total_cents: 15000, ...over,
+  costs_cents: 0, total_cents: 15000, paperless: null, paperless_problem: null, paperless_link: null, ...over,
 })
 
 describe('invoices', () => {

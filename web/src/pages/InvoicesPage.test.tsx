@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { Invoice, InvoiceDraft, Invoices } from '../lib/invoices'
 import { renderRoute } from '../test/renderRoute'
 import { failWith, sentBody, stubApi } from '../test/stubApi'
@@ -8,9 +8,9 @@ const Q1: Invoice = {
   id: 1, number: '2027-01', issued: '2027-04-01', period: { year: 2027, quarter: 1 },
   costs: [{ description: 'Hosting', cents: 2178 }, { description: 'Domein', cents: 1149 }],
   fee: { description: 'Beheer', cents: 15000 }, status: 'draft', sent_on: null, paid_on: null,
-  costs_cents: 3327, total_cents: 18327,
+  costs_cents: 3327, total_cents: 18327, paperless: null, paperless_problem: null, paperless_link: null,
 }
-const Q4: Invoice = { ...Q1, id: 0, number: '2026-04', issued: '2027-01-02', period: { year: 2026, quarter: 4 }, status: 'sent', sent_on: '2027-01-03' }
+const Q4: Invoice = { ...Q1, id: 0, number: '2026-04', issued: '2027-01-02', period: { year: 2026, quarter: 4 }, status: 'sent', sent_on: '2027-01-03', paperless: 'filed', paperless_link: 'https://paperless.example/documents/42/details' }
 const DATA: Invoices = { as_of: NOW.toISOString(), stale: false, ready: true, invoices: [Q1, Q4] }
 const NEXT: InvoiceDraft = { issued: '2027-04-01', period: { year: 2027, quarter: 2 }, costs: [{ description: 'Hosting', cents: 2178 }], fee: { description: 'Beheer', cents: 15000 } }
 const later = (data: Partial<Invoices>): Invoices => ({ ...DATA, as_of: new Date(NOW.getTime() + 1000).toISOString(), ...data })
@@ -129,6 +129,40 @@ describe('InvoicesPage', () => {
     expect(await screen.findByText('None yet')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Settings, Invoices' })).toHaveAttribute('href', '/settings/invoices')
     expect(screen.getByText(/No invoices yet/)).toBeInTheDocument()
+  })
+
+  it('shows where a sent invoice is in Paperless, and tries a failed one again', async () => {
+    const failed: Invoice = { ...Q4, id: 5, number: '2026-03', paperless: 'failed', paperless_link: null, paperless_problem: 'Paperless did not answer (ConnectError).' }
+    const filing: Invoice = { ...Q4, id: 6, number: '2026-02', paperless: 'filing', paperless_link: null }
+    const fetchMock = stubApi({
+      '/api/invoices': { ...DATA, invoices: [Q1, Q4, failed, filing] },
+      '/api/invoices/next': NEXT,
+      'POST /api/invoices/5/file': later({ invoices: [Q1, Q4, { ...failed, paperless: 'filed', paperless_problem: null }, filing] }),
+    })
+    renderRoute('/money/invoices')
+
+    const rows = within(await screen.findByRole('region', { name: 'Invoices' })).getAllByRole('listitem')
+    expect(within(rows[0]).queryByText(/Paperless/)).toBeNull() // a draft is not filed
+    expect(within(rows[1]).getByRole('link', { name: 'In Paperless ↗' })).toHaveAttribute('href', 'https://paperless.example/documents/42/details')
+    expect(rows[2]).toHaveTextContent('Not in Paperless: Paperless did not answer (ConnectError).')
+    expect(rows[3]).toHaveTextContent('Filing in Paperless…')
+
+    fireEvent.click(within(rows[2]).getByRole('button', { name: 'File 2026-03 in Paperless' }))
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url, init]) => url === '/api/invoices/5/file' && init?.method === 'POST')).toBe(true))
+    expect(await within(rows[2]).findByText('In Paperless')).toBeInTheDocument()
+  })
+
+  it('asks again soon while an invoice is being filed', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const filing: Invoice = { ...Q4, paperless: 'filing', paperless_link: null }
+    const fetchMock = stubApi({ '/api/invoices': { ...DATA, invoices: [Q1, filing] }, '/api/invoices/next': NEXT })
+    renderRoute('/money/invoices')
+    await screen.findByText('Filing in Paperless…')
+    const asked = () => fetchMock.mock.calls.filter(([url]) => url === '/api/invoices').length
+    const before = asked()
+    await act(() => vi.advanceTimersByTimeAsync(10_500))
+    expect(asked()).toBe(before + 1)
+    vi.useRealTimers()
   })
 
   it('says so when the hub does not answer', async () => {

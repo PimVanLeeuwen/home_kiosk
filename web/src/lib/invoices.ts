@@ -35,6 +35,11 @@ export interface Invoice extends InvoiceDraft {
   paid_on: string | null
   costs_cents: number
   total_cents: number
+  /** Where a sent invoice's PDF is in Paperless; null for a draft. */
+  paperless: 'filing' | 'filed' | 'failed' | null
+  paperless_problem: string | null
+  /** The document in Paperless, when the hub knows its address. */
+  paperless_link: string | null
 }
 
 /** `/api/invoices`; adding one also answers it as `made`. */

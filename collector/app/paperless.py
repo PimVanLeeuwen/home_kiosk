@@ -187,6 +187,7 @@ class TaskState:
     done: bool
     document: int | None = None
     problem: str | None = None  # Paperless's own words, when it failed
+    duplicate: int | None = None  # the document Paperless already had, for a duplicate
 
 
 def _number(value: Any) -> int | None:
@@ -225,7 +226,7 @@ async def task(http: httpx.AsyncClient, conn: Connection, task_id: str) -> TaskS
     if status == "SUCCESS" and document is not None:
         return TaskState(done=True, document=document)
     if duplicate is not None:
-        return TaskState(done=True,
+        return TaskState(done=True, duplicate=duplicate,
                          problem=f"Paperless already has it (duplicate of #{duplicate}).")
     fallback = "No document came of it." if status == "SUCCESS" else "Paperless could not take it."
     return TaskState(done=True, problem=words or fallback)

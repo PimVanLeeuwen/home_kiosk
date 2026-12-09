@@ -2676,6 +2676,14 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   with live totals. Settings, Invoices (`/settings/invoices`) holds you, the client, the
   default fee and the term, with "Ready to send" once enough is filled in; the page points
   there until it is.
+- Built 2026-12-09 (step 4): Mark sent files the sent invoice's PDF in Paperless in the
+  background (`app/invoice_filing.py`): title "Factuur <number>", created on the invoice date,
+  correspondent the client, document type "Invoice", tag "Work" (labels made when missing,
+  as M39 does). The upload's task is kept on the invoice and followed, never uploaded twice; a
+  duplicate counts as filed. When Paperless is down, missing or refuses it, the invoice is
+  sent anyway and keeps the reason; a round every 15 minutes tries every sent invoice not yet
+  filed, and the page shows "Filing in Paperless…" (asking every 10 seconds), "In Paperless ↗"
+  (a link to the document) or the reason with Try again (`POST /api/invoices/{id}/file`).
 
 Order: M1, M2, M3 + M4, M5, M6, M7, M8. M9 slotted in after M2, M10 after M8, then M11. Then
 M12, M13, M14, M15, M16, M17, M18, M20 (M19 parked), M21, M22, M23, M24, M25, M26, M27, M28,
