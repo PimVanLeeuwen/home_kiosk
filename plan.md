@@ -2767,6 +2767,9 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   that it cannot be blocklisted), from the last `find_episode` preview (kept in memory, 50
   at most) or Recently added; without either, only the id. No web change: Ask's card shows
   any proposal.
+- Built 2026-12-10 (step 4): docs/operations.md, "Replacing a wrong episode" (what it needs,
+  the final delete, no grab no blocklist, delayed torrents, nothing found, the MCP tools, the
+  jobs), and the README's Media, Ask and writes lines. M41 is done.
 
 Order: M1, M2, M3 + M4, M5, M6, M7, M8. M9 slotted in after M2, M10 after M8, then M11. Then
 M12, M13, M14, M15, M16, M17, M18, M20 (M19 parked), M21, M22, M23, M24, M25, M26, M27, M28,

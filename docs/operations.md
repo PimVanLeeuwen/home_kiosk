@@ -193,11 +193,35 @@ Three ways in:
   document on the way: its title, date, correspondent, type or tags; it never deletes, and
   leaves documents still tagged "Hub inbox" to `file_mailed_document`.
 
+## Replacing a wrong episode
+
+Media's Recently added card (and its "An older episode" picker) has Wrong episode (plan.md
+M41): after Replace in the confirm step the hub deletes the episode's file through Sonarr,
+marks the grab behind it as failed (Sonarr blocklists that release) and starts a search. It
+uses the Sonarr key the service tiles already have (`widgets.keys.sonarr`); nothing else to set
+up. Things to know:
+
+- **The delete is final.** Sonarr's recycle bin (Settings, Media Management) is off; turn it on
+  there if a mistake should be undoable.
+- **No grab, no blocklist.** A manual import, or history Sonarr has cleaned up, leaves nothing to
+  mark failed: the file is still deleted and searched again, and the release may come back. The
+  confirm step and the Replacing card say so.
+- **Delayed torrents show as "Found one, waiting to download"**: a release held back by Sonarr's
+  delay profile (6 hours for torrents since 2026-12-10) is in its queue at 0% until the wait is over.
+- **Nothing found** after 30 minutes means no release was grabbed; the episode is then missing
+  and Sonarr keeps looking through its RSS. The hub keeps checking it for a day.
+- Claude can do the same: `find_episode` and `recent_episodes` over MCP give the id,
+  `replace_episode` (behind the write token, marked destructive) replaces it, and on the Ask page
+  it is a card with Confirm.
+- The follow-up job is `episode-replace` (every minute); the library refresh is
+  `media-library` (every 5 minutes). Both log only episode ids, never release names.
+
 ## Claude Code and the hub's MCP server
 
 The hub answers MCP at `/mcp` (plan.md M33): read-only tools over what it already knows (the
-train, calendar, reminders, weather and forecast, air, laundry, NAS, Docker, backups, media,
-services, websites, outside services and alerts), each trimmed to what answers a question. The
+train, calendar, reminders, weather and forecast, air, laundry, NAS, Docker, backups, media
+and the episodes Sonarr added, services, websites, outside services and alerts), each trimmed
+to what answers a question. The
 calendar reads iCloud on the spot for any range other than today and tomorrow. Add it once on
 the Mac, in the user-level config so the address stays out of this repo:
 
@@ -208,7 +232,7 @@ claude mcp add --transport http --scope user home-hub https://<nas>.<tailnet>.ts
 It works on the LAN address too (`http://<nas LAN IP>:8083/mcp`). There is no login for
 reading, like the rest of the hub; a request with an Origin header (any browser) gets a 403.
 
-**Write tools** (lights, music, reminders, a test message) and the **developer tools** (plan.md
+**Write tools** (lights, music, reminders, a test message, replacing a wrong episode) and the **developer tools** (plan.md
 M34: a source's cached payload, the jobs, the hub's log, any container's log (redacted), the
 deployed commit and the panels' state) come only with the write token, since logs and raw
 payloads say more than the house's own tools:

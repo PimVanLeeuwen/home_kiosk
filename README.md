@@ -18,12 +18,12 @@ The pages sit in six spaces in the top bar (Now, Home, House, Read, Money, Kitch
 | Section | What it does |
 |---------|--------------|
 | Home | Status at a glance: the washer and dryer while one runs or is done (ConnectLife), today's calendar (iCloud and subscribed calendars, the next event with a countdown and the day as a ribbon), NAS health, portfolio, latest news, last backup, services, the weather (rain in the next 2 hours, from Buienradar), and the outside services the house depends on; on train-day mornings (Monday to Friday unless changed in Settings, Train) my train to work until it leaves (NS: delay, platform, cancellation with the next direct train, works on the route), and the evening before when tomorrow's train has a problem, with Telegram warnings for both |
-| Ask | A chat with the house: Claude (Haiku) answers from the hub's own data with the same tools Claude Code gets over MCP, and shows a change (lights, music, reminders) as a card that only happens after Confirm. The conversation stays in the browser; every question counts against the monthly AI cap |
+| Ask | A chat with the house: Claude (Haiku) answers from the hub's own data with the same tools Claude Code gets over MCP, and shows a change (lights, music, reminders, a wrong episode) as a card that only happens after Confirm. The conversation stays in the browser; every question counts against the monthly AI cap |
 | News, Saved | Feeds read in the hub (text only, images through the hub), search, read state; Readeck bookmarks in the same reader |
 | Portfolio | Ghostfolio overview: value history, holdings, allocation, holding detail, markets; **Update from DEGIRO** imports new trades |
 | Invoices | One invoice a quarter: costs passed on at cost price plus a fee, as a branded PDF; drafts start from the last one, Mark sent locks them and files the PDF in Paperless, Mark paid closes them; who sends and who pays in Settings, Invoices |
 | NAS, Proxmox, Docker, Backups | Live figures and history, the UPS and its power cuts, the second server (a Proxmox laptop: CPU, memory, temperatures, battery), what is public on the internet, container load and image updates, rclone runs per volume, storage box space, database dumps, the GitHub mirror, and the backup another NAS sends here each night (late after 3 days) |
-| Media | What needs attention in the media stack, from Sonarr and Radarr: downloads with poster, progress and time left (stalled or failed ones with their reason), aired episodes that are missing, and what airs in the coming week; Seerr's requests and where they stand, who watched how much in 30 days (Tracearr) and the library's size |
+| Media | What needs attention in the media stack, from Sonarr and Radarr: downloads with poster, progress and time left (stalled or failed ones with their reason), aired episodes that are missing, and what airs in the coming week; recently added episodes, where a wrong one is replaced in one tap after a confirm step (its file deleted, the release blocklisted, a search started, then followed until the new one is in); Seerr's requests and where they stand, who watched how much in 30 days (Tracearr) and the library's size |
 | Services | Links to every app, LAN or Tailscale depending on how the hub was opened, with live stats; my websites as 30-day uptime rings from Uptime Kuma |
 | Outside | The status of GitHub, Cloudflare, Docker Hub, Tailscale, Hetzner, TransIP and Proton with any open incident and running maintenance |
 | Lights | The living room's Hue lights through the bridge's local API: on, off, dim and white, live from the bridge |
@@ -60,10 +60,11 @@ living room's lights, the NAS and the portfolio) and Door by the front door (the
 | `docs/` | Design mockups, the original kiosk spec, the desk panel research, and my [operating notes](docs/operations.md) |
 
 Every collector job caches its last good result; when a source fails the hub keeps showing it,
-marked as out of date. Writes (settings, Readeck, alerts, lights, music, the DEGIRO import) only
-accept same-origin JSON requests. The household's own settings (hosts, places, devices) live in a
-config file outside the repo; `collector/config.yaml` is an example. Pushes to `main` build the
-images that the NAS picks up nightly.
+marked as out of date. Writes (settings, Readeck, alerts, lights, music, replacing an episode
+in Sonarr, the DEGIRO import) only accept same-origin JSON requests. The household's own
+settings (hosts, places, devices) live in a config file outside the repo;
+`collector/config.yaml` is an example. Pushes to `main` build the images that the NAS picks up
+nightly.
 
 ## Developing
 
