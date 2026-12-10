@@ -98,6 +98,25 @@ class Replacement(BaseModel):
     poster: str | None = None
 
 
+# The latest previews by episode, so Ask's card can name what a proposed replacement deletes
+# without asking Sonarr again (ask.describe is not async). In memory, a few dozen at most.
+_seen: dict[int, Candidate] = {}
+SEEN_KEPT = 50
+
+
+def seen(episode_id: int) -> Candidate | None:
+    """The last preview of this episode in this process, if any."""
+    return _seen.get(episode_id)
+
+
+def _remember(found: Candidate) -> Candidate:
+    _seen.pop(found.episode_id, None)
+    if len(_seen) >= SEEN_KEPT:
+        _seen.pop(next(iter(_seen)))
+    _seen[found.episode_id] = found
+    return found
+
+
 def ensure_tables(store: Store) -> None:
     with store.connect() as conn:
         conn.executescript(TABLES)
@@ -164,7 +183,7 @@ async def preview(cfg: dict[str, Any], store: Store, episode_id: int,
     app = _app(cfg, store)
     try:
         async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS, transport=transport) as client:
-            return await _candidate(client, app, store, episode_id)
+            return _remember(await _candidate(client, app, store, episode_id))
     except httpx.HTTPError as exc:
         raise ReplaceError(502, f"Sonarr did not answer: {describe(exc)}.") from exc
 

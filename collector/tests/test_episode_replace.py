@@ -60,6 +60,9 @@ class Sonarr:
                 return httpx.Response(200, json=self.episode)
             if path.startswith("/episode/"):
                 return httpx.Response(404)
+            if path == "/episode":  # a season, for the picker and find_episode
+                return httpx.Response(200, json=[self.episode,
+                                                 {**episode(302), "episodeNumber": 6}])
             if path == "/history":
                 records = self.history
                 if request.url.params.get("eventType") == "3":

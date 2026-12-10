@@ -2756,6 +2756,17 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   wrong release struck through and the new one under it, and whether it was blocklisted;
   it asks every 15 seconds. The library and the Replacing card stay away while Sonarr is
   not set up.
+- Built 2026-12-10 (step 3): `app/mcp_media.py`. Reads on both MCP servers:
+  `recent_episodes` (from the library cache, with each `episode_id` and release),
+  `find_episode` (series as the owner says it, any case and "The" left out, else the only
+  title containing it; more than one is an error asking which; then season and episode:
+  the release on disk, `can_blocklist`, `replacing`; nothing changes) and
+  `episode_replacements`. `replace_episode` only behind the write token, marked
+  destructive. Ask proposes it like the other writes: its card reads "Replace <series>
+  S2E5" with "Deletes <release> for good; Sonarr blocklists it and looks for another" (or
+  that it cannot be blocklisted), from the last `find_episode` preview (kept in memory, 50
+  at most) or Recently added; without either, only the id. No web change: Ask's card shows
+  any proposal.
 
 Order: M1, M2, M3 + M4, M5, M6, M7, M8. M9 slotted in after M2, M10 after M8, then M11. Then
 M12, M13, M14, M15, M16, M17, M18, M20 (M19 parked), M21, M22, M23, M24, M25, M26, M27, M28,

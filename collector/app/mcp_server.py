@@ -30,7 +30,7 @@ from mcp_types import ToolAnnotations
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from . import config, mcp_dev, mcp_inbox, mcp_writes
+from . import config, mcp_dev, mcp_inbox, mcp_media, mcp_writes
 from . import mcp_house as house
 from . import reminders as reminders_store
 from . import todos as todos_store
@@ -52,11 +52,11 @@ PATH = "/mcp"
 
 INSTRUCTIONS = (
     "The Home hub of one household in the Netherlands: the NAS and its apps, backups, Docker "
-    "and media stack, the owner's morning train, today's calendar and reminders, the open "
-    "todos, the weather, the living room's air, the washer and dryer, the owner's websites, "
-    "the outside services the house depends on, and the alerts the hub sent. Every answer is "
-    "the hub's last good reading; `stale: true` means a source failed and this is older than "
-    "usual, `as_of` says from when."
+    "and media stack (and replacing a wrong episode), the owner's morning train, today's "
+    "calendar and reminders, the open todos, the weather, the living room's air, the washer "
+    "and dryer, the owner's websites, the outside services the house depends on, and the "
+    "alerts the hub sent. Every answer is the hub's last good reading; `stale: true` means a "
+    "source failed and this is older than usual, `as_of` says from when."
 )
 
 READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=False)
@@ -244,6 +244,7 @@ def build(store: Callable[[], Store], config: Callable[[], dict[str, Any]],
         return house.music(answer)
 
     mcp_inbox.register(server, store, config, writes)
+    mcp_media.register(server, store, config, writes)
     if writes:
         mcp_dev.register(server, store, config, sched)
         mcp_writes.register(server, store, config, today_or)

@@ -46,11 +46,11 @@ def test_write_tools_say_they_change_something_and_only_a_tick_removes(store):
                            "music_play_favourite", "add_reminder", "tick_reminder",
                            "add_todo", "tick_todo", "send_test_message",
                            "file_inbox_item", "done_inbox_item", "file_mailed_document",
-                           "relabel_document", "send_inbox_report"}
+                           "relabel_document", "send_inbox_report", "replace_episode"}
     # Ticking a todo off removes it, the hub's Undo is on its pages only; filing or dropping an
-    # inbox item removes it from the hub.
+    # inbox item removes it from the hub; replacing an episode deletes its file.
     assert {n for n, t in writes.items() if t.annotations.destructive_hint} == {
-        "tick_todo", "file_inbox_item", "done_inbox_item"}
+        "tick_todo", "file_inbox_item", "done_inbox_item", "replace_episode"}
 
 
 def test_lights_room_switches_and_answers_with_the_bridge_state(store, monkeypatch):

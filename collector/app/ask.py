@@ -20,10 +20,10 @@ from mcp.client import Client
 from mcp.server.mcpserver import MCPServer
 from pydantic import BaseModel, Field
 
-from . import ai, config
+from . import ai, config, episode_replace
 from . import reminders as reminders_store
 from . import todos as todos_store
-from .sources import hue
+from .sources import hue, media_library
 from .sources import music as music_source
 from .store import Store
 
@@ -40,7 +40,8 @@ RESULT_CHARS = 16000  # a tool's answer, as Claude sees it
 # What Claude may ask to change; each needs the owner's Confirm. The test message is for
 # checking alerts from Claude Code, not for the chat.
 PROPOSED = ("lights_room", "lights_change", "music_control", "music_volume",
-            "music_play_favourite", "add_reminder", "tick_reminder", "add_todo", "tick_todo")
+            "music_play_favourite", "add_reminder", "tick_reminder", "add_todo", "tick_todo",
+            "replace_episode")
 
 SYSTEM = (
     "You are the Home hub of one household in the Netherlands, answering its owner on the "
@@ -48,7 +49,8 @@ SYSTEM = (
     "fit, then answer briefly in plain sentences, in the owner's language. Bold a key fact "
     "with **double asterisks** and use a short list with '- ' when it helps; no tables, no "
     "headings, no emoji. Times are local (24-hour clock). When a tool says it has no data "
-    "or fails, say so plainly. To change something (lights, music, reminders, todos), "
+    "or fails, say so plainly. To change something (lights, music, reminders, todos, a "
+    "wrong episode), "
     "call its tool: the hub shows the change to the owner with Confirm and Cancel, and "
     "nothing happens before they confirm. So say what you proposed, never that it is done. "
     "Now: {now}."
@@ -154,7 +156,29 @@ def describe(tool: str, args: dict[str, Any], store: Store) -> tuple[str, str | 
         found = todos_store.get(store, int(args.get("todo_id") or 0))
         name = found.title if found else f"todo {args.get('todo_id')}"
         return f"Tick off: {name}", "removes it from the list"
+    if tool == "replace_episode":
+        return _replace_card(int(args.get("episode_id") or 0), store)
     return tool, json.dumps(args)
+
+
+def _replace_card(episode_id: int, store: Store) -> tuple[str, str | None]:
+    """Names the episode and what goes, from the last preview (find_episode) or Recently
+    added; without either, only the id (the confirm then says what Sonarr answers)."""
+    found = episode_replace.seen(episode_id)
+    if found is not None:
+        name, release = f"{found.series} S{found.season}E{found.episode}", found.release
+        blocklist = found.grab_id is not None
+    else:
+        recent = (store.get_cache(media_library.CACHE_KEY) or {}).get("recent") or []
+        item = next((e for e in recent if e.get("episode_id") == episode_id), None)
+        if item is None:
+            return f"Replace episode {episode_id}", "Deletes its file for good and searches again"
+        name = f"{item.get('series')} S{item.get('season')}E{item.get('episode')}"
+        release, blocklist = item.get("release") or "", True
+    how = ("Sonarr blocklists it and looks for another" if blocklist
+           else "it cannot be blocklisted, so it may come back")
+    gone = f"Deletes {release} for good; " if release else "Deletes its file for good; "
+    return f"Replace {name}", gone + how
 
 
 # --- the conversation -------------------------------------------------------------------------

@@ -9,7 +9,7 @@ from mcp.client import Client
 from starlette.applications import Starlette
 from starlette.routing import Route
 
-from app import inbox, main, mcp_house, mcp_server, reminders, todos
+from app import episode_replace, inbox, main, mcp_house, mcp_server, reminders, todos
 from app.sources import agenda
 
 TRAIN = {
@@ -222,11 +222,14 @@ def test_alerts_keep_open_incidents_and_drop_chat_ids_and_html():
     assert [i["title"] for i in out["open_incidents"]] == ["Disk full"]
 
 
-ALL_TOOLS = ["air", "alerts", "backups", "calendar", "docker", "forecast", "inbox_items",
-             "laundry", "lights", "mailed_documents", "media", "music", "nas", "paperless_document",
-             "paperless_documents", "paperless_labels", "outside_services", "reminders",
-             "services", "todos", "train", "weather", "websites"]
-ARGS = {"paperless_document": {"document_id": 1}}
+ALL_TOOLS = ["air", "alerts", "backups", "calendar", "docker", "episode_replacements",
+             "find_episode", "forecast", "inbox_items", "laundry", "lights", "mailed_documents",
+             "media", "music", "nas", "paperless_document", "paperless_documents",
+             "paperless_labels", "outside_services", "recent_episodes", "reminders", "services",
+             "todos", "train", "weather", "websites"]
+ARGS = {"paperless_document": {"document_id": 1},
+        "find_episode": {"series": "Lupin", "season": 1, "episode": 1}}
+LIBRARY = {"recent_episodes", "find_episode"}
 PAPERLESS = {"paperless_labels", "mailed_documents", "paperless_documents", "paperless_document"}
 DEV_TOOLS = ["container_logs", "deployed_version", "hub_logs", "job_status", "panel_state",
              "source_sample"]
@@ -236,6 +239,7 @@ def test_every_tool_answers_on_an_empty_hub(store):
     reminders.ensure_tables(store)
     todos.ensure_tables(store)
     inbox.ensure_tables(store)
+    episode_replace.ensure_tables(store)
     server = mcp_server.build(lambda: store, lambda: {"timezone": "Europe/Amsterdam"})
 
     async def ask():
@@ -249,6 +253,8 @@ def test_every_tool_answers_on_an_empty_hub(store):
             assert result.is_error and "not set up" in result.content[0].text
         elif name in PAPERLESS:  # Paperless is not set up here
             assert result.is_error and "has no Paperless" in result.content[0].text
+        elif name in LIBRARY:  # Sonarr is not set up here
+            assert result.is_error and "no library from Sonarr" in result.content[0].text
         else:
             assert not result.is_error, name
 
@@ -330,7 +336,8 @@ def test_the_write_and_developer_tools_only_show_with_the_token(store):
     writes = {"lights_room", "lights_change", "music_control", "music_volume",
               "music_play_favourite", "add_reminder", "tick_reminder", "add_todo",
               "tick_todo", "send_test_message", "file_inbox_item", "done_inbox_item",
-              "file_mailed_document", "relabel_document", "send_inbox_report"}
+              "file_mailed_document", "relabel_document", "send_inbox_report",
+              "replace_episode"}
     # The developer tools read logs and raw payloads: only with the token too.
     assert plain == set(ALL_TOOLS)
     assert with_token == set(ALL_TOOLS + DEV_TOOLS) | writes
