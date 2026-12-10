@@ -269,6 +269,9 @@ async def poster(cfg: dict[str, Any], store: Store, source: str, item_id: int,
     key = f"{source}/{item_id}"
     path = ((store.get_cache(CACHE_KEY) or {}).get("posters") or {}).get(key)
     if path is None:
+        # A series in the library list (media_library, plan.md M41).
+        path = ((store.get_cache("media_library") or {}).get("posters") or {}).get(key)
+    if path is None:
         # A poster of one of the overview's latest requests (Seerr names the
         # Sonarr series or Radarr movie behind each).
         requested = (store.get_cache("media_overview") or {}).get("latest_requests") or []

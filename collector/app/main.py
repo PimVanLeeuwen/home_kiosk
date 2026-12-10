@@ -29,6 +29,7 @@ from . import (
     desk_boards,
     desk_headlines,
     documents_api,
+    episode_replace,
     exposure_api,
     inbox,
     inbox_api,
@@ -37,6 +38,7 @@ from . import (
     lights_api,
     logbuffer,
     mcp_server,
+    media_api,
     music_api,
     reminders,
     reminders_api,
@@ -128,6 +130,7 @@ async def lifespan(app: FastAPI):
     reminders.ensure_tables(app.state.store)
     todos.ensure_tables(app.state.store)
     invoices.ensure_tables(app.state.store)
+    episode_replace.ensure_tables(app.state.store)
     inbox.ensure_tables(app.state.store)
     desk_boards.ensure_tables(app.state.store)
     desk_headlines.ensure_tables(app.state.store)
@@ -205,6 +208,7 @@ app.include_router(recipes_api.router)
 app.include_router(reminders_api.router)
 app.include_router(todos_api.router)
 app.include_router(invoices_api.router)
+app.include_router(media_api.router)
 app.include_router(inbox_api.router)
 
 # Claude asks the house here (plan.md M33): the read-only tools, and with the write token

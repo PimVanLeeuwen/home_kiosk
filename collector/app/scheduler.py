@@ -20,7 +20,7 @@ from apscheduler.events import (
 )
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
-from . import briefing, config, invoice_filing, pinned, reminders, todos
+from . import briefing, config, episode_replace, invoice_filing, pinned, reminders, todos
 from .alerts import core as alerts_core
 from .alerts import rules as alert_rules
 from .news import headlines, stories
@@ -47,6 +47,7 @@ from .sources import (
     hue,
     incoming,
     laundry,
+    media_library,
     media_overview,
     media_status,
     my_sites,
@@ -96,6 +97,7 @@ COUNTDOWN_INTERVAL_SECONDS = 3600
 BIRTHDAYS_INTERVAL_SECONDS = 6 * 3600  # the week is worked out when asked
 RADAR_INTERVAL_SECONDS = 300  # Buienradar's frames come every 5 minutes
 MEDIA_INTERVAL_SECONDS = 60  # local calls to Sonarr and Radarr
+LIBRARY_INTERVAL_SECONDS = 300  # Sonarr's import history and series
 OVERVIEW_INTERVAL_SECONDS = 300  # watch stats and library counts move slowly
 TRAIN_INTERVAL_SECONDS = 120  # calls NS only between the watch start and departure
 UPS_INTERVAL_SECONDS = 15  # outages are timed from these readings
@@ -242,6 +244,10 @@ def build(cfg: dict[str, Any], store: Store) -> AsyncIOScheduler:
     if media_status.settings(cfg, store)["enabled"]:
         refresh("media", media_status.CACHE_KEY, lambda: media_status.collect(cfg, store),
                 seconds=MEDIA_INTERVAL_SECONDS)
+    if media_library.sonarr(cfg, store) is not None:
+        # Recently added and the series for replacing a wrong episode (plan.md M41).
+        refresh("media-library", media_library.CACHE_KEY,
+                lambda: media_library.collect(cfg, store), seconds=LIBRARY_INTERVAL_SECONDS)
     if ns.settings(cfg)["enabled"]:
         refresh("train", ns.CACHE_KEY, lambda: ns.collect(cfg, store),
                 seconds=TRAIN_INTERVAL_SECONDS)
@@ -314,6 +320,9 @@ def build(cfg: dict[str, Any], store: Store) -> AsyncIOScheduler:
                       id="reminders")
     # The open todos' daily ntfy message (plan.md M37), at the time set in Settings, Todos.
     scheduler.add_job(todos.send_daily, "interval", seconds=60, args=[cfg, store], id="todos")
+    # Replaced episodes (plan.md M41): followed in Sonarr until the new one is in.
+    scheduler.add_job(episode_replace.follow, "interval", seconds=60, args=[cfg, store],
+                      id="episode-replace")
     # Sent invoices whose PDF is not in Paperless yet (plan.md M40): tried again.
     scheduler.add_job(invoice_filing.file_waiting, "interval",
                       minutes=invoice_filing.RETRY_MINUTES, args=[cfg, store],

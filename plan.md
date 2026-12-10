@@ -2691,6 +2691,62 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   "Every N days" when switching to Monthly; reminders saved before have no `months` and stay
   monthly. The form reads "Every [3] months on the [1]", the list "Every 3 months on the 1st".
 
+**M41. Replace a wrong episode** (added 2026-12-10)
+- Why: now and then a downloaded episode is not the one it says it is (on 2026-12-10, 136 of
+  the 138 releases marked failed by hand came from public torrent trackers). Replacing one
+  meant Sonarr's page on the phone: delete the file, then mark the grab as failed. The hub
+  should do it in one tap, and Claude should be able to do it when asked.
+- Decided 2026-12-10:
+  - Episodes only, through Sonarr; no movies (Radarr) for now.
+  - Replace does three things, in this order: delete the episode's file (so a search does not
+    stop at "already have it"), mark the release's grab as failed (Sonarr blocklists it, so
+    the same release never comes back), and start a search for that episode. Sonarr's
+    Redownload switch is on, but the hub starts the search itself, so it does not depend on
+    it. With no grab left in Sonarr's history (a manual import, or history cleaned up) there
+    is nothing to blocklist: the hub still deletes and searches, and says so.
+  - A new deliberate write (Sonarr: delete an episode's file, blocklist its release, search
+    again), added to the project rules. Behind `same_origin_json` like every write.
+  - Sonarr's recycle bin is off, so the delete is final: the button opens a confirm sheet
+    with the series, the episode code and title, and the release name, with Replace and
+    Cancel. Nothing happens before Replace.
+  - Where: a Recently added card on Media (the last 15 imported episodes, from Sonarr's
+    import history, each with Wrong episode), and under it a small picker for older ones:
+    series, then season, then an episode that has a file.
+  - Progress: the hub keeps each replacement in SQLite and follows it every minute while one
+    is open: blocklisted, searching, downloading (with Sonarr's queue progress), imported
+    (a new import of that episode after the replacement started), or nothing found (no
+    grab within 30 minutes; the episode stays missing and Sonarr keeps looking with its RSS).
+    A Replacing card on Media shows the open ones and the last day's finished ones.
+  - AI: no AI of its own. The hub's MCP gets the episodes recently added, a way to find an
+    episode by series and code, the replacements and their state (reads), and
+    `replace_episode` (a write, marked destructive since it deletes a file). On the Ask page
+    `replace_episode` is a proposal like the lights and todos: a card naming the episode and
+    the release, run only on Confirm. Claude Code asks its own permission for the tool.
+  - Not in this milestone: movies, an automatic check for wrong episodes (subtitles against
+    the episode summary), an ntfy message when a replacement lands, choosing a release by
+    hand.
+- Steps, each with its tests and commit: (1) the collector: `app/episode_replace.py` (the
+  three Sonarr calls, checked against Sonarr v4's source first; table `episode_replacement`
+  and its follow-up job), the library and replace routes under `/api/media`; (2) the Media
+  page: Recently added with the confirm sheet, the picker, the Replacing card, with
+  Playwright on desktop and mobile; (3) the MCP tools and the Ask proposal card; (4)
+  docs/operations.md and the README.
+- Built 2026-12-10 (step 1): `app/sources/media_library.py` caches Sonarr's latest imports
+  (one row per episode, only while that import's file is still the episode's file, at most
+  15) and the series with files (by title, "The" ignored, specials last) every 5 minutes as
+  `GET /api/media/library`; `GET /api/media/library/series/{id}/seasons/{n}` reads a season's
+  episodes with a file for the picker. `app/episode_replace.py`: `GET
+  /api/media/episodes/{id}` is what the confirm sheet shows (series, code, title, release,
+  whether a grab was found); `POST /api/media/episodes/{id}/replace` deletes the file, marks
+  the grab of the current file's import (matched by its download id) as failed and starts
+  an `EpisodeSearch` (409 without a file or while one is open, 502 when Sonarr fails before
+  the file is gone; once it is, the rest is kept whatever Sonarr answers);
+  `GET /api/media/replacements` lists the open ones and the last day's. The follow-up runs
+  every minute; nothing found is checked for a day more, as Sonarr's RSS can still find
+  one; a release held by the delay profile shows as downloading at 0%. Library posters go
+  through the existing poster route. Checked against Sonarr v4's source (`history/failed/{id}`
+  blocklists and, with Redownload on, also searches) and read-only against the NAS's Sonarr.
+
 Order: M1, M2, M3 + M4, M5, M6, M7, M8. M9 slotted in after M2, M10 after M8, then M11. Then
 M12, M13, M14, M15, M16, M17, M18, M20 (M19 parked), M21, M22, M23, M24, M25, M26, M27, M28,
 M29, M30, M31, M32, M33, M34, M35, M36, M37, M39.
