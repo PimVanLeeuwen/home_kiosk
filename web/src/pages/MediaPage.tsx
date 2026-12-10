@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { Card } from '../components/ui/Card'
 import { Loading, StaleNote, Unavailable } from '../components/ui/states'
 import { DownloadTile } from '../components/media/DownloadTile'
+import { RecentCard } from '../components/media/RecentCard'
+import { ReplacingCard } from '../components/media/ReplacingCard'
 import { RequestsCard } from '../components/media/RequestsCard'
 import { LibraryCard, WatchingCard } from '../components/media/WatchingCard'
 import { Poster } from '../components/media/Poster'
@@ -11,6 +13,7 @@ import { GlowDot } from '../components/ui/GlowDot'
 import { Pill } from '../components/ui/Pill'
 import { formatAgo, formatTime } from '../lib/format'
 import { byDay, episodeCode } from '../lib/media'
+import { isOpen, type LibraryView, type ReplacementsView } from '../lib/mediaLibrary'
 import type { Media, MediaEpisode, MediaOverview } from '../lib/types'
 import { useApi } from '../lib/useApi'
 
@@ -44,6 +47,14 @@ export function MediaPage() {
   const { data, error } = useApi<Media>('/api/media', 60_000)
   // Tracearr and Seerr; left out entirely when not set up (no Tracearr key).
   const { data: overview } = useApi<MediaOverview>('/api/media/overview', 300_000)
+  // Recently added and replacing a wrong episode (plan.md M41); left out without Sonarr.
+  const library = useApi<LibraryView>('/api/media/library', 300_000)
+  const replacements = useApi<ReplacementsView>('/api/media/replacements', 15_000)
+  const replacing = new Set(replacements.data?.replacements.filter(isOpen).map((r) => r.episode_id))
+  const replaced = () => {
+    replacements.reload()
+    library.reload()
+  }
   const now = new Date()
   const needLook = data?.downloads.filter((d) => d.state === 'failed' || d.state === 'warning').length ?? 0
 
@@ -90,6 +101,7 @@ export function MediaPage() {
 
           <div className="grid items-start gap-3.5 md:gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
             <div className="grid gap-3.5 md:gap-5">
+              {!!replacements.data?.replacements.length && <ReplacingCard replacements={replacements.data.replacements} />}
               <Card title="Downloading" note="Sonarr · Radarr">
                 {data.downloads.length ? (
                   <ul className="space-y-2.5">
@@ -102,6 +114,7 @@ export function MediaPage() {
                 )}
               </Card>
               {overview && <RequestsCard overview={overview} />}
+              {library.data && <RecentCard library={library.data} replacing={replacing} onReplaced={replaced} />}
             </div>
 
             <div className="grid gap-3.5 md:gap-5">
@@ -151,7 +164,7 @@ export function MediaPage() {
               <LibraryCard overview={overview} />
             </div>
           )}
-          {(data.stale || overview?.stale) && <StaleNote />}
+          {(data.stale || overview?.stale || library.data?.stale) && <StaleNote />}
         </>
       )}
     </>

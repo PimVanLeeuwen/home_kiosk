@@ -2746,6 +2746,16 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   one; a release held by the delay profile shows as downloading at 0%. Library posters go
   through the existing poster route. Checked against Sonarr v4's source (`history/failed/{id}`
   blocklists and, with Redownload on, also searches) and read-only against the NAS's Sonarr.
+- Built 2026-12-10 (step 2): on Media, a Recently added card (under Downloading) lists the
+  15 latest imports, each with a Wrong episode button; it opens the confirm step under the
+  row (the episode, the release in mono, whether Sonarr can blocklist it, "deleted for
+  good"), with Replace and Cancel; an episode being replaced shows a Replacing tag instead.
+  Under the list, "An older episode": series, season (chosen at once when there is one) and
+  episode (with a file), then the same confirm step. A Replacing card heads the left column
+  while it has something: each replacement's state, its progress while downloading, the
+  wrong release struck through and the new one under it, and whether it was blocklisted;
+  it asks every 15 seconds. The library and the Replacing card stay away while Sonarr is
+  not set up.
 
 Order: M1, M2, M3 + M4, M5, M6, M7, M8. M9 slotted in after M2, M10 after M8, then M11. Then
 M12, M13, M14, M15, M16, M17, M18, M20 (M19 parked), M21, M22, M23, M24, M25, M26, M27, M28,

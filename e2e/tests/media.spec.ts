@@ -55,3 +55,59 @@ test('Media adds requests, who watched and the library', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Watching · 30 days' })).toContainText('29,3 h')
   await expect(page.getByRole('region', { name: 'Library' })).toContainText('1.564')
 })
+
+const WRONG = 'Harbour.Lights.S02E05.1080p.WEB.h264-WRONG'
+const LIBRARY = {
+  as_of: new Date().toISOString(), stale: false,
+  recent: [
+    { episode_id: 301, series_id: 12, series: 'Harbour Lights', season: 2, episode: 5, title: 'The Breakwater', release: WRONG, imported_at: new Date(Date.now() - 3_600_000).toISOString(), poster: null },
+    { episode_id: 302, series_id: 30, series: 'Northbound', season: 3, episode: 1, title: 'Thaw', release: 'Northbound.S03E01', imported_at: new Date(Date.now() - 7_200_000).toISOString(), poster: null },
+  ],
+  series: [{ id: 30, title: 'Northbound', year: 2025, seasons: [3], poster: null }],
+}
+
+test('Media replaces a wrong episode after asking first', async ({ page }) => {
+  let replacements: object[] = []
+  let replaced = 0
+  await page.route('**/api/media', (route) => route.fulfill({ json: MEDIA }))
+  await page.route('**/api/media/library', (route) => route.fulfill({ json: LIBRARY }))
+  await page.route('**/api/media/replacements', (route) =>
+    route.fulfill({ json: { as_of: new Date().toISOString(), stale: false, replacements } }))
+  await page.route('**/api/media/episodes/301', (route) =>
+    route.fulfill({ json: { episode_id: 301, series_id: 12, series: 'Harbour Lights', season: 2, episode: 5, title: 'The Breakwater', release: WRONG, file_id: 9001, grab_id: 49, replacing: false } }))
+  await page.route('**/api/media/episodes/301/replace', (route) => {
+    replaced += 1
+    replacements = [{ id: 1, episode_id: 301, series_id: 12, series: 'Harbour Lights', season: 2, episode: 5, title: 'The Breakwater', release: WRONG, blocklisted: true, state: 'searching', progress_pct: null, new_release: null, started_at: new Date().toISOString(), updated_at: new Date().toISOString(), poster: null }]
+    return route.fulfill({ json: replacements[0] })
+  })
+  await page.goto('/house/media')
+
+  const recent = page.getByRole('region', { name: 'Recently added' })
+  await recent.getByRole('button', { name: 'Wrong episode: Harbour Lights S2 E5' }).click()
+  const ask = recent.getByRole('group', { name: 'Replace Harbour Lights S2 E5' })
+  await expect(ask).toContainText(WRONG)
+  await expect(ask).toContainText('Sonarr blocklists this release')
+  expect(replaced).toBe(0)
+
+  await ask.getByRole('button', { name: 'Replace' }).click()
+  await expect(page.getByRole('region', { name: 'Replacing' })).toContainText('Looking for another')
+  await expect(recent.getByText('Replacing')).toBeVisible()
+  expect(replaced).toBe(1)
+})
+
+test('Media finds an older episode to replace', async ({ page }) => {
+  await page.route('**/api/media', (route) => route.fulfill({ json: MEDIA }))
+  await page.route('**/api/media/library', (route) => route.fulfill({ json: LIBRARY }))
+  await page.route('**/api/media/library/series/30/seasons/3', (route) =>
+    route.fulfill({ json: { as_of: new Date().toISOString(), stale: false, episodes: [{ id: 411, season: 3, episode: 2, title: 'Cold Front', air_date: null }] } }))
+  await page.route('**/api/media/episodes/411', (route) =>
+    route.fulfill({ json: { episode_id: 411, series_id: 30, series: 'Northbound', season: 3, episode: 2, title: 'Cold Front', release: 'Northbound.S03E02', file_id: 7, grab_id: null, replacing: false } }))
+  await page.goto('/house/media')
+
+  const older = page.getByRole('region', { name: 'An older episode' })
+  await older.getByRole('combobox', { name: 'Series' }).selectOption('30')
+  await older.getByRole('combobox', { name: 'Episode' }).selectOption('411')
+  const ask = older.getByRole('group', { name: 'Replace Northbound S3 E2' })
+  await expect(ask).toContainText('cannot be blocklisted')
+  await expect(ask.getByRole('button', { name: 'Replace' })).toBeEnabled()
+})
