@@ -1731,6 +1731,13 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
     copy with the most detail wins (COROS, then a route) and the other's id goes into
     `run_alias`, so it never comes back; each run keeps its `source` (health or coros) and
     `device`, also in the runs API. Health's runs behave as before.
+  - Step 1b done 2026-12-14: a COROS FIT file becomes a run (`app/sources/coros_fit.py`, with
+    fitdecode): the same fields as a Health run, its route from the file's positions, heart
+    rate per record, the watch's laps (time, distance, heart rate, cadence, power and the
+    step's intensity), and the run's cadence (steps a minute, twice FIT's strides) and power.
+    The duration is the timer (pauses out), as Health's; the wrist's temperature is left out.
+    Laps, cadence and power are kept with the run (`/api/runs/{id}` gives the laps); a Health
+    run has none. Tests write their own small FIT files (`tests/fit_writer.py`).
 
 **M29. A better morning briefing** (added 2026-10-27)
 - Why: the 06:30 digest is one dense paragraph, and at 07:00 "While you slept" repeats what it

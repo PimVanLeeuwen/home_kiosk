@@ -31,6 +31,8 @@ dependencies = [
     "pypdf>=7.2",
     # Invoices (plan.md M40): the PDF laid out by Typst, a self-contained wheel.
     "typst>=0.15.2",
+    # Runs from a COROS watch (plan.md M28): its FIT files read into runs.
+    "fitdecode>=0.11",
 ]
 
 [project.optional-dependencies]

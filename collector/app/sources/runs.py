@@ -82,6 +82,12 @@ def ensure_tables(store: Store) -> None:
             conn.execute("ALTER TABLE run ADD COLUMN source TEXT NOT NULL DEFAULT 'health'")
         if "device" not in have:
             conn.execute("ALTER TABLE run ADD COLUMN device TEXT")
+        # What only a COROS file has: the watch's laps, and the run's cadence and power.
+        if "laps" not in have:
+            conn.execute("ALTER TABLE run ADD COLUMN laps TEXT NOT NULL DEFAULT '[]'")
+        for name in ("cadence_spm", "power_w"):
+            if name not in have:
+                conn.execute(f"ALTER TABLE run ADD COLUMN {name} REAL")
         for name in BESTS:
             if f"best_{name}_s" not in have:
                 conn.execute(f"ALTER TABLE run ADD COLUMN best_{name}_s REAL")
@@ -250,14 +256,15 @@ def keep(conn: Any, run: dict[str, Any], received_at: str) -> bool:
         "INSERT OR REPLACE INTO run (id, start, end, name, indoor, duration_s, distance_m, "
         "elevation_up_m, elevation_down_m, energy_kcal, avg_hr, max_hr, temperature_c, "
         "humidity, route, heart, received_at, best_5k_s, best_10k_s, best_half_s, "
-        f"{', '.join(PLACE)}, source, device, bests_checked) "
-        f"VALUES ({', '.join('?' * (22 + len(PLACE)))}, 1)",
+        f"{', '.join(PLACE)}, source, device, laps, cadence_spm, power_w, bests_checked) "
+        f"VALUES ({', '.join('?' * (25 + len(PLACE)))}, 1)",
         (run["id"], run["start"], run["end"], run["name"], int(run["indoor"]),
          run["duration_s"], run["distance_m"], run["elevation_up_m"],
          run["elevation_down_m"], run["energy_kcal"], run["avg_hr"], run["max_hr"],
          run["temperature_c"], run["humidity"], json.dumps(run["route"]),
          json.dumps(run["heart"]), received_at, *bests, *place(run["route"]),
-         run["source"], run["device"]))
+         run["source"], run["device"], json.dumps(run.get("laps") or []),
+         run.get("cadence_spm"), run.get("power_w")))
     return True
 
 
@@ -415,7 +422,8 @@ def simplified(route: list[list[float]], most: int) -> list[list[float]]:
 
 
 SUMMARY = ("id, start, name, indoor, duration_s, distance_m, elevation_up_m, energy_kcal, "
-           "avg_hr, max_hr, temperature_c, best_5k_s, best_10k_s, best_half_s, source, device")
+           "avg_hr, max_hr, temperature_c, best_5k_s, best_10k_s, best_half_s, source, device, "
+           "cadence_spm, power_w")
 
 
 def _summary(row: Any) -> dict[str, Any]:
@@ -429,6 +437,7 @@ def _summary(row: Any) -> dict[str, Any]:
         "temperature_c": row["temperature_c"],
         "bests": {name: row[f"best_{name}_s"] for name in BESTS},
         "source": row["source"], "device": row["device"],
+        "cadence_spm": row["cadence_spm"], "power_w": row["power_w"],
     }
 
 
@@ -450,6 +459,7 @@ def one(store: Store, run_id: str, points: int = 400) -> dict[str, Any] | None:
         "route": paced(route, points),
         "splits": splits(route),
         "heart": json.loads(row["heart"]),
+        "laps": json.loads(row["laps"]),
     }
 
 
