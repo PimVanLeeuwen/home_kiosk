@@ -15,6 +15,7 @@ from .store import Store
 STREAK_RUNS = 3      # a week counts towards the streak with this many runs
 MINI_POINTS = 40     # a run's route in miniature, above its day in the week
 LAST_POINTS = 300
+SHORT_LAP_S = 60     # a last lap this short is the watch stopping after the workout's last step
 
 
 def _local_day(start: str, zone: ZoneInfo) -> date:
@@ -55,6 +56,36 @@ def bests(all_runs: list[dict[str, Any]]) -> dict[str, dict[str, Any] | None]:
     return out
 
 
+def stride(metres: float | None, seconds: float | None, spm: float | None) -> float | None:
+    """Metres per step: the distance over the steps taken."""
+    if not metres or not seconds or not spm:
+        return None
+    return round(metres / (seconds * spm / 60), 2)
+
+
+def laps_against(laps: list[dict[str, Any]],
+                 blocks: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], bool]:
+    """A run's laps with their pace and stride, each held against its step of Runna's session
+    when the watch followed it: one lap per step (a short last lap left out of the count, as
+    the watch adds one when it is stopped after the last step). Returns the laps and whether
+    they matched the steps."""
+    count = len(laps)
+    if count == len(blocks) + 1 and (laps[-1].get("seconds") or 0) < SHORT_LAP_S:
+        count -= 1
+    matched = bool(blocks) and count == len(blocks)
+    out = []
+    for i, lap in enumerate(laps):
+        metres, seconds = lap.get("metres"), lap.get("seconds")
+        step = blocks[i] if matched and i < len(blocks) else None
+        out.append(lap | {
+            "pace_s_per_km": round(seconds / (metres / 1000)) if metres and seconds else None,
+            "stride_m": stride(metres, seconds, lap.get("cadence_spm")),
+            "step": step["kind"] if step else None,
+            "target_s_per_km": step["pace"] if step else None,
+        })
+    return out, matched
+
+
 def overview(store: Store, zone: ZoneInfo, now: datetime) -> dict[str, Any]:
     today = now.astimezone(zone).date()
     year_ago = (now - timedelta(days=400)).astimezone(UTC).isoformat()  # runs are kept in UTC
@@ -89,7 +120,12 @@ def overview(store: Store, zone: ZoneInfo, now: datetime) -> dict[str, Any]:
     last = runs.one(store, all_runs[0]["id"], LAST_POINTS) if all_runs else None
     if last:
         ran_on = days[last["id"]].isoformat()
-        last["session"] = next((s["name"] for s in sessions if s["date"] == ran_on), None)
+        session = next((s for s in (plan.get("recent") or []) + sessions
+                        if s["date"] == ran_on), None)
+        last["session"] = session["name"] if session else None
+        last["laps"], last["laps_matched"] = laps_against(
+            last["laps"], (session or {}).get("blocks") or [])
+        last["stride_m"] = stride(last["distance_m"], last["duration_s"], last["cadence_spm"])
         # When its area's streets were fetched, for the map under the route; None until then.
         kept = streets.fetched_for(store, streets.middle(last["route"])) if last["route"] else None
         last["streets_at"] = kept["fetched_at"] if kept else None

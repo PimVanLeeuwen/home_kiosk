@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react'
+import type { Lap } from '../lib/running'
 import { overview } from '../test/runningFixtures'
 import { renderRoute } from '../test/renderRoute'
 import { stubApi } from '../test/stubApi'
@@ -53,7 +54,7 @@ describe('RunningPage', () => {
     })
     renderRoute('/now/running')
 
-    expect(await screen.findByText(/No runs yet: they arrive from Apple Health/)).toBeInTheDocument()
+    expect(await screen.findByText(/No runs yet: they arrive from COROS once it is connected/)).toBeInTheDocument()
     expect(screen.getByText(/Runna's plan shows here once its calendar feed is set/)).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: /^Next:/ })).not.toBeInTheDocument()
   })
@@ -62,5 +63,46 @@ describe('RunningPage', () => {
     stubApi({})
     renderRoute('/now/running')
     expect(await screen.findByText(/Running is not available/i)).toBeInTheDocument()
+  })
+
+  it("shows a COROS run's watch, form and laps against Runna's steps", async () => {
+    const base = overview()
+    const lap = (over: Partial<Lap>): Lap => ({
+      start_s: 0, seconds: 192, metres: 800, avg_hr: 168, max_hr: 175, cadence_spm: 182, power_w: 310, intensity: 'active',
+      pace_s_per_km: 240, stride_m: 1.37, step: 'work', target_s_per_km: 245, ...over,
+    })
+    const laps = [
+      lap({ start_s: 0, seconds: 720, metres: 2000, pace_s_per_km: 360, step: 'easy', target_s_per_km: null }),
+      lap({ start_s: 720 }),
+      lap({ start_s: 912, seconds: 90, metres: null, pace_s_per_km: null, stride_m: null, step: 'rest', target_s_per_km: null, intensity: 'rest' }),
+      lap({ start_s: 1002, pace_s_per_km: 256 }),
+      lap({ start_s: 1194, seconds: 540, metres: 1500, pace_s_per_km: 360, step: 'easy', target_s_per_km: null }),
+    ]
+    stubApi({
+      '/api/runs/overview': overview({
+        last: { ...base.last!, source: 'coros', device: 'COROS PACE 4 Pro', cadence_spm: 176, power_w: 268, stride_m: 1.09, laps, laps_matched: true, session: 'Threshold Intervals' },
+      }),
+    })
+    renderRoute('/now/running')
+
+    const last = await screen.findByRole('region', { name: /Last run/ })
+    expect(last).toHaveTextContent('COROS PACE 4 Pro')
+    expect(within(last).getByLabelText('Form')).toHaveTextContent('176spm1,09 mstride268 Wpower')
+    const card = screen.getByRole('region', { name: 'Laps' })
+    expect(card).toHaveTextContent("against Runna's Threshold Intervals")
+    const rows = within(card).getAllByRole('row').slice(1)
+    expect(rows.map((r) => within(r).getByRole('rowheader').textContent)).toEqual(['Warm-up', 'Rep 1', 'Rest', 'Rep 2', 'Cool-down'])
+    expect(rows[1]).toHaveTextContent('4:004:05−5')
+    expect(within(rows[1]).getByText('−5')).toHaveClass('text-up')
+    expect(within(rows[3]).getByText('+11')).toHaveClass('text-down')
+  })
+
+  it('shows an Apple Watch run as before: no laps, no form', async () => {
+    stubApi({ '/api/runs/overview': overview() })
+    renderRoute('/now/running')
+    const last = await screen.findByRole('region', { name: /Last run/ })
+    expect(last).toHaveTextContent('Apple Health')
+    expect(within(last).queryByLabelText('Form')).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Laps' })).not.toBeInTheDocument()
   })
 })

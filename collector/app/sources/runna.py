@@ -30,6 +30,7 @@ from ..store import Store
 
 CACHE_KEY = "runna"
 AHEAD_DAYS = 63
+RECENT_DAYS = 7
 TIMEOUT_SECONDS = 20
 MAX_STEPS = 12
 DISTANCE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(km|mi|m)\b", re.IGNORECASE)
@@ -56,6 +57,9 @@ class Session(BaseModel):
 
 class Plan(Envelope):
     sessions: list[Session]  # today on, nearest first
+    # The week before today, nearest last: a run's laps are held against its session's steps
+    # on the days after it too (plan.md M28, COROS step 2).
+    recent: list[Session] = []
     week: list[dict[str, Any]] = []  # Monday to Sunday: {date, planned_m, sessions}
     race: Session | None = None
 
@@ -194,7 +198,10 @@ def plan(sessions: list[Session], today: date) -> Plan:
         week.append({"date": day, "planned_m": sum(s.distance_m or 0 for s in on),
                      "sessions": [s.name for s in on]})
     race = next((s for s in sessions if s.race and s.date >= today.isoformat()), None)
-    return Plan(as_of=datetime.now(UTC), stale=False, sessions=upcoming, week=week, race=race)
+    recent = [s for s in sessions
+              if (today - timedelta(days=RECENT_DAYS)).isoformat() <= s.date < today.isoformat()]
+    return Plan(as_of=datetime.now(UTC), stale=False, sessions=upcoming, week=week, race=race,
+                recent=recent)
 
 
 async def collect(cfg: dict[str, Any], store: Store, now: datetime | None = None,

@@ -41,6 +41,29 @@ export interface RunSummary {
   energy_kcal: number | null
   temperature_c: number | null
   bests: Record<'5k' | '10k' | 'half', number | null>
+  /** Where it came from: a COROS FIT file, or Apple Health (any watch writing there). */
+  source?: 'coros' | 'health'
+  /** The watch, when the file names it ("COROS PACE 4 Pro"). */
+  device?: string | null
+  cadence_spm?: number | null
+  power_w?: number | null
+}
+
+/** One lap as the watch recorded it (COROS runs), with Runna's step when the laps matched them. */
+export interface Lap {
+  start_s: number
+  seconds: number | null
+  metres: number | null
+  avg_hr: number | null
+  max_hr: number | null
+  cadence_spm: number | null
+  power_w: number | null
+  /** How the watch saw it: active, rest, warmup, cooldown. */
+  intensity: string | null
+  pace_s_per_km: number | null
+  stride_m: number | null
+  step: Block['kind'] | null
+  target_s_per_km: number | null
 }
 
 export interface LastRun extends RunSummary {
@@ -51,6 +74,16 @@ export interface LastRun extends RunSummary {
   session: string | null
   /** When its area's streets were fetched, for the map under the route; null until then. */
   streets_at?: string | null
+  /** COROS runs only; an Apple Health run has none. */
+  laps?: Lap[]
+  /** Whether the laps are Runna's steps of that day's session, one each. */
+  laps_matched?: boolean
+  stride_m?: number | null
+}
+
+/** The watch chip: the watch the file names, else where the run came from. */
+export function watchName(run: RunSummary): string {
+  return run.device ?? (run.source === 'coros' ? 'COROS' : 'Apple Health')
 }
 
 export interface WeekDay {
@@ -96,6 +129,10 @@ export interface RunningOverview {
 /** "10,4" (km), with one decimal. */
 export const km = (metres: number, digits = 1) =>
   new Intl.NumberFormat(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(metres / 1000)
+
+/** "1,06 m", a stride length with two decimals. */
+export const strideText = (metres: number) =>
+  `${new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(metres)} m`
 
 /** "5:12", minutes and seconds per km. */
 export function pace(secondsPerKm: number): string {

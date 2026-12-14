@@ -1767,7 +1767,19 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
     with a code, which the hub trades for tokens with its PKCE verifier (the started sign-in
     waits 15 minutes), then on to `/settings/running?coros=connected`. A refused or stopped
     sign-in keeps COROS's reason for Settings. The device code, its 10-second job and the
-    waiting state are gone. Connect from the hub's ts.net address.
+    waiting state are gone. Connect from the hub's ts.net address. First real sign-in and look
+    worked the same day (no runs yet, no watch); the shapes of a real run's FIT files are
+    still to be seen.
+  - Step 2a done 2026-12-14 (the Running page): the last run shows its watch as a chip (the
+    watch the FIT file names, else "Apple Health"), and for a COROS run a form row (cadence,
+    stride length, power) and a Laps card: each lap's distance, time, pace, heart rate,
+    cadence, stride and power, and when the watch followed Runna's session (one lap per step,
+    a short last lap aside, `running.laps_against`) each rep's target pace and how far off it
+    was (green within 5 s a km or faster, red slower). Runna's sessions of the week before today
+    are kept (`Plan.recent`), so the day after a run its laps still meet their steps. An Apple
+    Watch run looks as before. Heart-rate zones wait for the watch: COROS's MCP has no zone
+    tool, so they may only be in its FIT files (decided 2026-12-14: zones later). Next, 2b:
+    cadence and power on screen A.
   - Step 1d done 2026-12-14: a COROS card above the streets in Settings, Running
     (`CorosSettings.tsx`): Connect COROS (since the switch: to COROS's login and back), then when
     it last looked, the last new run and how many came from COROS, with Look for new runs and

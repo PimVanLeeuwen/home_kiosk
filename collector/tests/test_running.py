@@ -12,6 +12,7 @@ from app import main, running
 from app.sources import runna, runs
 from tests.test_runna import FEED
 from tests.test_runs import workout
+from tests.test_runs_merge import coros
 
 ZONE = ZoneInfo("Europe/Amsterdam")
 NOW = datetime(2026, 10, 29, 18, 0, tzinfo=UTC)  # a Thursday evening
@@ -85,3 +86,53 @@ def test_runnas_steps_as_blocks_in_both_repeat_forms():
               "0.5mi at 6:55/mi\n0.5mi at 8:05/mi\n----------\n\n90s walking rest\n\n"
               "1.25mi cool down")
     assert [b["kind"] for b in runna.blocks(dashes)] == ["easy"] + ["work"] * 8 + ["rest", "easy"]
+
+
+def lap(metres, seconds, spm=170.0):
+    return {"start_s": 0, "seconds": seconds, "metres": metres, "avg_hr": 150.0, "max_hr": 160.0,
+            "cadence_spm": spm, "power_w": 250.0, "intensity": "active"}
+
+
+# Runna's Threshold Intervals (27 October) as the watch lapped it: warm-up, then four times a
+# 90 s rest and an 800 m rep at 4:05 a km, a last rest and the cool-down.
+INTERVALS = ([lap(2000, 720)]
+             + [lap(None, 90, 120.0), lap(800, 192)] * 4 + [lap(None, 90, 120.0), lap(1500, 540)])
+
+
+def test_laps_against_runnas_steps_with_pace_and_stride():
+    blocks = runna.parse(FEED, ZONE)[1].blocks
+    laps, matched = running.laps_against(INTERVALS, blocks)
+    assert matched and len(laps) == 11
+    rep = laps[2]
+    assert rep["step"] == "work" and rep["target_s_per_km"] == 245
+    assert rep["pace_s_per_km"] == 240  # 800 m in 3:12
+    assert rep["stride_m"] == pytest.approx(800 / (192 * 170 / 60), abs=0.01)
+    assert laps[1]["step"] == "rest" and laps[1]["pace_s_per_km"] is None
+    # The watch's short lap after the last step does not undo the match.
+    laps, matched = running.laps_against(INTERVALS + [lap(20, 8)], blocks)
+    assert matched and laps[-1]["step"] is None
+    # Laps that are not the steps (auto laps per km): plain laps, no targets.
+    laps, matched = running.laps_against([lap(1000, 300)] * 5, blocks)
+    assert not matched and laps[0]["target_s_per_km"] is None and laps[0]["pace_s_per_km"] == 300
+
+
+def test_the_last_run_the_day_after_keeps_its_session_and_form(store):
+    run = coros(start=datetime(2026, 10, 27, 6, 0, tzinfo=UTC), seconds=3600,
+                metres=8000.0) | {"laps": INTERVALS, "cadence_spm": 168.0, "power_w": 255.0}
+    runs.ensure_tables(store)
+    with store.connect() as conn:
+        runs.keep(conn, run, NOW.isoformat())
+    plan = runna.plan(runna.parse(FEED, ZONE), date(2026, 10, 28))
+    store.put_cache(runna.CACHE_KEY, plan.model_dump(mode="json"))
+
+    last = running.overview(store, ZONE, datetime(2026, 10, 28, 7, 0, tzinfo=UTC))["last"]
+    assert last["session"] == "Threshold Intervals" and last["laps_matched"]
+    assert last["laps"][2]["target_s_per_km"] == 245
+    assert last["device"] == "COROS PACE 4 Pro" and last["power_w"] == 255.0
+    assert last["stride_m"] == pytest.approx(8000 / (3600 * 168 / 60), abs=0.01)
+
+
+def test_an_apple_watch_run_has_no_laps_or_form(house):
+    last = running.overview(house, ZONE, NOW)["last"]
+    assert last["laps"] == [] and not last["laps_matched"] and last["stride_m"] is None
+    assert last["source"] == "health"

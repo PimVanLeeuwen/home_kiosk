@@ -91,6 +91,10 @@ def test_the_plan_from_today_with_the_week_and_the_race():
     assert planned["2026-10-27"] == 8000 and planned["2026-10-26"] == 0
     assert round(sum(planned.values())) == round(8000 + 4989 + 10000)
     assert plan.race and plan.race.date == "2026-12-13"
+    # The week before today stays, for the laps of a run done then.
+    assert [r.date for r in plan.recent] == ["2026-10-20"]
+    later = runna.plan(runna.parse(FEED, TZ), date(2026, 10, 30))
+    assert [r.name for r in later.recent] == ["Threshold Intervals", "Easy Run"]
 
 
 def test_read_hourly_and_served_without_its_address(store):

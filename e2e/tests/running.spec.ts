@@ -45,6 +45,24 @@ test('Running shows the last run and the next session, and Home has the card on 
   await expect(page.getByText('Run today')).toBeVisible()
 })
 
+test("a COROS run shows its watch, its form and its laps against Runna's steps", async ({ page, isMobile }) => {
+  const lap = (over: object) => ({ start_s: 0, seconds: 192, metres: 800, avg_hr: 168, max_hr: 175, cadence_spm: 182, power_w: 310,
+    intensity: 'active', pace_s_per_km: 250, stride_m: 1.32, step: 'work', target_s_per_km: 255, ...over })
+  const laps = [lap({ seconds: 720, metres: 2000, pace_s_per_km: 360, step: 'easy', target_s_per_km: null }), lap({ start_s: 720 })]
+  await page.route('**/api/runs/overview', (r) => r.fulfill({ json: { ...OVERVIEW, last: { ...OVERVIEW.last, source: 'coros',
+    device: 'COROS PACE 4 Pro', cadence_spm: 176, power_w: 268, stride_m: 1.09, laps, laps_matched: true, session: 'Threshold Intervals' } } }))
+  await page.goto('/now/running')
+
+  const last = page.getByRole('region', { name: /Last run/ })
+  await expect(last).toContainText('COROS PACE 4 Pro')
+  await expect(last.getByLabel('Form')).toContainText('268 W')
+  const card = page.getByRole('region', { name: 'Laps' })
+  await expect(card).toContainText("against Runna's Threshold Intervals")
+  await expect(card.getByRole('row', { name: /Rep 1/ })).toContainText('4:104:15−5')
+  // On the phone the form columns give way; the pace and its target stay.
+  await expect(card.getByRole('columnheader', { name: 'Power' })).toBeVisible({ visible: !isMobile })
+})
+
 test("Home's streets are fetched in Settings and show under the year, with the runs elsewhere counted", async ({ page }) => {
   let fetched: string | null = null
   const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')

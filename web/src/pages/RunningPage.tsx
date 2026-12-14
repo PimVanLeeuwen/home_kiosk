@@ -1,4 +1,5 @@
 import { PageHeader } from '../components/PageHeader'
+import { LapsCard } from '../components/running/LapsCard'
 import { RouteArt } from '../components/running/RouteArt'
 import { SessionShape } from '../components/running/SessionShape'
 import { StreetsCard } from '../components/running/StreetsCard'
@@ -8,7 +9,7 @@ import { Pill } from '../components/ui/Pill'
 import { StatTile, StatTiles } from '../components/ui/StatTile'
 import { Loading, PageUnavailable, StaleNote } from '../components/ui/states'
 import { formatAgo } from '../lib/format'
-import { clock, km, localDate, pace, sessionDay, type RunningOverview } from '../lib/running'
+import { clock, km, localDate, pace, sessionDay, strideText, watchName, type RunningOverview } from '../lib/running'
 import { useApi } from '../lib/useApi'
 
 const runWhen = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -22,7 +23,7 @@ function Figure({ value, unit }: { value: string; unit: string }) {
   )
 }
 
-/** Runs from Apple Health and Runna's plan (plan.md M28): the last run, the week, the next session. */
+/** Runs from COROS and Apple Health, and Runna's plan (plan.md M28): the last run, its laps, the week, the next session. */
 export function RunningPage() {
   const { data, error, loading } = useApi<RunningOverview>('/api/runs/overview', 300_000)
   const now = new Date()
@@ -36,7 +37,7 @@ export function RunningPage() {
       <PageHeader
         title="Running"
         subtitle={
-          last ? `Last run ${formatAgo(last.start, now)} · plan from Runna, runs from Apple Health` : 'Plan from Runna, runs from Apple Health'
+          last ? `Last run ${formatAgo(last.start, now)} · plan from Runna, runs from COROS and Apple Health` : 'Plan from Runna, runs from COROS and Apple Health'
         }
         status={
           data &&
@@ -76,9 +77,12 @@ export function RunningPage() {
               >
 
                 <div className="relative z-10 grid gap-3 p-5 md:p-6">
-                  <h2 id="last-run" className="text-small font-semibold text-white/70">
-                    Last run · {runWhen.format(new Date(last.start))}
-                  </h2>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 id="last-run" className="text-small font-semibold text-white/70">
+                      Last run · {runWhen.format(new Date(last.start))}
+                    </h2>
+                    <span className="rounded-full border border-white/15 px-2.5 py-0.5 text-label text-white/70">{watchName(last)}</span>
+                  </div>
                   <p className="-mt-1 text-hero leading-none font-semibold tracking-tight text-white">
                     {km(last.distance_m ?? 0)}
                     <small className="ml-1 text-title font-medium text-white/70">km</small>
@@ -89,6 +93,13 @@ export function RunningPage() {
                     {last.avg_hr != null && <Figure value={String(Math.round(last.avg_hr))} unit="bpm" />}
                     {last.elevation_up_m != null && <Figure value={`${Math.round(last.elevation_up_m)} m`} unit="climb" />}
                   </div>
+                  {(last.cadence_spm != null || last.power_w != null) && (
+                    <div className="flex flex-wrap gap-x-6 gap-y-2" aria-label="Form">
+                      {last.cadence_spm != null && <Figure value={String(Math.round(last.cadence_spm))} unit="spm" />}
+                      {last.stride_m != null && <Figure value={strideText(last.stride_m)} unit="stride" />}
+                      {last.power_w != null && <Figure value={`${Math.round(last.power_w)} W`} unit="power" />}
+                    </div>
+                  )}
                   {last.session && <p className="text-small text-white/75">Runna: {last.session}</p>}
                   {last.indoor && <p className="text-small text-white/60">Indoors: no route.</p>}
                 </div>
@@ -102,7 +113,7 @@ export function RunningPage() {
             ) : (
               <Card title="Last run">
                 <p className="text-muted">
-                  No runs yet: they arrive from Apple Health through Health Auto Export after each run (docs/operations.md, Runs).
+                  No runs yet: they arrive from COROS once it is connected in Settings, Running, or from Apple Health through Health Auto Export after each run (docs/operations.md, Runs).
                 </p>
               </Card>
             )}
@@ -154,6 +165,7 @@ export function RunningPage() {
               </Card>
             </div>
           </div>
+          {last && <LapsCard run={last} />}
           <StreetsCard data={data} />
           {data.stale && <StaleNote>Runna's plan is the last one read.</StaleNote>}
         </>
