@@ -16,7 +16,6 @@ import {
   LayoutDashboard,
   LayoutGrid,
   ListTodo,
-  Lightbulb,
   Music as MusicIcon,
   Network,
   Newspaper,
@@ -81,7 +80,6 @@ export const SPACES: Space[] = [
     label: 'Home',
     icon: House,
     tabs: [
-      item(PATHS.lights, 'Lights', Lightbulb, 'The living room through the Hue Bridge', 'M17'),
       item(PATHS.music, 'Music', MusicIcon, 'Spotify: what plays, your devices and favourites', 'M18'),
       item(PATHS.air, 'Air', Wind, "The living room's temperature, humidity, CO₂ and fine dust", 'M38', 'co2 temperature humidity'),
       item(PATHS.laundry, 'Laundry', WashingMachine, 'The washer and dryer through ConnectLife', 'M38', 'washer dryer'),

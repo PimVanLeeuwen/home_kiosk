@@ -15,7 +15,6 @@ import { DockerPage } from './pages/DockerPage'
 import { HomePage } from './pages/HomePage'
 import { HouseOverviewPage } from './pages/HouseOverviewPage'
 import { LaundryPage } from './pages/LaundryPage'
-import { LightsPage } from './pages/LightsPage'
 import { MorePage } from './pages/MorePage'
 import { MediaPage } from './pages/MediaPage'
 import { MusicPage } from './pages/MusicPage'
@@ -45,7 +44,6 @@ import { WeatherPage } from './pages/WeatherPage'
 const PAGES: Record<string, ReactElement> = {
   [PATHS.today]: <HomePage />,
   [PATHS.ask]: <AskPage />,
-  [PATHS.lights]: <LightsPage />,
   [PATHS.music]: <MusicPage />,
   [PATHS.air]: <AirPage />,
   [PATHS.laundry]: <LaundryPage />,

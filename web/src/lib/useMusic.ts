@@ -12,8 +12,7 @@ type Hold = { state?: Playing['state']; volume?: number; device?: string; until:
 
 /**
  * `/api/music` with the controls. A change shows at once and is held until
- * Spotify reports it (or for five seconds), as on the Lights page, so play and
- * pause do not flip back while Spotify catches up.
+ * Spotify reports it (or for five seconds), so play and pause do not flip back while Spotify catches up.
  */
 export function useMusic(refreshMs = REFRESH_MS) {
   const api = useApi<Music>('/api/music', refreshMs)

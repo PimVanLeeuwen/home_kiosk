@@ -19,7 +19,7 @@ describe('navigation (the spaces, plan.md M38)', () => {
       'Overview', 'NAS', 'Proxmox', 'Docker', 'Services', 'Outside', 'Backups', 'Media', 'Network', 'Repos', 'Alerts',
     ])
     // 5f: the Air, Laundry and Apple devices cards got pages of their own in Home.
-    expect(SPACES.find((s) => s.id === 'home')!.tabs.map((t) => t.label)).toEqual(['Lights', 'Music', 'Air', 'Laundry', 'Apple devices'])
+    expect(SPACES.find((s) => s.id === 'home')!.tabs.map((t) => t.label)).toEqual(['Music', 'Air', 'Laundry', 'Apple devices'])
   })
 
   it('finds the space of a page under a tab and of the space address itself', () => {
@@ -34,7 +34,7 @@ describe('navigation (the spaces, plan.md M38)', () => {
   })
 
   it('opens a space on its first tab', () => {
-    expect(SPACES.map(spacePath)).toEqual(['/', PATHS.lights, '/house', PATHS.news, PATHS.portfolio, PATHS.recipes])
+    expect(SPACES.map(spacePath)).toEqual(['/', PATHS.music, '/house', PATHS.news, PATHS.portfolio, PATHS.recipes])
   })
 
   it('puts four spaces in the phone tab bar and the rest, with Ask and Settings, under More', () => {

@@ -22,7 +22,7 @@ describe('CommandPalette', () => {
 
     openWithKeys()
     expect(palette().open).toBe(true)
-    expect(screen.getByRole('option', { name: /^Lights on/, hidden: true })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('option', { name: /^Play/, hidden: true })).toHaveAttribute('aria-selected', 'true')
 
     act(() => {
       fireEvent.keyDown(window, { key: 'K', metaKey: true })
@@ -120,17 +120,17 @@ describe('CommandPalette', () => {
   })
 
   it('runs an action, says it worked and then closes', async () => {
-    const fetchMock = stubApi({ 'POST /api/lights/room': { groups: [] } })
+    const fetchMock = stubApi({ 'POST /api/music/control/next': {} })
     renderRoute('/')
     openWithKeys()
 
-    fireEvent.change(field(), { target: { value: 'lights off' } })
+    fireEvent.change(field(), { target: { value: 'next track' } })
     fireEvent.keyDown(field(), { key: 'Enter' })
 
-    expect(await screen.findByText('The living room lights are off.')).toBeInTheDocument()
+    expect(await screen.findByText('Skipped to the next track.')).toBeInTheDocument()
     const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!
-    expect(post[0]).toBe('/api/lights/room')
-    expect(JSON.parse(String(post[1]!.body))).toEqual({ on: false })
+    expect(post[0]).toBe('/api/music/control/next')
+    expect(JSON.parse(String(post[1]!.body))).toEqual({})
     await waitFor(() => expect(palette().open).toBe(false))
   })
 

@@ -70,20 +70,20 @@ test('the command palette opens a service in a new tab, and a container’s logs
 
 test('the command palette runs an action through the hub and says it worked', async ({ page, isMobile }) => {
   let sent: unknown = null
-  await page.route('**/api/lights/room', (route) => {
+  await page.route('**/api/music/control/next', (route) => {
     sent = route.request().postDataJSON()
-    return route.fulfill({ json: { groups: [] } })
+    return route.fulfill({ json: {} })
   })
   await page.goto('/')
 
   await openPalette(page, isMobile)
   const palette = page.getByRole('dialog', { name: 'Search the hub' })
   await expect(palette.getByText('Actions')).toBeVisible()
-  await palette.getByRole('combobox').fill('lights off')
+  await palette.getByRole('combobox').fill('next track')
   await palette.getByRole('combobox').press('Enter')
 
-  await expect(palette.getByText('The living room lights are off.')).toBeVisible()
-  expect(sent).toEqual({ on: false })
+  await expect(palette.getByText('Skipped to the next track.')).toBeVisible()
+  expect(sent).toEqual({})
   await expect(palette).toBeHidden()
 })
 

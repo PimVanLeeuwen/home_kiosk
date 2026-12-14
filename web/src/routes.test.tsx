@@ -44,7 +44,9 @@ describe('routes', () => {
     ['/recipes/kip-shoarma/cook?persons=3', '/kitchen/recipes/kip-shoarma/cook?persons=3'],
     ['/portfolio?import', '/money/portfolio?import'],
     ['/news?a=a1#top', '/read/news?a=a1#top'],
-    ['/home', '/home/lights'],
+    ['/home', '/home/music'],
+    ['/lights', '/home/music'],
+    ['/home/lights', '/home/music'],
     ['/now', '/'],
     ['/money', '/money/portfolio'],
   ])('moves the old address %s to %s', async (from, to) => {

@@ -26,7 +26,6 @@ The pages sit in six spaces in the top bar (Now, Home, House, Read, Money, Kitch
 | Media | What needs attention in the media stack, from Sonarr and Radarr: downloads with poster, progress and time left (stalled or failed ones with their reason), aired episodes that are missing, and what airs in the coming week; recently added episodes, where a wrong one is replaced in one tap after a confirm step (its file deleted, the release blocklisted, a search started, then followed until the new one is in); Seerr's requests and where they stand, who watched how much in 30 days (Tracearr) and the library's size |
 | Services | Links to every app, LAN or Tailscale depending on how the hub was opened, with live stats; my websites as 30-day uptime rings from Uptime Kuma |
 | Outside | The status of GitHub, Cloudflare, Docker Hub, Tailscale, Hetzner, TransIP and Proton with any open incident and running maintenance |
-| Lights | The living room's Hue lights through the bridge's local API: on, off, dim and white, live from the bridge |
 | Music | Spotify: what plays, the controls, my devices and favourites, and waking the living room Apple TV to play there |
 | Air | The living room's temperature, humidity, CO₂ and fine dust (IKEA ALPSTUGA), with CO₂ over the last 8 hours |
 | Laundry | The washer and dryer through ConnectLife, also while they are off: program, time left, door and connection |

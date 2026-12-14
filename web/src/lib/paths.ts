@@ -9,7 +9,6 @@ export const PATHS = {
   reminders: '/now/reminders',
   todos: '/now/todos',
   inbox: '/now/inbox',
-  lights: '/home/lights',
   music: '/home/music',
   air: '/home/air',
   laundry: '/home/laundry',
@@ -48,7 +47,10 @@ export const MOVED: Record<string, string> = {
   '/running': PATHS.running,
   '/reminders': PATHS.reminders,
   '/todos': PATHS.todos,
-  '/lights': PATHS.lights,
+  // The Lights page is gone (2026-12-14); its addresses open Home's first tab. Before
+  // '/music', so the Music page's old address stays '/music'.
+  '/lights': PATHS.music,
+  '/home/lights': PATHS.music,
   '/music': PATHS.music,
   '/nas': PATHS.nas,
   '/docker': PATHS.docker,

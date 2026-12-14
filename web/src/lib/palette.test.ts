@@ -9,7 +9,7 @@ describe('palette', () => {
   it('lists the actions, every page and Settings section, under their headings, without a query', () => {
     const rows = search(staticItems(), '', [])
 
-    expect(rows[0]).toMatchObject({ heading: 'Actions', item: { label: 'Lights on' } })
+    expect(rows[0]).toMatchObject({ heading: 'Actions', item: { label: 'Play' } })
     expect(rows.find((r) => r.heading === 'Pages')!.item).toMatchObject({ label: 'Today', to: '/' })
     const settings = rows.find((r) => r.heading === 'Settings')!
     expect(settings.item).toMatchObject({ label: 'Services', to: '/settings/services' })
@@ -35,7 +35,7 @@ describe('palette', () => {
   })
 
   it('also matches the description and "settings", the label counting most', () => {
-    expect(labels(search(staticItems(), 'hue', []))).toContain('Lights')
+    expect(labels(search(staticItems(), 'thread', []))).toContain('Apple devices')
     const music = search(staticItems(), 'music', [])
     expect(labels(music).slice(0, 2)).toEqual(['Music', 'Music'])
     expect(music[0].item.group).toBe('Pages')
@@ -139,8 +139,8 @@ describe('palette data rows', () => {
 
 describe('palette actions', () => {
   it('finds an action by its words, and runs it through the hub', () => {
-    expect(search(staticItems(), 'lights off', [])[0].item).toMatchObject({
-      id: 'action:lights-off', action: { path: '/api/lights/room', body: { on: false } },
+    expect(search(staticItems(), 'play', [])[0].item).toMatchObject({
+      id: 'action:play', action: { path: '/api/music/control/play', body: {} },
     })
     expect(search(staticItems(), 'pause', [])[0].item.action?.path).toBe('/api/music/control/pause')
     expect(search(staticItems(), 'skip', [])[0].item.label).toBe('Next track')
