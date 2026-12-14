@@ -43,6 +43,7 @@ class FakeCoros:
         self.as_events = False
         self.in_progress = False
         self.mcp_error = False
+        self.refuse_registration = False
         self.seen_tokens: list[str] = []
         self.transport = httpx.MockTransport(self.handle)
 
@@ -60,6 +61,11 @@ class FakeCoros:
             body = json.loads(request.content)
             assert body["token_endpoint_auth_method"] == "none"
             assert coros.DEVICE_GRANT in body["grant_types"]
+            assert body["redirect_uris"] == [coros.REDIRECT]  # required by COROS
+            if self.refuse_registration:
+                return httpx.Response(400, json={
+                    "error": "invalid_request", "error_description": "OpenID Client Registration "
+                    "Error: redirect_uris is required", "error_uri": "https://openid.net/specs"})
             self.registrations += 1
             return httpx.Response(201, json={"client_id": f"hub-{self.registrations}"})
         if url == f"{AUTH}/oauth2/device_authorization":
@@ -161,6 +167,15 @@ async def test_connecting_again_keeps_the_registration(store, fake):
     assert coros.status(store, NOW)["state"] == "off"
     await coros.connect(store, fake.transport, NOW)
     assert fake.registrations == 1
+
+
+async def test_a_refused_registration_says_why(store, fake):
+    fake.refuse_registration = True
+    with pytest.raises(coros.CorosError) as refused:
+        await coros.connect(store, fake.transport, NOW)
+    assert str(refused.value) == ("registration refused: invalid_request (OpenID Client "
+                                  "Registration Error: redirect_uris is required)")
+    assert coros.status(store, NOW)["state"] == "off"
 
 
 async def test_a_code_that_runs_out_ends_the_wait(store, fake):

@@ -40,6 +40,9 @@ DISCOVERY = "https://mcp.coros.com/.well-known/oauth-protected-resource/mcp"
 SCOPE = "openid mcp.tools offline_access"
 CLIENT_NAME = "Home hub"
 DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
+# COROS's registration requires a return address even for the device flow, which never uses
+# one (2026-12-14: "redirect_uris cannot be null"). The loopback address leads nowhere.
+REDIRECT = "http://127.0.0.1/coros"
 TIMEOUT_SECONDS = 30
 POLL_MINUTES = 15
 DAYS = 3  # today and the two days before: a run that syncs late is still found
@@ -121,11 +124,26 @@ def disconnect(store: Store) -> None:
 
 
 def _reason(response: httpx.Response) -> str:
+    """COROS's error code, e.g. "authorization_pending"."""
     try:
         body = response.json()
     except ValueError:
         body = {}
     return str(body.get("error") or f"HTTP {response.status_code}")[:80]
+
+
+ADDRESS = re.compile(r"https?://\S+")
+
+
+def _explained(response: httpx.Response) -> str:
+    """The error code with COROS's own explanation, when it gives one, without addresses: what
+    Settings shows when a step is refused."""
+    try:
+        said = str(response.json().get("error_description") or "")
+    except (ValueError, AttributeError):
+        said = ""
+    said = ADDRESS.sub("", said).strip()[:200]
+    return f"{_reason(response)} ({said})" if said else _reason(response)
 
 
 async def _discover(http: httpx.AsyncClient) -> dict[str, Any]:
@@ -150,15 +168,16 @@ async def connect(store: Store, transport: httpx.AsyncBaseTransport | None = Non
             if state.get("issuer") != found["issuer"] or not state.get("client_id"):
                 answer = await http.post(found["endpoints"]["registration_endpoint"], json={
                     "client_name": CLIENT_NAME, "grant_types": [DEVICE_GRANT, "refresh_token"],
-                    "token_endpoint_auth_method": "none", "scope": SCOPE})
+                    "token_endpoint_auth_method": "none", "scope": SCOPE,
+                    "redirect_uris": [REDIRECT]})
                 if answer.status_code not in (200, 201):
-                    raise CorosError(f"registration refused: {_reason(answer)}")
+                    raise CorosError(f"registration refused: {_explained(answer)}")
                 state = {"client_id": answer.json()["client_id"]}
             state |= found
             answer = await http.post(found["endpoints"]["device_authorization_endpoint"],
                                      data={"client_id": state["client_id"], "scope": SCOPE})
             if answer.status_code != 200:
-                raise CorosError(f"no sign-in code: {_reason(answer)}")
+                raise CorosError(f"no sign-in code: {_explained(answer)}")
             code = answer.json()
     except httpx.HTTPError as exc:
         raise CorosError(f"COROS did not answer ({type(exc).__name__})") from None
@@ -212,7 +231,7 @@ async def check_sign_in(store: Store, transport: httpx.AsyncBaseTransport | None
         save(store, state | {"interval": interval,
                              "next_check": _iso(now + timedelta(seconds=interval))})
         return "waiting"
-    save(store, _drop_code(state) | {"error": f"sign-in failed: {reason}"})
+    save(store, _drop_code(state) | {"error": f"sign-in failed: {_explained(answer)}"})
     return status(store, now)["state"]
 
 
