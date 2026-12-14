@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Design mockup of the COROS PACE 4 Pro beside the Apple Watch (M28 in plan.md, 2026-12-14):
+     how the two sources make one run, then options for what COROS adds (recovery, laps, load,
+     race prediction, running form) on the Now panel, in the hub, in the briefing and elsewhere.
+     Every figure and route here is made up. Panel screens are drawn at half their 720 x 720 size.
+     Not served by the hub. -->
+<title>Home hub: COROS beside the Apple Watch</title>
+<style>
+@font-face { font-family: 'Instrument Sans'; font-weight: 400 700; src: url('../web/src/assets/fonts/instrument-sans-latin.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 400 700; src: url('../web/src/assets/fonts/jetbrains-mono-latin.woff2') format('woff2'); }
+:root {
+  color-scheme: dark;
+  --canvas: #08090a; --panel: #101114; --card: #15161a; --raised: #1b1c21;
+  --line: #24262c; --line-soft: #1c1e23;
+  --fg: #ecedef; --muted: #9a9ea7; --faint: #7e828b;
+  --accent: #6d5ce8; --accent-fg: #b4aaff; --accent-line: #8f80ff;
+  --up: #3fb97f; --down: #e5646a; --warn: #e0a23b;
+  --f-body: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+  --f-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--canvas); color: var(--fg); font: 14px/1.5 var(--f-body); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+svg text { font-family: var(--f-body); }
+code { font: 12px var(--f-mono); color: var(--accent-fg); }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 36px 28px 72px; }
+header h1 { margin: 0; font-size: 28px; font-weight: 600; }
+header p { margin: 8px 0 0; color: var(--muted); max-width: 92ch; }
+h2 { font-size: 13px; font-weight: 600; color: var(--accent-fg); letter-spacing: .14em; text-transform: uppercase; margin: 56px 0 6px; }
+.sub { color: var(--muted); margin: 0 0 22px; max-width: 92ch; }
+.muted { color: var(--muted); } .faint { color: var(--faint); }
+
+/* panel screens */
+.ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 30px 24px; }
+.idea { display: grid; gap: 12px; align-content: start; }
+.bezel { width: 376px; height: 376px; padding: 8px; border-radius: 22px; background: linear-gradient(145deg, #26262b, #0f0f12); box-shadow: 0 22px 50px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.07); }
+.screen { position: relative; width: 360px; height: 360px; border-radius: 14px; overflow: hidden; background: #000; }
+.screen svg.bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.t { position: absolute; text-shadow: 0 1px 12px rgba(0,0,0,.9); }
+.k { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.55); font-weight: 600; }
+.big { font-size: 46px; font-weight: 600; line-height: 1; letter-spacing: -.02em; }
+.big small { font-size: 18px; font-weight: 500; color: rgba(255,255,255,.6); margin-left: 4px; letter-spacing: 0; }
+.stats { display: flex; gap: 18px; }
+.stats div { display: grid; }
+.stats b { font-size: 17px; font-weight: 600; }
+.stats span { font-size: 10.5px; color: rgba(255,255,255,.5); letter-spacing: .08em; text-transform: uppercase; }
+.copy h3 { margin: 0; font-size: 15.5px; font-weight: 600; display: flex; gap: 9px; align-items: center; }
+.copy p { margin: 4px 0 0; color: var(--muted); font-size: 13px; max-width: 54ch; }
+.copy .needs { color: var(--faint); font-size: 12px; }
+.l { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 6px; background: rgba(124,108,242,.2); color: var(--accent-fg); font-size: 12px; font-weight: 700; }
+.chosen { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; border-radius: 99px; padding: 1px 8px; color: var(--up); background: rgba(63,185,127,.13); }
+.dropped { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; border-radius: 99px; padding: 1px 8px; color: var(--faint); background: rgba(255,255,255,.05); }
+.idea.off { opacity: .45; }
+.pick { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; border-radius: 99px; padding: 1px 8px; color: var(--warn); background: rgba(224,162,59,.13); }
+.group { margin: 34px 0 14px; font-size: 13px; font-weight: 600; color: var(--fg); display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.group span { color: var(--faint); font-weight: 400; }
+.where { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.where span { font-size: 11px; border: 1px solid var(--line); border-radius: 99px; padding: 1px 8px; color: var(--muted); }
+
+/* hub */
+.hub { display: grid; grid-template-columns: 200px 1fr; border-radius: 18px; overflow: hidden; border: 1px solid var(--line-soft); background: #0b0c0e; }
+.side { padding: 22px 16px; border-right: 1px solid var(--line-soft); font-size: 13px; }
+.side b { display: block; font-size: 15px; } .side .h { color: var(--faint); font-size: 11.5px; margin-bottom: 18px; }
+.side .g { color: var(--faint); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; margin: 16px 0 6px; }
+.side .i { padding: 5px 9px; border-radius: 8px; color: var(--muted); }
+.side .i.on { background: rgba(124,108,242,.16); color: var(--fg); }
+.page { background: var(--panel); margin: 10px; border-radius: 14px; padding: 24px; display: grid; gap: 18px; min-width: 0; }
+.ph { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; }
+.ph h3 { margin: 0; font-size: 22px; font-weight: 600; } .ph p { margin: 2px 0 0; color: var(--faint); font-size: 12.5px; }
+.cols { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; }
+.card { border-radius: 14px; border: 1px solid var(--line-soft); background: linear-gradient(180deg, rgba(255,255,255,.022), transparent 40%), var(--card); padding: 18px 20px; min-width: 0; position: relative; overflow: hidden; }
+.card h4 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.card h4 i { font-style: normal; font-weight: 400; color: var(--faint); }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.tile { background: var(--card); border: 1px solid var(--line-soft); border-radius: 12px; padding: 12px 14px; }
+.tile span { display: block; color: var(--faint); font-size: 11.5px; } .tile b { font-size: 20px; font-weight: 600; } .tile i { font-style: normal; font-size: 12px; color: var(--up); margin-left: 6px; }
+.stack { display: grid; gap: 18px; align-content: start; }
+.chip { display: inline-flex; gap: 6px; align-items: center; font-size: 11px; border-radius: 99px; padding: 1px 9px; background: rgba(255,255,255,.06); color: var(--muted); }
+.chip::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--c, var(--accent-line)); }
+.form { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+.form div { display: grid; } .form b { font-size: 16px; } .form span { font-size: 11px; color: var(--faint); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.phone { width: 390px; border-radius: 40px; padding: 12px; background: #1a1a1d; margin: 0 auto; }
+.phone .in { border-radius: 30px; overflow: hidden; background: var(--panel); padding: 18px 16px 24px; display: grid; gap: 14px; }
+.msg { background: #121318; border: 1px solid var(--line-soft); border-radius: 14px; padding: 16px 18px; display: grid; gap: 8px; font-size: 13.5px; }
+.msg .head { font: 11px var(--f-mono); color: var(--faint); }
+.msg .sec { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-fg); margin-top: 6px; }
+.msg .line { display: grid; grid-template-columns: 92px 1fr; gap: 10px; } .msg .line span:first-child { color: var(--faint); }
+.msg .new { background: rgba(63,185,127,.09); border-radius: 6px; margin: 0 -6px; padding: 2px 6px; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th { text-align: left; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); font-weight: 600; padding: 0 12px 8px 0; }
+td { padding: 10px 12px 10px 0; border-top: 1px solid var(--line-soft); vertical-align: top; }
+td small { color: var(--faint); font-size: 12px; }
+.ok { color: var(--up); } .no { color: var(--down); } .meh { color: var(--warn); }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 18px; }
+.rules .card p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.rules .card b { font-size: 14px; }
+@media (max-width: 500px) { .wrap { padding: 24px 10px 48px; } .ideas { grid-template-columns: 1fr; } .bezel { zoom: .9; } .phone { width: 100%; } .tiles { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 900px) { .cols, .row2 { grid-template-columns: 1fr; } .hub { grid-template-columns: 1fr; } .side { display: none; } .tiles { grid-template-columns: repeat(2, 1fr); } .page { padding: 16px; } }
+</style>
+
+<div class="wrap">
+<header>
+  <h1>COROS beside the Apple Watch</h1>
+  <p>M28, 2026-12-14, with the owner's choices marked. The PACE 4 Pro becomes the everyday watch and the Apple Watch the odd one. Section 01 shows how the hub keeps one run per run, whichever watch or path it comes through. Sections 02 to 04 show what COROS adds, each with options to choose from. Every figure, route and night here is made up.</p>
+</header>
+
+<h2>01 · Two watches, one run</h2>
+<p class="sub">Three paths into the hub. Nothing changes until COROS is connected in Settings, Running: until then only the Apple Health path exists, exactly as today.</p>
+<div class="card" style="padding:10px 14px"><svg viewBox="0 0 1240 300" width="100%" id="flow"></svg></div>
+
+<div class="rules">
+  <div class="card"><b>1. One run, whichever copy comes first</b><p>Two workouts are one run when their times overlap by at least half of the shorter one. This catches COROS's own copy in Apple Health and a run with both watches on. Today's rule (start within 60 s, distance within 1%) misses the second case, as two watches measure different distances.</p></div>
+  <div class="card"><b>2. The richest copy wins</b><p>COROS's FIT file (route, laps, heart rate per second, power) beats a Health copy with a route, which beats one without. The other copy's id is kept as an alias, so the same workout sent again never comes back as a second run.</p></div>
+  <div class="card"><b>3. Every run knows its watch</b><p>A run keeps its source (COROS or Apple Health) and its watch, shown as a small chip on the Running page. Laps, power and recovery show only where they exist; an Apple Watch run looks exactly as runs look today.</p></div>
+  <div class="card"><b>4. Daily figures only from COROS</b><p>HRV, sleep, recovery and VO2max come from the COROS alone. A night without it shows "Not worn last night" (or the card hides), never a guess from the other watch.</p></div>
+</div>
+
+<div class="card" style="margin-top:18px"><table>
+  <tr><th>Situation</th><th>What reaches the hub</th><th>What the hub keeps</th></tr>
+  <tr><td><b>COROS run</b>, COROS also writes to Health</td><td>Health copy (no route) within hours; COROS FIT within 15 minutes</td><td>The COROS run. If the Health copy came first it shows briefly without a route, then fills in</td></tr>
+  <tr><td><b>COROS run</b>, Health sync for workouts off</td><td>COROS FIT only</td><td>The COROS run. Apple's Fitness app then misses the run, the hub does not</td></tr>
+  <tr><td><b>Apple Watch run</b></td><td>Health copy with route, as today</td><td>The Health run, unchanged. No laps or power; that morning's recovery still comes from the COROS if it was worn that night</td></tr>
+  <tr><td><b>Both watches on one run</b></td><td>Both copies</td><td>One run, the COROS copy (rule 2). The Apple Watch's distance is ignored</td></tr>
+  <tr><td><b>COROS cloud down</b></td><td>Health copy only</td><td>A run without a route at first; it fills in when COROS answers again. Not an alert unless COROS fails for a day</td></tr>
+  <tr><td><b>Runs from before</b></td><td>Nothing new</td><td>All Apple Watch runs stay; the year's streets keep growing from both watches</td></tr>
+</table></div>
+
+<div class="group">Training load across both watches <span class="chosen">Chosen: option 1</span><span>a Running page tile and the Home card only</span></div>
+<div class="row2">
+  <div class="card"><h4>Option 1 · The hub's own load <i>recommended</i></h4><p class="muted" style="margin:0;font-size:13px">The hub works out each run's load from its heart rate over time (both watches have that), so an Apple Watch run counts as much as a COROS run. Same figure on every screen. COROS's own load is not used.</p></div>
+  <div class="card"><h4>Option 2 · COROS's training load</h4><p class="muted" style="margin:0;font-size:13px">COROS's own figures (acute, chronic, ratio), which match its app and watch. An Apple Watch run is missing from them; the hub marks such a week "1 run not counted".</p></div>
+</div>
+
+<h2>02 · On the Now panel</h2>
+<p class="sub">New pieces beside A (last run), B (the week), C (next session) and D (your streets). Drawn as the panel shows them; the hub paints the picture, the panel adds the numbers. Each group: take one option, or none.</p>
+
+<div class="group"><span class="l">R</span>Recovery, in the morning <span class="chosen">Chosen: all three, in rotation</span><span>shows 05:00 to 10:00 after a night with the COROS on</span></div>
+<div class="ideas">
+  <div class="idea">
+    <div class="bezel"><div class="screen">
+      <svg class="bg" viewBox="0 0 360 360" id="sR1"></svg>
+      <div class="t" style="left:20px;top:18px"><div class="k">Last night</div></div>
+      <div class="t" style="left:0;right:0;top:118px;text-align:center"><div class="big" style="font-size:58px">82<small>%</small></div><div style="color:rgba(255,255,255,.62);font-size:13px;margin-top:4px">recovered</div></div>
+      <div class="t" style="left:20px;right:20px;bottom:20px;display:flex;justify-content:space-between">
+        <div class="stats"><div><b>58</b><span>HRV ms</span></div><div><b>46</b><span>rest bpm</span></div><div><b>7:24</b><span>sleep</span></div></div>
+      </div>
+    </div></div>
+    <div class="copy"><h3><span class="l">R1</span>Ring</h3><p>Recovery as a ring of light, filling from ember to green; the gap is what is left to recover. HRV, resting heart rate and sleep underneath. Simple to read across the room.</p><div class="where"><span>Now panel, mornings</span><span>Home card</span></div></div>
+  </div>
+  <div class="idea">
+    <div class="bezel"><div class="screen">
+      <svg class="bg" viewBox="0 0 360 360" id="sR2"></svg>
+      <div class="t" style="left:20px;top:18px"><div class="k">Last night · 23:38 to 07:02</div></div>
+      <div class="t" style="left:20px;top:40px"><div class="big">7:24<small>slept</small></div></div>
+      <div class="t" style="left:20px;right:20px;bottom:20px;display:flex;justify-content:space-between;align-items:end">
+        <div class="stats"><div><b>1:38</b><span>deep</span></div><div><b>1:52</b><span>REM</span></div><div><b>58</b><span>HRV</span></div></div>
+        <div style="text-align:right"><div style="font-size:20px;font-weight:600;color:#9ff0c4">82%</div><div class="k" style="font-size:9px">recovered</div></div>
+      </div>
+    </div></div>
+    <div class="copy"><h3><span class="l">R2</span>The night</h3><p>The night itself: sleep stages as layers of light, deep sleep the low bright glow, REM in violet, wake moments as thin sparks. HRV through the night as a faint line above. A slow shimmer moves along the bands.</p><div class="where"><span>Now panel, mornings</span><span>Running page</span></div></div>
+  </div>
+  <div class="idea">
+    <div class="bezel"><div class="screen">
+      <svg class="bg" viewBox="0 0 360 360" id="sR3"></svg>
+      <div class="t" style="left:20px;top:18px"><div class="k">HRV · two weeks</div></div>
+      <div class="t" style="left:20px;top:40px"><div class="big">58<small>ms</small></div><div style="color:#9ff0c4;font-size:13px;margin-top:6px">In your usual range: ready for intervals</div></div>
+      <div class="t" style="left:20px;right:20px;bottom:18px;display:flex;justify-content:space-between;font-size:11px;color:rgba(255,255,255,.5)"><span>1 Dec</span><span>today</span></div>
+    </div></div>
+    <div class="copy"><h3><span class="l">R3</span>Your range</h3><p>Fourteen nights of HRV as stars on a glass band (your normal range); last night the bright one. One plain sentence tied to today's Runna session: "ready for intervals", "take today easy".</p><div class="where"><span>Now panel, mornings</span><span>Running page</span></div></div>
+  </div>
+</div>
+
+<div class="group"><span class="l">L</span>Laps against the plan <span class="chosen">Chosen: L1 after intervals, L2 after tempo</span><span>the day of an interval or tempo session, after the run, beside A</span></div>
+<div class="ideas">
+  <div class="idea">
+    <div class="bezel"><div class="screen">
+      <svg class="bg" viewBox="0 0 360 360" id="sL1"></svg>
+      <div class="t" style="left:20px;top:18px"><div class="k">6 x 800 m · this morning</div></div>
+      <div class="t" style="left:20px;top:40px"><div class="big">5<small>of 6 on target</small></div></div>
+      <div class="t" style="left:20px;bottom:18px;font-size:12px;color:rgba(255,255,255,.6)">target 4:10 to 4:20 /km · rep 6: 4:26</div>
+    </div></div>
+    <div class="copy"><h3><span class="l">L1</span>Reps</h3><p>Each rep a capsule of light standing in Runna's target band (glass). Green inside the band, amber when slower, blue when faster. The recoveries as dim dots between them.</p><div class="where"><span>Now panel</span><span>Running page, last run</span></div></div>
+  </div>
+  <div class="idea">
+    <div class="bezel"><div class="screen">
+      <svg class="bg" viewBox="0 0 360 360" id="sL2"></svg>
+      <div class="t" style="left:20px;top:18px"><div class="k">Tempo · this morning</div></div>
+      <div class="t" style="left:20px;top:40px"><div class="big">4:38<small>/km held</small></div></div>
+      <div class="t" style="left:20px;bottom:18px;font-size:12px;color:rgba(255,255,255,.6)">warm-up · 5 km at 4:35 to 4:45 · cool-down</div>
+    </div></div>
+    <div class="copy"><h3><span class="l">L2</span>Pace ribbon</h3><p>The whole run as one ribbon over time, Runna's steps as glass lanes behind it: you see where you drifted out of the lane. Works for tempo runs as well as intervals.</p><div class="where"><span>Now panel</span><span>Running page, last run</span></div></div>
+  </div>
+</div>
+
+<div class="group"><span class="l">T</span>Training load <span class="dropped">Not now</span><span>no load screen on the panel</span></div>
+<div class="ideas">
+  <div class="idea off">
+    <div class="bezel"><div class="screen">
+      <svg class="bg" viewBox="0 0 360 360" id="sT1"></svg>
+      <div class="t" style="left:20px;top:18px"><div class="k">Load · six weeks</div></div>
+      <div class="t" style="left:20px;top:40px"><div class="big">1,12<small>building</small></div></div>
+      <div class="t" style="right:20px;top:22px;text-align:right;font-size:11px;line-height:1.7"><div style="color:#b4aaff">fitness</div><div style="color:#ffb547">fatigue</div></div>
+    </div></div>
+    <div class="copy"><h3><span class="l">T1</span>Fitness and fatigue</h3><p>Two lines over six weeks: fitness (the slow one, violet) and fatigue (the quick one, amber), each run a small spike of light at the bottom. Where fatigue runs far above fitness the gap glows amber.</p><div class="where"><span>Now panel</span><span>Running page</span></div></div>
+  </div>
+  <div class="idea off">
+    <div class="bezel"><div class="screen">
+      <svg class="bg" viewBox="0 0 360 360" id="sT2"></svg>
+      <div class="t" style="left:0;right:0;top:186px;text-align:center"><div class="big">1,12</div><div style="color:#9ff0c4;font-size:13px;margin-top:6px">Building, without a jump</div></div>
+      <div class="t" style="left:20px;top:18px"><div class="k">This week against the four before</div></div>
+      <div class="t" style="left:20px;right:20px;bottom:20px;display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.55)"><span>38 km planned</span><span>31 km run</span></div>
+    </div></div>
+    <div class="copy"><h3><span class="l">T2</span>Dial</h3><p>One needle on an arc from "easing off" through "building" to "too much too soon", the light pooling where the needle points. One number, readable in a glance.</p><div class="where"><span>Now panel</span><span>Running page tile</span></div></div>
+  </div>
+</div>
+
+<div class="group"><span class="l">P</span>Race prediction <span class="dropped">P1 not now</span><span>the predicted time stays a page tile</span></div>
+<div class="ideas">
+  <div class="idea off">
+    <div class="bezel"><div class="screen">
+      <svg class="bg" viewBox="0 0 360 360" id="sP1"></svg>
+      <div class="t" style="left:20px;top:18px"><div class="k">Half marathon · 9 weeks to go</div></div>
+      <div class="t" style="left:20px;top:40px"><div class="big">1:47:30</div><div style="color:rgba(255,255,255,.62);font-size:13px;margin-top:6px">predicted · goal 1:45:00</div></div>
+    </div></div>
+    <div class="copy"><h3><span class="l">P1</span>Closing in</h3><p>COROS's predicted time for each week of the plan, a line of light descending toward the goal (a dashed horizon), the race a small flag on the right edge. Different from the dropped F (a bare countdown): it shows whether the plan is working.</p><div class="where"><span>Now panel</span><span>C, as a line</span><span>Running page</span></div></div>
+  </div>
+  <div class="idea">
+    <div class="bezel"><div class="screen">
+      <svg class="bg" viewBox="0 0 360 360" id="sA4"></svg>
+      <div class="t" style="left:20px;top:18px"><div class="k">Last run · this morning 07:41</div></div>
+      <div class="t" style="left:20px;bottom:20px;display:grid;gap:10px">
+        <div class="big">10,4<small>km</small></div>
+        <div class="stats"><div><b>5:12</b><span>/km</span></div><div><b>148</b><span>bpm</span></div><div><b>172</b><span>spm</span></div><div><b>248</b><span>watts</span></div></div>
+      </div>
+    </div></div>
+    <div class="copy"><h3><span class="l">A</span>A with form <span class="chosen">Chosen</span></h3><p>Not a new screen: A (last run) swaps time for cadence and power when the run is a COROS run. An Apple Watch run keeps today's row. The route and its light stay as they are.</p><div class="where"><span>Now panel, A</span></div></div>
+  </div>
+</div>
+
+<h2>03 · In the hub</h2>
+<p class="sub">The Running page grows a row of daily figures and a few cards; everything on it also works for an Apple Watch run, minus laps and form.</p>
+<div class="hub">
+  <div class="side"><b>Home hub</b><div class="h">the NAS</div>
+    <div class="i">Home</div><div class="i">Weather</div><div class="i on">Running</div>
+    <div class="g">Read</div><div class="i">News</div><div class="i">Saved</div>
+    <div class="g">Money</div><div class="i">Portfolio</div>
+    <div class="g">House</div><div class="i">Music</div><div class="i">NAS</div>
+  </div>
+  <div class="page">
+    <div class="ph"><div><h3>Running</h3><p>Runs from COROS and Apple Health · plan from Runna</p></div></div>
+    <div class="tiles">
+      <div class="tile"><span>Recovered</span><b>82%</b><i>HRV 58</i></div>
+      <div class="tile"><span>Load</span><b>1,12</b><i>building</i></div>
+      <div class="tile"><span>VO2max</span><b>52</b><i>+1 in 6 wk</i></div>
+      <div class="tile"><span>Half predicted</span><b>1:47:30</b><i>-2:10</i></div>
+    </div>
+    <div class="cols">
+      <div class="card"><h4>Last run · this morning <span class="chip" style="--c:#3fb97f">COROS PACE 4 Pro</span></h4>
+        <div class="big" style="font-size:40px">9,6<small>km</small></div>
+        <div class="muted" style="font-size:13px">Runna: 6 x 800 m. 5 of 6 reps on target.</div>
+        <svg viewBox="0 0 520 150" width="100%" id="hLaps" style="margin-top:12px"></svg>
+        <div class="form"><div><b>172</b><span>cadence, spm</span></div><div><b>1,14 m</b><span>stride</span></div><div><b>248 W</b><span>power</span></div><div><b>38 m</b><span>climb, barometer</span></div></div>
+        <div style="margin-top:14px"><div class="faint" style="font-size:11.5px;margin-bottom:6px">Time in heart-rate zones</div><svg viewBox="0 0 520 26" width="100%" id="hZones"></svg></div>
+        <table style="margin-top:14px;font-size:12.5px"><tr><th>Rep</th><th>Pace</th><th>Target</th><th>Heart rate</th><th>Power</th></tr>
+          <tr><td>1</td><td>4:11</td><td class="ok">on</td><td>168</td><td>262 W</td></tr>
+          <tr><td>2 to 5</td><td>4:11 to 4:15</td><td class="ok">on</td><td>171 to 176</td><td>265 to 271 W</td></tr>
+          <tr><td>6</td><td>4:26</td><td class="meh">6 s slow</td><td>178</td><td>249 W</td></tr></table>
+      </div>
+      <div class="stack">
+        <div class="card"><h4>Last night <i>COROS</i></h4><svg viewBox="0 0 320 110" width="100%" id="hNight"></svg><div class="muted" style="font-size:12.5px;margin-top:6px">7:24 slept · deep 1:38 · HRV 58 ms, in your range · resting 46</div></div>
+        <div class="card"><h4>Load <i>six weeks</i></h4><svg viewBox="0 0 320 120" width="100%" id="hLoad"></svg></div>
+        <div class="card"><h4>Fitness <i>since September</i></h4><svg viewBox="0 0 320 90" width="100%" id="hFit"></svg><div class="muted" style="font-size:12.5px;margin-top:6px">Threshold pace 4:28 /km · easy pace at 140 bpm 5:31</div></div>
+      </div>
+    </div>
+    <div class="card"><h4>Earlier runs</h4><table>
+      <tr><td>Sun 13 Dec</td><td>Long run · 16,2 km · 5:34 /km</td><td><span class="chip" style="--c:#3fb97f">COROS</span></td></tr>
+      <tr><td>Thu 10 Dec</td><td>Easy · 7,1 km · 5:48 /km</td><td><span class="chip" style="--c:#9a9ea7">Apple Watch</span> <small>no laps or form</small></td></tr>
+      <tr><td>Tue 8 Dec</td><td>Tempo · 9,0 km · 4:52 /km</td><td><span class="chip" style="--c:#3fb97f">COROS</span></td></tr>
+    </table></div>
+  </div>
+</div>
+
+<div class="row2" style="margin-top:28px">
+  <div>
+    <h2 style="margin-top:0">Home card, in the morning</h2>
+    <p class="sub">Today's running card, which already shows on a day with a session, gets last night on top. On a rest day after a good night: no card (the briefing has it).</p>
+    <div class="card" style="max-width:560px;display:grid;grid-template-columns:120px 1fr;gap:18px;align-items:center">
+      <svg viewBox="0 0 120 120" width="120" height="120" id="hCard"></svg>
+      <div><div class="k">Today · intervals at 07:00</div><div style="font-size:26px;font-weight:600">6 x 800 m</div><div class="muted">Recovered 82% · HRV in your range</div><div class="faint" style="font-size:12.5px;margin-top:4px">9,5 km · about 52 min · load this week 1,12</div></div>
+    </div>
+  </div>
+  <div>
+    <h2 style="margin-top:0">Mobile</h2>
+    <div class="phone"><div class="in">
+      <div class="ph"><div><h3 style="font-size:20px">Running</h3><p>COROS and Apple Health</p></div></div>
+      <div class="tiles"><div class="tile"><span>Recovered</span><b>82%</b></div><div class="tile"><span>Load</span><b>1,12</b></div></div>
+      <div class="card"><h4>Last night</h4><svg viewBox="0 0 320 110" width="100%" id="hNightMob"></svg></div>
+      <div class="card"><h4>Reps <span class="chip" style="--c:#3fb97f">COROS</span></h4><svg viewBox="0 0 520 150" width="100%" id="hLapsMob"></svg></div>
+    </div></div>
+  </div>
+</div>
+
+<h2>04 · Elsewhere</h2>
+<div class="row2">
+  <div>
+    <div class="msg">
+      <div class="head">ntfy · hub-briefing · 06:30</div>
+      <div><b>Good morning.</b> <span class="new">You slept well and recovered fully, so today's intervals are on; it's dry until 11.</span></div>
+      <div class="sec">Your day</div>
+      <div class="line new"><span>Recovery</span><span>82%, HRV 58 ms (in range), 7:24 slept</span></div>
+      <div class="line"><span>Run</span><span>6 x 800 m at 07:00, 9,5 km</span></div>
+      <div class="line"><span>Train</span><span>07:16 on time</span></div>
+      <div class="line"><span>Weather</span><span>4° to 9°, dry until 11:00</span></div>
+    </div>
+    <p class="sub" style="margin-top:10px">The briefing (approved 2026-12-14): a Recovery line in Your day, and Claude may use recovery, HRV, resting heart rate and sleep in the opening. Routes and per-run heart rate still never leave the hub.</p>
+  </div>
+  <div class="stack">
+    <div class="card" style="opacity:.5"><h4>Door panel <span class="dropped">Not now</span></h4><p class="muted" style="margin:0;font-size:13px">One quiet line under the weather on a session day: "Intervals at 07:00 · recovered 82%". The Door view stays calm; nothing on rest days.</p></div>
+    <div class="card" style="opacity:.5"><h4>A message on a bad night <span class="dropped">Not now</span></h4><p class="muted" style="margin:0;font-size:13px">Only when recovery is low (under 33%) on the morning of a hard session: one ntfy on hub-running at 06:00, "Low recovery: consider swapping today's intervals for an easy run". Never on easy days.</p></div>
+    <div class="card"><h4>Ask and Claude over MCP <span class="chosen">Chosen</span></h4><p class="muted" style="margin:0;font-size:13px">A read-only <code>running</code> tool on the hub's MCP: recent runs, laps, load and recovery, so "how did my intervals go?" works in Claude. No routes in it.</p></div>
+  </div>
+</div>
+
+<h2>05 · Chosen</h2>
+<div class="card"><table>
+  <tr><th>Feature</th><th>Options</th><th>Where it could show</th><th>Needs</th><th>Chosen</th></tr>
+  <tr><td><b>Load source</b></td><td>1 hub's own (recommended) · 2 COROS's</td><td>T, the page, the briefing</td><td>Heart rate per run (both watches)</td><td class="ok">1, the hub's own</td></tr>
+  <tr><td><b>R Recovery</b></td><td>R1 Ring · R2 The night · R3 Your range · none</td><td>Now panel mornings, Home card, page, briefing</td><td>COROS daily data</td><td class="ok">All three, rotating 05:00 to 10:00</td></tr>
+  <tr><td><b>L Laps</b></td><td>L1 Reps · L2 Pace ribbon · none</td><td>Now panel after a session, page</td><td>COROS laps, Runna steps</td><td class="ok">L1 intervals, L2 tempo</td></tr>
+  <tr><td><b>T Load</b></td><td>T1 Fitness and fatigue · T2 Dial · none</td><td>Now panel every turn, page</td><td>The load choice above</td><td class="no">None</td></tr>
+  <tr><td><b>P Race</b></td><td>P1 Closing in · a line on C · page only · none</td><td>Now panel while a race is planned</td><td>COROS race predictions, Runna's race</td><td class="no">None (page tile only)</td></tr>
+  <tr><td><b>A with form</b></td><td>yes · no</td><td>Now panel, A</td><td>COROS FIT (cadence, power)</td><td class="ok">Yes</td></tr>
+  <tr><td><b>Page additions</b></td><td>tiles · last night · load · fitness · zones · form · watch chip</td><td>Running page</td><td>COROS; zones work for both watches</td><td class="ok">All</td></tr>
+  <tr><td><b>Door line, bad-night message, MCP tool</b></td><td>each yes or no</td><td>Door panel, ntfy, Claude</td><td></td><td>MCP tool only</td></tr>
+</table></div>
+</div>
+
+<script>
+// Everything below is made up.
+const NS = 'http://www.w3.org/2000/svg';
+let uid = 0;
+function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }; }
+function el(p, tag, a) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; }
+function txt(p, x, y, s, a) { const t = el(p, 'text', Object.assign({ x, y }, a)); t.textContent = s; return t; }
+function hex(s) { return [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)); }
+function ramp(stops, t) { t = Math.max(0, Math.min(1, t)); for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) { const [a, ca] = stops[i - 1], [b, cb] = stops[i], f = (t - a) / (b - a), x = hex(ca), y = hex(cb); return 'rgb(' + x.map((v, j) => Math.round(v + (y[j] - v) * f)).join(',') + ')'; } return stops[stops.length - 1][1]; }
+const pace = t => ramp([[0, '#3d7bff'], [.45, '#8f80ff'], [.8, '#ffb547'], [1, '#fff1d6']], t);
+const rec = t => ramp([[0, '#8c1f3f'], [.35, '#ffb547'], [.7, '#3fb97f'], [1, '#c9ffe1']], t);
+function blur(svg, sd) { const id = 'f' + (++uid), f = el(el(svg, 'defs', {}), 'filter', { id, x: '-50%', y: '-50%', width: '200%', height: '200%' }); el(f, 'feGaussianBlur', { stdDeviation: sd }); return `url(#${id})`; }
+function radial(svg, w, h, c, cx, cy, op, r) { const id = 'r' + (++uid), g = el(el(svg, 'defs', {}), 'radialGradient', { id, cx, cy, r: r || .7 }); el(g, 'stop', { offset: 0, 'stop-color': c, 'stop-opacity': op }); el(g, 'stop', { offset: 1, 'stop-color': c, 'stop-opacity': 0 }); el(svg, 'rect', { width: w, height: h, fill: `url(#${id})` }); }
+function lin(svg, stops, x2, y2) { const id = 'g' + (++uid), g = el(el(svg, 'defs', {}), 'linearGradient', { id, x1: 0, y1: 0, x2: x2 ?? 1, y2: y2 ?? 0 }); stops.forEach(([o, c, op]) => el(g, 'stop', { offset: o, 'stop-color': c, 'stop-opacity': op ?? 1 })); return `url(#${id})`; }
+function stars(svg, w, h, n, seed) { const r = rng(seed); for (let i = 0; i < n; i++) el(svg, 'circle', { cx: r() * w, cy: r() * h, r: r() * .8 + .2, fill: '#fff', opacity: r() * .4 + .08 }); }
+function catmull(p, k) { const out = []; for (let i = 0; i < p.length - 1; i++) { const p0 = p[i - 1] || p[i], p1 = p[i], p2 = p[i + 1], p3 = p[i + 2] || p2; for (let s = 0; s < k; s++) { const t = s / k, t2 = t * t, t3 = t2 * t; out.push([0, 1].map(j => .5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3))); } } out.push(p[p.length - 1]); return out; }
+const poly = p => 'M' + p.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' L');
+const $ = id => document.getElementById(id);
+function glowPath(svg, d, color, w, sd) { el(svg, 'path', { d, fill: 'none', stroke: color, 'stroke-width': w * 3, opacity: .45, filter: blur(svg, sd), 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }); el(svg, 'path', { d, fill: 'none', stroke: color, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }); }
+function arc(cx, cy, r, a0, a1) { const p = a => [cx + r * Math.cos(a), cy + r * Math.sin(a)]; const [x0, y0] = p(a0), [x1, y1] = p(a1); return `M${x0},${y0} A${r},${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1},${y1}`; }
+
+// --- data -------------------------------------------------------------------------------
+// The night: [minutes from 23:38, stage] with 0 awake, 1 REM, 2 light, 3 deep.
+const night = (() => { const r = rng(7), out = []; let t = 0; const cyc = [[2, 20], [3, 40], [2, 25], [1, 15], [2, 30], [3, 30], [2, 25], [1, 22], [0, 3], [2, 35], [3, 18], [2, 30], [1, 28], [2, 40], [0, 4], [1, 30], [2, 49]]; for (const [s, m] of cyc) { out.push([t, s, m + Math.round((r() - .5) * 6)]); t += out[out.length - 1][2]; } return out; })();
+const nightLen = night.reduce((a, n) => a + n[2], 0);
+const hrvNight = Array.from({ length: 40 }, (_, i) => 48 + 14 * Math.sin(i / 40 * Math.PI) + 5 * Math.sin(i * 1.7));
+const hrv14 = [54, 49, 57, 61, 52, 46, 55, 59, 50, 56, 60, 53, 55, 58];
+const repPace = [4.18, 4.22, 4.2, 4.25, 4.19, 4.43]; // each rep's pace, minutes per km as decimals
+const loadDays = (() => { const r = rng(11), out = []; for (let d = 0; d < 42; d++) { const dow = d % 7; out.push([0, 2, 4, 6].includes(dow) ? (dow === 6 ? 110 + r() * 40 : 50 + r() * 50) * (1 + d / 120) : 0); } return out; })();
+function ema(xs, n) { let v = xs.slice(0, 7).reduce((a, b) => a + b, 0) / 7, out = []; for (const x of xs) { v += (x - v) / n; out.push(v); } return out; }
+function smooth(xs, k) { return xs.map((_, i) => { const w = xs.slice(Math.max(0, i - k), i + k + 1); return w.reduce((a, b) => a + b, 0) / w.length; }); }
+const fitness = smooth(ema(loadDays, 42), 3), fatigue = smooth(ema(loadDays, 7), 3);
+const predicted = [114.2, 113.5, 113.1, 112.0, 111.4, 110.9, 110.1, 109.6, 109.2, 108.4, 107.9, 107.5]; // minutes, weeks so far
+const goal = 105;
+
+// --- 01 the flow ------------------------------------------------------------------------
+(() => {
+  const s = $('flow');
+  const box = (x, y, w, h, title, sub, c) => { el(s, 'rect', { x, y, width: w, height: h, rx: 12, fill: '#15161a', stroke: c || '#2a2c33' }); txt(s, x + 16, y + 26, title, { fill: '#ecedef', 'font-size': 15, 'font-weight': 600 }); if (sub) txt(s, x + 16, y + 46, sub, { fill: '#7e828b', 'font-size': 12 }); };
+  const wire = (pts, c, dash, label, lx, ly) => { el(s, 'path', { d: poly(pts), fill: 'none', stroke: c, 'stroke-width': 2, 'stroke-dasharray': dash || '', opacity: .85 }); const [a, b] = pts.slice(-2); const ang = Math.atan2(b[1] - a[1], b[0] - a[0]); el(s, 'path', { d: `M${b[0]},${b[1]} l${-9 * Math.cos(ang - .4)},${-9 * Math.sin(ang - .4)} M${b[0]},${b[1]} l${-9 * Math.cos(ang + .4)},${-9 * Math.sin(ang + .4)}`, stroke: c, 'stroke-width': 2 }); if (label) txt(s, lx, ly, label, { fill: c, 'font-size': 11.5 }); };
+  box(20, 30, 210, 62, 'COROS PACE 4 Pro', '99% of runs, every night', '#3fb97f');
+  box(20, 208, 210, 62, 'Apple Watch', 'now and then');
+  box(330, 30, 220, 62, 'COROS cloud', 'FIT files, laps, daily data');
+  box(330, 208, 220, 62, 'Apple Health', 'Health Auto Export, as today');
+  box(660, 30, 250, 62, 'COROS source (new)', 'polls every 15 min, OAuth', '#8f80ff');
+  box(660, 208, 250, 62, '/api/runs/health', 'unchanged');
+  box(1000, 110, 220, 80, 'One run', 'overlap match, richest copy', '#8f80ff');
+  wire([[230, 61], [330, 61]], '#3fb97f');
+  wire([[230, 76], [280, 76], [280, 226], [330, 226]], '#3fb97f', '5 5', 'optional: no route', 160, 160);
+  wire([[230, 239], [330, 239]], '#9a9ea7');
+  wire([[550, 61], [660, 61]], '#8f80ff', '', 'MCP', 590, 52);
+  wire([[550, 239], [660, 239]], '#9a9ea7', '', 'phone posts', 566, 230);
+  wire([[910, 61], [960, 61], [960, 135], [1000, 135]], '#8f80ff');
+  wire([[910, 239], [960, 239], [960, 168], [1000, 168]], '#9a9ea7');
+  txt(s, 1000, 222, 'route, laps, power, HR per second', { fill: '#7e828b', 'font-size': 11.5 });
+  txt(s, 1000, 240, 'from COROS when it has them', { fill: '#7e828b', 'font-size': 11.5 });
+})();
+
+// --- R1 ring ----------------------------------------------------------------------------
+function ring(s, cx, cy, r, w, v) {
+  el(s, 'circle', { cx, cy, r, fill: 'none', stroke: 'rgba(255,255,255,.07)', 'stroke-width': w });
+  const a0 = -Math.PI / 2, n = 80;
+  for (let i = 0; i < n * v; i++) { const t = i / n, a = a0 + t * Math.PI * 2, b = a0 + Math.min(v, (i + 1.3) / n) * Math.PI * 2; el(s, 'path', { d: arc(cx, cy, r, a, b), stroke: rec(.15 + t * .85), fill: 'none', 'stroke-width': w }); }
+  const end = a0 + v * Math.PI * 2; el(s, 'circle', { cx: cx + r * Math.cos(end), cy: cy + r * Math.sin(end), r: w * .9, fill: '#d8ffe9', filter: blur(s, w * .6) });
+}
+(() => {
+  const s = $('sR1'); radial(s, 360, 360, '#1f6b47', .5, .45, .35, .55); stars(s, 360, 360, 50, 3);
+  const g = el(s, 'g', { filter: blur(s, 9), opacity: .8 }); ring(g, 180, 162, 96, 14, .82);
+  ring(s, 180, 162, 96, 9, .82);
+})();
+
+// --- R2 the night -----------------------------------------------------------------------
+function nightChart(s, x0, y0, w, h, sparks) {
+  const lane = { 3: y0 + h * .78, 2: y0 + h * .55, 1: y0 + h * .32, 0: y0 + h * .08 };
+  const col = { 3: '#3d7bff', 2: '#5a6cd8', 1: '#b07cff', 0: '#ffd08a' };
+  const glow = el(s, 'g', { filter: blur(s, 6), opacity: .9 });
+  for (const [t, st, m] of night) {
+    const x = x0 + t / nightLen * w, ww = m / nightLen * w, y = lane[st], hh = st === 0 ? 3 : h * .16;
+    for (const p of [glow, s]) el(p, 'rect', { x, y: y - hh / 2, width: Math.max(ww - 1, 1.5), height: hh, rx: hh / 2, fill: col[st], opacity: st === 3 ? .95 : .75 });
+    if (st === 0 && sparks) el(s, 'circle', { cx: x + ww / 2, cy: y, r: 2.5, fill: '#fff4dc', filter: blur(s, 1.5) });
+  }
+  const hp = hrvNight.map((v, i) => [x0 + i / (hrvNight.length - 1) * w, y0 - 6 - (v - 40) / 30 * h * .22]);
+  el(s, 'path', { d: poly(catmull(hp, 4)), fill: 'none', stroke: '#9ff0c4', 'stroke-width': 1.3, opacity: .55 });
+}
+(() => { const s = $('sR2'); radial(s, 360, 360, '#2a1f6b', .45, .5, .7, .7); stars(s, 360, 190, 70, 9); nightChart(s, 20, 150, 320, 120, true); })();
+
+// --- R3 your range ----------------------------------------------------------------------
+function range(s, x0, y0, w, h, label) {
+  const lo = 50, hi = 60, sc = v => y0 + h - (v - 40) / 26 * h;
+  el(s, 'rect', { x: x0, y: sc(hi), width: w, height: sc(lo) - sc(hi), rx: 10, fill: lin(s, [[0, '#ffffff', .03], [.5, '#9ff0c4', .1], [1, '#ffffff', .03]]), stroke: 'rgba(159,240,196,.2)' });
+  const pts = hrv14.map((v, i) => [x0 + 10 + i / 13 * (w - 20), sc(v)]);
+  el(s, 'path', { d: poly(catmull(pts, 6)), fill: 'none', stroke: 'rgba(255,255,255,.18)', 'stroke-width': 1.2 });
+  pts.forEach(([x, y], i) => { const last = i === 13, inR = hrv14[i] >= lo && hrv14[i] <= hi; const c = inR ? '#9ff0c4' : (hrv14[i] < lo ? '#ffb547' : '#8fb8ff'); if (last) { el(s, 'circle', { cx: x, cy: y, r: 14, fill: c, opacity: .5, filter: blur(s, 7) }); } el(s, 'circle', { cx: x, cy: y, r: last ? 5 : 2.6, fill: last ? '#fff' : c, opacity: last ? 1 : .85 }); });
+  if (label) txt(s, x0 + w - 4, sc(hi) - 6, 'your range', { fill: 'rgba(159,240,196,.55)', 'font-size': 10, 'text-anchor': 'end' });
+}
+(() => { const s = $('sR3'); radial(s, 360, 360, '#16503a', .35, .5, .8, .7); stars(s, 360, 360, 40, 21); range(s, 20, 150, 320, 170, true); })();
+
+// --- L1 reps ----------------------------------------------------------------------------
+function repsChart(s, x0, y0, w, h, dots) {
+  const fast = 4.0, slow = 4.5, sc = p => y0 + (p - fast) / (slow - fast) * h; // faster is higher
+  const bandTop = sc(4.167), bandBot = sc(4.333);
+  el(s, 'rect', { x: x0, y: bandTop, width: w, height: bandBot - bandTop, fill: lin(s, [[0, '#ffffff', .03], [.5, '#ffffff', .09], [1, '#ffffff', .03]]), stroke: 'rgba(255,255,255,.12)' });
+  const n = repPace.length, slot = w / n;
+  repPace.forEach((p, i) => {
+    const cx = x0 + slot * (i + .5), top = sc(p), c = p > 4.333 ? '#ffb547' : p < 4.167 ? '#8fb8ff' : '#3fb97f';
+    const bw = Math.min(26, slot * .4);
+    el(s, 'rect', { x: cx - bw / 2 - 6, y: top - 6, width: bw + 12, height: y0 + h - top + 6, rx: bw / 2 + 6, fill: c, opacity: .35, filter: blur(s, 8) });
+    el(s, 'rect', { x: cx - bw / 2, y: top, width: bw, height: y0 + h - top, rx: bw / 2, fill: lin(s, [[0, c, 1], [1, c, .05]], 0, 1) });
+    el(s, 'circle', { cx, cy: top + bw / 2, r: 2.4, fill: '#fff' });
+    if (dots && i < n - 1) for (let d = 1; d <= 3; d++) el(s, 'circle', { cx: cx + slot * d / 4, cy: y0 + h - 4, r: 1.6, fill: 'rgba(255,255,255,.3)' });
+  });
+}
+(() => { const s = $('sL1'); radial(s, 360, 360, '#123b2a', .45, .5, .8, .7); repsChart(s, 20, 120, 320, 200, true); })();
+
+// --- L2 pace ribbon ---------------------------------------------------------------------
+function ribbon(s, x0, y0, w, h) {
+  const steps = [[0, .2, 5.2, 5.6], [.2, .85, 4.58, 4.75], [.85, 1, 5.3, 5.7]], sc = p => y0 + (p - 4.3) / 1.6 * h;
+  for (const [a, b, lo, hi] of steps) el(s, 'rect', { x: x0 + a * w + 2, y: sc(lo), width: (b - a) * w - 4, height: sc(hi) - sc(lo), rx: 6, fill: 'rgba(255,255,255,.07)', stroke: 'rgba(255,255,255,.12)' });
+  const r = rng(5), pts = [];
+  for (let i = 0; i <= 90; i++) { const t = i / 90, base = t < .2 ? 5.4 : t < .85 ? 4.64 + (t > .7 ? (t - .7) * .9 : 0) : 5.5; pts.push([x0 + t * w, sc(base + (r() - .5) * .14)]); }
+  const sm = catmull(pts, 3);
+  for (let i = 0; i < sm.length - 1; i++) { const t = i / sm.length, inLane = !(t > .76 && t < .85); el(s, 'path', { d: poly([sm[i], sm[i + 1]]), stroke: inLane ? pace(1 - (sm[i][1] - y0) / h) : '#ffb547', 'stroke-width': 3, 'stroke-linecap': 'round' }); }
+  el(s, 'path', { d: poly(sm), fill: 'none', stroke: '#8f80ff', 'stroke-width': 10, opacity: .25, filter: blur(s, 6) });
+}
+(() => { const s = $('sL2'); radial(s, 360, 360, '#2a1f6b', .4, .5, .8, .7); ribbon(s, 20, 120, 320, 190); })();
+
+// --- T1 fitness and fatigue -------------------------------------------------------------
+function loadChart(s, x0, y0, w, h, spikes) {
+  const all = fitness.concat(fatigue), lo = Math.min(...all) * .85, hi = Math.max(...all) * 1.08, sx = i => x0 + i / 41 * w, sy = v => y0 + h - (v - lo) / (hi - lo) * h;
+  const fp = fitness.map((v, i) => [sx(i), sy(v)]), gp = fatigue.map((v, i) => [sx(i), sy(v)]);
+  const area = poly(gp) + ' L' + fp.slice().reverse().map(q => q.join(',')).join(' L') + 'Z';
+  el(s, 'path', { d: area, fill: '#ffb547', opacity: .12 });
+  glowPath(s, poly(catmull(fp, 2)), '#8f80ff', 2.4, 5);
+  glowPath(s, poly(catmull(gp, 2)), '#ffb547', 1.8, 4);
+  if (spikes) loadDays.forEach((v, i) => { if (v) el(s, 'rect', { x: sx(i) - 1.5, y: y0 + h + 8, width: 3, height: v / 160 * 26, fill: pace(v / 170), opacity: .9 }); });
+}
+(() => { const s = $('sT1'); radial(s, 360, 360, '#3b2a10', .35, .7, .6, .7); loadChart(s, 20, 120, 320, 160, true); })();
+
+// --- T2 dial ----------------------------------------------------------------------------
+(() => {
+  const s = $('sT2'), cx = 180, cy = 200, r = 120; radial(s, 360, 360, '#16503a', .4, .5, .55, .5);
+  const zones = [[.0, .3, '#3d7bff'], [.3, .7, '#3fb97f'], [.7, .85, '#ffb547'], [.85, 1, '#e5646a']];
+  for (const [a, b, c] of zones) { const A = Math.PI + a * Math.PI, B = Math.PI + b * Math.PI - .02; el(s, 'path', { d: arc(cx, cy, r, A, B), stroke: c, 'stroke-width': 10, fill: 'none', opacity: .35 }); }
+  const v = .52, ang = Math.PI + v * Math.PI;
+  el(s, 'path', { d: arc(cx, cy, r, Math.PI, ang), stroke: '#3fb97f', 'stroke-width': 10, fill: 'none', 'stroke-linecap': 'round' });
+  el(s, 'circle', { cx: cx + r * Math.cos(ang), cy: cy + r * Math.sin(ang), r: 18, fill: '#9ff0c4', opacity: .6, filter: blur(s, 9) });
+  el(s, 'circle', { cx: cx + r * Math.cos(ang), cy: cy + r * Math.sin(ang), r: 6, fill: '#fff' });
+  [['easing off', Math.PI + .12], ['too much', -0.16]].forEach(([t, a], i) => txt(s, cx + (r + 4) * Math.cos(a), cy + 22, t, { fill: 'rgba(255,255,255,.45)', 'font-size': 11, 'text-anchor': i ? 'end' : 'start' }));
+})();
+
+// --- P1 closing in ----------------------------------------------------------------------
+function predChart(s, x0, y0, w, h, flag) {
+  const weeks = 21, sx = i => x0 + i / (weeks - 1) * w, sy = m => y0 + (115 - m) / 12 * h;
+  el(s, 'line', { x1: x0, x2: x0 + w, y1: sy(goal), y2: sy(goal), stroke: 'rgba(255,255,255,.35)', 'stroke-dasharray': '4 5' });
+  txt(s, x0, sy(goal) + 16, 'goal 1:45', { fill: 'rgba(255,255,255,.45)', 'font-size': 10.5 });
+  const pts = predicted.map((m, i) => [sx(i), sy(m)]);
+  el(s, 'path', { d: poly(pts) + ` L${pts[pts.length - 1][0]},${y0 + h} L${x0},${y0 + h}Z`, fill: lin(s, [[0, '#8f80ff', .28], [1, '#8f80ff', 0]], 0, 1) });
+  glowPath(s, poly(catmull(pts, 3)), '#b4aaff', 2.4, 5);
+  const last = pts[pts.length - 1]; el(s, 'circle', { cx: last[0], cy: last[1], r: 5, fill: '#fff' });
+  el(s, 'path', { d: `M${last[0]},${last[1]} L${sx(weeks - 1)},${sy(105.6)}`, stroke: 'rgba(180,170,255,.4)', 'stroke-dasharray': '2 5', 'stroke-width': 2 });
+  if (flag) { const fx = sx(weeks - 1); el(s, 'line', { x1: fx, x2: fx, y1: sy(goal) - 26, y2: y0 + h, stroke: 'rgba(255,255,255,.4)' }); el(s, 'path', { d: `M${fx},${sy(goal) - 26} l-16,6 l16,6Z`, fill: '#ffd08a' }); }
+}
+(() => { const s = $('sP1'); radial(s, 360, 360, '#2a1f6b', .5, .6, .7, .7); stars(s, 360, 140, 50, 33); predChart(s, 20, 150, 320, 170, true); })();
+
+// --- A with form: a made-up loop --------------------------------------------------------
+(() => {
+  const s = $('sA4'); radial(s, 360, 360, '#2a1f6b', .35, .6, .35, .7);
+  const r = rng(77), base = []; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; const rr = 80 + r() * 40; base.push([190 + rr * Math.cos(a) * 1.15, 140 + rr * Math.sin(a) * .8]); } base.push(base[0]);
+  const pts = catmull(base, 8);
+  el(s, 'path', { d: poly(pts), fill: 'none', stroke: '#8f80ff', 'stroke-width': 10, opacity: .3, filter: blur(s, 7) });
+  for (let i = 0; i < pts.length - 1; i++) el(s, 'path', { d: poly([pts[i], pts[i + 1]]), stroke: pace(.5 + .45 * Math.sin(i / 18)), 'stroke-width': 2.6, 'stroke-linecap': 'round' });
+  el(s, 'circle', { cx: pts[40][0], cy: pts[40][1], r: 10, fill: '#fff1d6', opacity: .6, filter: blur(s, 5) }); el(s, 'circle', { cx: pts[40][0], cy: pts[40][1], r: 3.5, fill: '#fff' });
+})();
+
+// --- hub --------------------------------------------------------------------------------
+(() => { const s = $('hLaps'); repsChart(s, 6, 6, 508, 130, true); })();
+(() => { const s = $('hLapsMob'); repsChart(s, 6, 6, 508, 130, true); })();
+(() => { const s = $('hZones'), z = [[.12, '#3d7bff'], [.38, '#5a8cff'], [.22, '#8f80ff'], [.2, '#ffb547'], [.08, '#e5646a']]; let x = 0; z.forEach(([f, c], i) => { el(s, 'rect', { x: x + 1, y: 4, width: f * 520 - 2, height: 18, rx: 4, fill: c, opacity: .85 }); txt(s, x + 8, 17, `Z${i + 1} ${Math.round(f * 100)}%`, { fill: '#08090a', 'font-size': 10.5, 'font-weight': 600 }); x += f * 520; }); })();
+(() => { nightChart($('hNight'), 4, 22, 312, 84, false); nightChart($('hNightMob'), 4, 22, 312, 84, false); })();
+(() => { loadChart($('hLoad'), 4, 8, 312, 100, false); })();
+(() => {
+  const s = $('hFit'), v = [49.6, 49.8, 50.1, 50.0, 50.6, 50.9, 51.2, 51.1, 51.6, 51.9, 52.0, 52.3, 52.4], sx = i => 6 + i / 12 * 308, sy = x => 80 - (x - 49) / 4 * 70;
+  const pts = v.map((x, i) => [sx(i), sy(x)]);
+  el(s, 'path', { d: poly(pts) + ' L314,86 L6,86Z', fill: lin(s, [[0, '#3fb97f', .25], [1, '#3fb97f', 0]], 0, 1) });
+  glowPath(s, poly(catmull(pts, 3)), '#3fb97f', 2, 3);
+  txt(s, 8, 14, 'VO2max 49,6 to 52,4', { fill: '#9a9ea7', 'font-size': 11 });
+})();
+(() => { const s = $('hCard'); el(s, 'rect', { width: 120, height: 120, rx: 14, fill: '#000' }); radial(s, 120, 120, '#1f6b47', .5, .5, .5, .6); const g = el(s, 'g', { filter: blur(s, 4), opacity: .8 }); ring(g, 60, 60, 38, 7, .82); ring(s, 60, 60, 38, 5, .82); txt(s, 60, 66, '82%', { fill: '#fff', 'font-size': 18, 'font-weight': 600, 'text-anchor': 'middle' }); })();
+</script>
+</html>

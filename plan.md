@@ -1652,6 +1652,72 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   the hub paints them alone on transparent for the card's own box (`/api/runs/{id}/streets`,
   `paint_streets.route_streets`), the card fades their edges; without them the route stands
   alone as before.
+- COROS PACE 4 Pro (added 2026-12-14, to look into): the owner moves from the Apple Watch to a
+  COROS PACE 4 Pro. Found on 2026-12-14:
+  - COROS writes to Apple Health one way: workouts, distance, heart rate, energy, steps, sleep
+    and resting heart rate, but by every source found no workout route and no HRV. Through
+    Health Auto Export a COROS run still feeds the week (B), the streak, the load, the Home card
+    and A's figures; the route on A, D's streets, the splits, the best efforts and the run's
+    area (`place`) stay empty, and climb, temperature and humidity probably too. Runs kept from
+    the Apple Watch are unaffected. Runna supports COROS, so Runna's feed (C) is unchanged.
+  - COROS's self-service MCP (`https://mcp.coros.com/mcp`, since 2026-09): OAuth 2.0 for one
+    user, no application, no webhooks (the hub polls); activities with laps, FIT files with the
+    GPS track (50 a day), daily health (sleep, heart rate, HRV, resting heart rate, stress,
+    weekly training load), fitness (VO2max, Running Fitness, race predictions, recovery,
+    threshold pace and zones) and the training calendar. It can also write workouts and plans;
+    the hub would not (Runna does). Its terms (caching, AI use) are still to be read in COROS's
+    own articles ("Build on COROS MCP", "Connect Your COROS to AI"); they were not reachable on
+    2026-12-14. Not used: the Partner API (only for established platforms), Strava's API (paid,
+    7-day cache cap, no AI), the unofficial Training Hub scrapers (password, can break).
+  - Draft steps, one each: 1 a COROS source (`sources/coros.py`): the owner connects COROS once
+    in Settings, Running (OAuth; tokens in SQLite like `connectlife_auth`), the hub polls for new
+    runs (every 15 minutes, say), fetches each run's FIT file once and keeps it as a run with
+    its route, heart rate per second and laps, through the same table, bests and places as
+    Health's runs; a run that also arrives from Health is one run (the same start and distance,
+    `_same_run`), the COROS one kept as it has the route. Health Auto Export stays for the
+    Apple Watch's history and as a fallback. 2 what the FIT file adds on the Running page and
+    A: the real laps against Runna's steps (each rep's pace against its target), climb from the
+    barometer, cadence, stride length and running power; time in heart-rate zones. 3 the
+    insights planned above, now from COROS: its training load (acute against chronic) in place
+    of the hub's own four-week comparison, easy pace at the same heart rate over time, and
+    VO2max, Running Fitness and threshold pace as a slow trend. 4 recovery: last night's HRV
+    against its baseline, resting heart rate, sleep and COROS's recovery, as a morning card on
+    Home and the Now panel; the race prediction beside Runna's race date on C or the page.
+  - Decided 2026-12-14: a FIT parser may be added (a new dependency); COROS and Health Auto
+    Export stay side by side, as the Apple Watch is still worn now and then (about 1 run in
+    100); the briefing may mention recovery, and Claude may see recovery, HRV, resting heart
+    rate and sleep for its opening (an exception to "no heart rate goes to Anthropic" for these
+    daily figures only; routes and a run's heart rate still never leave the hub).
+  - Side by side (mockup `docs/hub-coros-mockup.html`, section 01): two workouts are one run
+    when their times overlap by at least half of the shorter one (replaces the start-within-60 s
+    and distance-within-1% match, which misses a run with both watches on); the richest copy
+    wins (COROS's FIT, then a Health copy with a route, then one without) and the other copy's
+    id is kept as an alias, so a resend never comes back as a second run; each run keeps its
+    source and watch, shown as a chip on the Running page; laps, power and form show only where
+    they exist, so an Apple Watch run looks as runs do today; daily figures (HRV, sleep,
+    recovery, VO2max) come from COROS alone, and a night without it says so. Nothing changes
+    until COROS is connected in Settings, Running.
+  - Built before the watch arrives: against a made-up FIT file and COROS's documented answers,
+    off until connected; the real answers are checked on the first day with the watch.
+  - Options to choose from (mockup sections 02 to 05): the load source (the hub's own from each
+    run's heart rate, recommended as it counts both watches, or COROS's, which misses Apple Watch
+    runs); on the Now panel R recovery in the morning (R1 ring, R2 the night, R3 your range),
+    L laps against Runna's targets after a session (L1 reps, L2 pace ribbon), T load (T1 fitness
+    and fatigue, T2 dial), P race prediction while a race is planned (P1 closing in, or a line
+    on C), and A with cadence and power for a COROS run; on the Running page tiles (recovered,
+    load, VO2max, predicted race), last night, load, fitness, heart-rate zones, laps and form,
+    and the watch chip; the Home card's morning line; and, each yes or no, a line on the Door
+    panel, an ntfy message on a bad night before a hard session, and a read-only `running` MCP
+    tool.
+  - Chosen 2026-12-14: the hub's own load, worked out from each run's heart rate (both watches
+    count), shown only as a Running page tile and on the Home card; no T screen. All three
+    recovery screens (R1, R2, R3) join the Now panel's rotation from 05:00 to 10:00 after a
+    night with the COROS on. Laps by session type: L1 after an interval session, L2 after a
+    tempo or steady one. A shows cadence and power instead of time for a COROS run (an Apple
+    Watch run keeps today's row). The Running page additions (tiles, last night, fitness trend,
+    heart-rate zones, the laps table, the watch chip) and a read-only `running` MCP tool (runs,
+    laps, load, recovery; no routes). Not now: P1 (and no prediction line on C; the predicted race
+    time stays only as a page tile), the Door panel line, the bad-night ntfy message.
 
 **M29. A better morning briefing** (added 2026-10-27)
 - Why: the 06:30 digest is one dense paragraph, and at 07:00 "While you slept" repeats what it
