@@ -8,7 +8,8 @@ from zoneinfo import ZoneInfo
 from app import desk_running, paint_run, paint_runweek
 from app.sources import runna, runs
 from tests.test_runna import FEED
-from tests.test_running import run_on
+from tests.test_running import INTERVALS, run_on
+from tests.test_runs_merge import coros
 
 ZONE = ZoneInfo("Europe/Amsterdam")
 
@@ -59,3 +60,35 @@ def test_the_week_with_a_plan_or_a_run_this_week(store):
     assert picture.size == (720, 720)
 
 
+
+
+def units(screen):
+    return [lb["text"] for lb in screen["labels"] if lb["text"] in
+            ("/KM", "TIME", "BPM", "CLIMB", "SPM", "WATTS")]
+
+
+def test_a_coros_run_shows_cadence_and_power_instead_of_time(store):
+    run = coros(start=datetime(2026, 10, 27, 6, 0, tzinfo=UTC), seconds=3600, metres=8000.0) | {
+        "laps": INTERVALS, "cadence_spm": 171.6, "power_w": 254.4}
+    runs.ensure_tables(store)
+    with store.connect() as conn:
+        runs.keep(conn, run, at(27).isoformat())
+    screen = desk_running.run_screen(store, ZONE, at(27))
+    texts = [lb["text"] for lb in screen["labels"]]
+    assert units(screen) == ["/KM", "BPM", "SPM", "WATTS"]
+    assert "172" in texts and "254" in texts
+    # No laps or other bulk in the panel's answer.
+    assert "laps" not in screen
+
+
+def test_a_coros_run_without_power_keeps_its_climb(store):
+    run = coros(start=datetime(2026, 10, 27, 6, 0, tzinfo=UTC)) | {"cadence_spm": 170.0}
+    runs.ensure_tables(store)
+    with store.connect() as conn:
+        runs.keep(conn, run, at(27).isoformat())
+    assert units(desk_running.run_screen(store, ZONE, at(27))) == ["/KM", "BPM", "SPM", "CLIMB"]
+
+
+def test_an_apple_watch_run_keeps_todays_row(store):
+    runs.receive(store, {"data": {"workouts": [run_on(date(2026, 10, 27), "r1", 7.3)]}})
+    assert units(desk_running.run_screen(store, ZONE, at(27))) == ["/KM", "TIME", "BPM", "CLIMB"]

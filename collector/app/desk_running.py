@@ -77,6 +77,23 @@ def _when(day: str, today: datetime) -> str:
     return on.strftime("%A")
 
 
+def _stats(last: dict[str, Any]) -> list[tuple[str, str]]:
+    """A's row of four: pace, time, heart rate and climb; a COROS run with form swaps the time
+    and the climb for its cadence and power (plan.md M28, COROS step 2b), the climb back when
+    only one of them is there."""
+    pace_ = (pace(last["pace_s_per_km"]), "/KM") if last.get("pace_s_per_km") else None
+    heart = (str(round(last["avg_hr"])), "BPM") if last.get("avg_hr") else None
+    climb = ((f"{round(last['elevation_up_m'])} m", "CLIMB")
+             if last.get("elevation_up_m") else None)
+    form = [(str(round(last["cadence_spm"])), "SPM") if last.get("cadence_spm") else None,
+            (str(round(last["power_w"])), "WATTS") if last.get("power_w") else None]
+    if any(form):
+        stats = [pace_, heart, *form] + ([climb] if not all(form) else [])
+    else:
+        stats = [pace_, (clock(last["duration_s"]), "TIME"), heart, climb]
+    return [s for s in stats if s][:4]
+
+
 def run_screen(store: Store, zone: ZoneInfo, now: datetime) -> dict[str, Any]:
     """A: the last run, for two days after it."""
     view = running.overview(store, zone, now)
@@ -95,12 +112,7 @@ def run_screen(store: Store, zone: ZoneInfo, now: datetime) -> dict[str, Any]:
         label(distance, 36, 66, width=round(width) + 20, font="clock"),
         label("km", 36 + round(width), 146, width=120, font="40", colour="c9c6d6"),
     ]
-    stats = [(pace(last["pace_s_per_km"]), "/KM") if last.get("pace_s_per_km") else None,
-             (clock(last["duration_s"]), "TIME"),
-             (str(round(last["avg_hr"])), "BPM") if last.get("avg_hr") else None,
-             (f"{round(last['elevation_up_m'])} m", "CLIMB")
-             if last.get("elevation_up_m") else None]
-    for i, (value, unit) in enumerate(s for s in stats if s):
+    for i, (value, unit) in enumerate(_stats(last)):
         x = 36 + i * 168
         labels += [label(value, x, 214, width=160, font="52"),
                    caps(unit, x, 276, width=160, colour="9a9fb8")]

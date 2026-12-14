@@ -1778,8 +1778,11 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
     was (green within 5 s a km or faster, red slower). Runna's sessions of the week before today
     are kept (`Plan.recent`), so the day after a run its laps still meet their steps. An Apple
     Watch run looks as before. Heart-rate zones wait for the watch: COROS's MCP has no zone
-    tool, so they may only be in its FIT files (decided 2026-12-14: zones later). Next, 2b:
-    cadence and power on screen A.
+    tool, so they may only be in its FIT files (decided 2026-12-14: zones later).
+  - Step 2b done 2026-12-14: screen A's row for a COROS run is pace, heart rate, cadence (SPM)
+    and power (WATTS), as in the mockup; with only one of cadence and power the climb fills the
+    fourth place; an Apple Watch run keeps pace, time, heart rate and climb. Only the hub's
+    labels change (`desk_running._stats`), the same four places, so no firmware change.
   - Step 1d done 2026-12-14: a COROS card above the streets in Settings, Running
     (`CorosSettings.tsx`): Connect COROS (since the switch: to COROS's login and back), then when
     it last looked, the last new run and how many came from COROS, with Look for new runs and
