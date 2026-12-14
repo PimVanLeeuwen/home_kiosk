@@ -44,6 +44,9 @@ class FakeCoros:
         self.in_progress = False
         self.mcp_error = False
         self.refuse_registration = False
+        # How COROS registers the hub: public ("none"), or with a secret sent one of two ways.
+        self.auth_method = "none"
+        self.let_in = True
         self.seen_tokens: list[str] = []
         self.transport = httpx.MockTransport(self.handle)
 
@@ -67,7 +70,14 @@ class FakeCoros:
                     "error": "invalid_request", "error_description": "OpenID Client Registration "
                     "Error: redirect_uris is required", "error_uri": "https://openid.net/specs"})
             self.registrations += 1
-            return httpx.Response(201, json={"client_id": f"hub-{self.registrations}"})
+            given = {"client_id": f"hub-{self.registrations}",
+                     "token_endpoint_auth_method": self.auth_method}
+            if self.auth_method != "none":
+                given["client_secret"] = "client-secret"
+            return httpx.Response(201, json=given)
+        if url in (f"{AUTH}/oauth2/device_authorization", f"{AUTH}/oauth2/token"):
+            if not self.authenticated(request):
+                return httpx.Response(401)
         if url == f"{AUTH}/oauth2/device_authorization":
             return httpx.Response(200, json={
                 "device_code": "device-secret", "user_code": "WDJB-MJHT",
@@ -81,6 +91,19 @@ class FakeCoros:
         if url.startswith("https://files.coros.com/"):
             return httpx.Response(200, content=self.days[url.rsplit("/", 1)[-1][:8]][1][0])
         return httpx.Response(404)
+
+    def authenticated(self, request: httpx.Request) -> bool:
+        """The client's credentials as its registration said: id only, or the secret."""
+        form = dict(httpx.QueryParams(request.content.decode()))
+        basic = request.headers.get("authorization", "")
+        if not self.let_in:
+            return False
+        if self.auth_method == "client_secret_basic":
+            wanted = base64.b64encode(f"hub-{self.registrations}:client-secret".encode()).decode()
+            return basic == f"Basic {wanted}"
+        if self.auth_method == "client_secret_post":
+            return form.get("client_secret") == "client-secret" and "client_id" in form
+        return form.get("client_id", "").startswith("hub-") and not basic
 
     def token(self, form: dict[str, str]) -> httpx.Response:
         if form["grant_type"] == coros.DEVICE_GRANT:
@@ -167,6 +190,29 @@ async def test_connecting_again_keeps_the_registration(store, fake):
     assert coros.status(store, NOW)["state"] == "off"
     await coros.connect(store, fake.transport, NOW)
     assert fake.registrations == 1
+
+
+@pytest.mark.parametrize("method", ["client_secret_basic", "client_secret_post"])
+async def test_a_registration_with_a_secret_signs_in_with_it(store, fake, cfg, method):
+    fake.auth_method = method
+    await signed_in(store, fake)
+    assert "client-secret" not in json.dumps(coros.status(store, NOW))
+    # Renewing the token sends the secret the same way.
+    await coros.poll(cfg, store, fake.transport, NOW + timedelta(days=29))
+    assert fake.refreshes == 1 and coros.status(store, NOW)["error"] is None
+
+
+async def test_a_registration_not_let_in_says_how_it_was_registered(store, fake):
+    fake.auth_method, fake.let_in = "client_secret_basic", False
+    with pytest.raises(coros.CorosError) as refused:
+        await coros.connect(store, fake.transport, NOW)
+    assert str(refused.value) == ("no sign-in code: HTTP 401, registered as client_secret_basic, "
+                                  "with a secret")
+    assert "client-secret" not in str(refused.value)
+    # The next try registers anew.
+    fake.let_in = True
+    await coros.connect(store, fake.transport, NOW)
+    assert fake.registrations == 2
 
 
 async def test_a_refused_registration_says_why(store, fake):

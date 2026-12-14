@@ -1752,7 +1752,10 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
     and a fake COROS; the first real sign-in still has to confirm the registration's fields
     and the answers' shapes. First try, 2026-12-14: COROS's registration requires
     `redirect_uris` even for the device flow ("redirect_uris cannot be null"); the hub sends
-    the loopback `http://127.0.0.1/coros`, which the device flow never uses.
+    the loopback `http://127.0.0.1/coros`, which the device flow never uses. Second try: the
+    registration was accepted but the device code answered 401; the hub now keeps the secret
+    a registration may give and sends it as the registration says (basic or in the form), and
+    a 401 names how the hub was registered (never the secret) and registers anew next time.
   - Step 1d done 2026-12-14: a COROS card above the streets in Settings, Running
     (`CorosSettings.tsx`): Connect COROS, then the code with a link to COROS's page (the page asks
     the hub every 3 seconds while the code waits and shows the connection by itself), then when

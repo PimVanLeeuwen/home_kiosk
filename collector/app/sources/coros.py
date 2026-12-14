@@ -50,6 +50,9 @@ RENEW_BEFORE = timedelta(days=2)
 IN_PROGRESS = "still in progress"
 PROTOCOL = "2025-06-18"
 
+# What stays when disconnecting: the hub's registration at COROS, and where COROS is.
+REGISTRATION = ("client_id", "client_secret", "auth_method", "issuer", "endpoints", "mcp_url")
+
 TABLE = """
 CREATE TABLE IF NOT EXISTS coros_state (
     id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -116,8 +119,7 @@ def disconnect(store: Store) -> None:
     """Forgets the sign-in; the registration stays, so connecting again needs no new one.
     Runs already kept stay."""
     state = load(store)
-    save(store, {k: state[k] for k in ("client_id", "issuer", "endpoints", "mcp_url")
-                 if k in state})
+    save(store, {k: state[k] for k in REGISTRATION if k in state})
 
 
 # --- signing in -------------------------------------------------------------------------
@@ -133,6 +135,18 @@ def _reason(response: httpx.Response) -> str:
 
 
 ADDRESS = re.compile(r"https?://\S+")
+
+
+def _client(state: dict[str, Any], form: dict[str, str]) -> dict[str, Any]:
+    """The hub's credentials for a request to COROS's token or device endpoint, as COROS's
+    registration said to send them: a public client sends only its id; one given a secret
+    sends it in the form or as basic authentication."""
+    secret, method = state.get("client_secret"), state.get("auth_method") or "none"
+    if secret and method == "client_secret_basic":
+        return {"data": form, "auth": httpx.BasicAuth(state["client_id"], secret)}
+    if secret and method == "client_secret_post":
+        return {"data": form | {"client_id": state["client_id"], "client_secret": secret}}
+    return {"data": form | {"client_id": state["client_id"]}}
 
 
 def _explained(response: httpx.Response) -> str:
@@ -172,10 +186,19 @@ async def connect(store: Store, transport: httpx.AsyncBaseTransport | None = Non
                     "redirect_uris": [REDIRECT]})
                 if answer.status_code not in (200, 201):
                     raise CorosError(f"registration refused: {_explained(answer)}")
-                state = {"client_id": answer.json()["client_id"]}
+                given = answer.json()
+                state = {"client_id": given["client_id"],
+                         "client_secret": given.get("client_secret"),
+                         "auth_method": given.get("token_endpoint_auth_method") or "none"}
             state |= found
             answer = await http.post(found["endpoints"]["device_authorization_endpoint"],
-                                     data={"client_id": state["client_id"], "scope": SCOPE})
+                                     **_client(state, {"scope": SCOPE}))
+            if answer.status_code == 401:
+                # Registered, yet not let in: say how it was registered (never the secret), and
+                # register anew next time.
+                save(store, {})
+                how = state["auth_method"] + (", with a secret" if state["client_secret"] else "")
+                raise CorosError(f"no sign-in code: {_explained(answer)}, registered as {how}")
             if answer.status_code != 200:
                 raise CorosError(f"no sign-in code: {_explained(answer)}")
             code = answer.json()
@@ -214,9 +237,8 @@ async def check_sign_in(store: Store, transport: httpx.AsyncBaseTransport | None
         return "waiting"
     try:
         async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS, transport=transport) as http:
-            answer = await http.post(state["endpoints"]["token_endpoint"], data={
-                "grant_type": DEVICE_GRANT, "device_code": state["device_code"],
-                "client_id": state["client_id"]})
+            answer = await http.post(state["endpoints"]["token_endpoint"], **_client(state, {
+                "grant_type": DEVICE_GRANT, "device_code": state["device_code"]}))
     except httpx.HTTPError:
         save(store, state | {"next_check": _iso(now + timedelta(seconds=state["interval"]))})
         return "waiting"
@@ -248,9 +270,8 @@ async def _access(http: httpx.AsyncClient, store: Store, now: datetime) -> str:
     if (state.get("access_token")
             and now + RENEW_BEFORE < datetime.fromisoformat(state["access_until"])):
         return state["access_token"]
-    answer = await http.post(state["endpoints"]["token_endpoint"], data={
-        "grant_type": "refresh_token", "refresh_token": state["refresh_token"],
-        "client_id": state["client_id"]})
+    answer = await http.post(state["endpoints"]["token_endpoint"], **_client(state, {
+        "grant_type": "refresh_token", "refresh_token": state["refresh_token"]}))
     if answer.status_code == 200:
         state = _tokens(state, answer.json(), now)
         save(store, state)
