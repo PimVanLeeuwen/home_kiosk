@@ -44,7 +44,9 @@ class FakeCoros:
         self.in_progress = False
         self.mcp_error = False
         self.refuse_registration = False
-        # How COROS registers the hub: public ("none"), or with a secret sent one of two ways.
+        # How COROS registers the hub: as it asks (None), or public ("none") or with a secret
+        # sent one of two ways, whatever it asked.
+        self.force_method: str | None = None
         self.auth_method = "none"
         self.let_in = True
         self.seen_tokens: list[str] = []
@@ -62,7 +64,6 @@ class FakeCoros:
                 "device_authorization_endpoint": f"{AUTH}/oauth2/device_authorization"})
         if url == f"{AUTH}/connect/register":
             body = json.loads(request.content)
-            assert body["token_endpoint_auth_method"] == "none"
             assert coros.DEVICE_GRANT in body["grant_types"]
             assert body["redirect_uris"] == [coros.REDIRECT]  # required by COROS
             if self.refuse_registration:
@@ -70,6 +71,7 @@ class FakeCoros:
                     "error": "invalid_request", "error_description": "OpenID Client Registration "
                     "Error: redirect_uris is required", "error_uri": "https://openid.net/specs"})
             self.registrations += 1
+            self.auth_method = self.force_method or body["token_endpoint_auth_method"]
             given = {"client_id": f"hub-{self.registrations}",
                      "token_endpoint_auth_method": self.auth_method}
             if self.auth_method != "none":
@@ -194,7 +196,7 @@ async def test_connecting_again_keeps_the_registration(store, fake):
 
 @pytest.mark.parametrize("method", ["client_secret_basic", "client_secret_post"])
 async def test_a_registration_with_a_secret_signs_in_with_it(store, fake, cfg, method):
-    fake.auth_method = method
+    fake.force_method = method
     await signed_in(store, fake)
     assert "client-secret" not in json.dumps(coros.status(store, NOW))
     # Renewing the token sends the secret the same way.
@@ -202,8 +204,16 @@ async def test_a_registration_with_a_secret_signs_in_with_it(store, fake, cfg, m
     assert fake.refreshes == 1 and coros.status(store, NOW)["error"] is None
 
 
+async def test_the_hub_asks_for_a_secret_and_a_public_one_still_works(store, fake):
+    await coros.connect(store, fake.transport, NOW)
+    assert coros.load(store)["auth_method"] == coros.AUTH_METHOD == "client_secret_basic"
+    coros.save(store, {})
+    fake.force_method = "none"  # should COROS hand out a public registration after all
+    assert (await coros.connect(store, fake.transport, NOW))["state"] == "waiting"
+
+
 async def test_a_registration_not_let_in_says_how_it_was_registered(store, fake):
-    fake.auth_method, fake.let_in = "client_secret_basic", False
+    fake.force_method, fake.let_in = "client_secret_basic", False
     with pytest.raises(coros.CorosError) as refused:
         await coros.connect(store, fake.transport, NOW)
     assert str(refused.value) == ("no sign-in code: HTTP 401, registered as client_secret_basic, "

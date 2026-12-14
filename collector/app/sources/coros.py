@@ -1,10 +1,11 @@
 """Runs from COROS (plan.md M28, COROS beside the Apple Watch), through COROS's MCP.
 
 Signing in: the hub finds COROS's sign-in server (OAuth discovery on the MCP address), registers
-itself once as a public client, and asks for a device code; Settings shows the code and COROS's
-page, where the owner signs in. Meanwhile the hub asks for the token every few seconds
-(`check_sign_in`). Access tokens last 30 days and are renewed with the refresh token (180 days,
-a new one on each renewal), so a sign-in lasts while the hub keeps polling.
+itself once (with a client secret, kept in SQLite) and asks for a device code; Settings shows
+the code and COROS's page, where the owner signs in. Meanwhile the hub asks for the token
+every few seconds (`check_sign_in`). Access tokens last 30 days and are renewed with the
+refresh token (180 days, a new one on each renewal), so a sign-in lasts while the hub keeps
+polling.
 
 Polling (`poll`, every 15 minutes): the activity list of the last few days, one day at a time
 (free). A day whose list changed has its FIT files downloaded (50 files a day allowed, the only
@@ -43,6 +44,9 @@ DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
 # COROS's registration requires a return address even for the device flow, which never uses
 # one (2026-12-14: "redirect_uris cannot be null"). The loopback address leads nowhere.
 REDIRECT = "http://127.0.0.1/coros"
+# Registered as a public client (no secret), COROS refuses the device code with 401
+# (2026-12-14): the hub asks for a secret, sent as basic authentication.
+AUTH_METHOD = "client_secret_basic"
 TIMEOUT_SECONDS = 30
 POLL_MINUTES = 15
 DAYS = 3  # today and the two days before: a run that syncs late is still found
@@ -182,7 +186,7 @@ async def connect(store: Store, transport: httpx.AsyncBaseTransport | None = Non
             if state.get("issuer") != found["issuer"] or not state.get("client_id"):
                 answer = await http.post(found["endpoints"]["registration_endpoint"], json={
                     "client_name": CLIENT_NAME, "grant_types": [DEVICE_GRANT, "refresh_token"],
-                    "token_endpoint_auth_method": "none", "scope": SCOPE,
+                    "token_endpoint_auth_method": AUTH_METHOD, "scope": SCOPE,
                     "redirect_uris": [REDIRECT]})
                 if answer.status_code not in (200, 201):
                     raise CorosError(f"registration refused: {_explained(answer)}")
