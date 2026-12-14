@@ -332,12 +332,9 @@ def build(cfg: dict[str, Any], store: Store) -> AsyncIOScheduler:
     if portfolio_report.settings(cfg)["enabled"]:
         scheduler.add_job(portfolio_report.send, portfolio_report.trigger(cfg), args=[store, cfg],
                           id="portfolio-report", misfire_grace_time=600)
-    # Runs from COROS (plan.md M28): new runs every quarter hour once signed in, and the
-    # sign-in itself while a code waits; both do nothing otherwise.
+    # Runs from COROS (plan.md M28): new runs every quarter hour once signed in.
     scheduler.add_job(coros.poll, "interval", minutes=coros.POLL_MINUTES, args=[cfg, store],
                       id="coros")
-    scheduler.add_job(coros.check_sign_in, "interval", seconds=10, args=[store],
-                      id="coros-sign-in")
     # After quiet hours, the held messages go out as one digest per chat.
     scheduler.add_job(alerts_core.send_digests, "interval", minutes=5, args=[store, cfg],
                       id="alert-digest")

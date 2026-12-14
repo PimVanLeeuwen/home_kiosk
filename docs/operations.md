@@ -27,10 +27,10 @@ specific to that setup. The overview is in the [README](../README.md).
   Only runs are kept; a run sent again replaces itself. iOS decides when the automation runs and
   Health is locked with the phone, so a run can take some minutes to hours to arrive; opening the
   app sends it at once.
-- **Runs from COROS** (M28) need no key or config: in Settings, Running, choose Connect COROS,
-  open COROS's page, sign in with the COROS account and enter the code shown (it works for
-  about 10 minutes). The hub registers itself with COROS once, keeps its sign-in in SQLite and
-  renews it by itself; from then on it looks for new runs every 15 minutes ("Look for new runs"
+- **Runs from COROS** (M28) need no key or config: open Settings, Running on the hub's ts.net
+  address, choose Connect COROS and sign in with the COROS account; COROS sends you back to
+  `/api/coros/callback` on that address. The hub registers itself with COROS (again only when
+  the address changes), keeps its sign-in in SQLite and renews it by itself; from then on it looks for new runs every 15 minutes ("Look for new runs"
   looks now). Health Auto Export keeps sending the Apple Watch's runs: a run that arrives both
   ways (COROS also writes to Health, or both watches were worn) is kept once, the COROS copy.
   COROS allows 50 FIT files a day; the hub only downloads a day's files when that day's list

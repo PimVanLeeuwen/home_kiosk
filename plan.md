@@ -1757,12 +1757,19 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
     a registration may give and sends it as the registration says (basic or in the form), and
     a 401 names how the hub was registered (never the secret) and registers anew next time.
     Third try: "registered as none", so COROS gives a public client no device code; the hub
-    now asks to be registered with a secret (`client_secret_basic`). Should that fail too,
-    the fallback is the authorization-code sign-in with PKCE, back to the hub's ts.net address
-    (as Spotify's).
+    now asks to be registered with a secret (`client_secret_basic`). Fourth try: COROS ignores
+    that and still registers the hub as public ("registered as none"), so the device flow is
+    out for self-registered clients.
+  - Sign-in switched 2026-12-14 to the authorization code with PKCE, as Spotify's: Connect
+    (`POST /api/coros/connect`) registers the hub with the address the button was pressed on
+    as its return address (`{origin}/api/coros/callback`; again only when that address
+    changes) and answers COROS's login address; COROS sends the browser back to the callback
+    with a code, which the hub trades for tokens with its PKCE verifier (the started sign-in
+    waits 15 minutes), then on to `/settings/running?coros=connected`. A refused or stopped
+    sign-in keeps COROS's reason for Settings. The device code, its 10-second job and the
+    waiting state are gone. Connect from the hub's ts.net address.
   - Step 1d done 2026-12-14: a COROS card above the streets in Settings, Running
-    (`CorosSettings.tsx`): Connect COROS, then the code with a link to COROS's page (the page asks
-    the hub every 3 seconds while the code waits and shows the connection by itself), then when
+    (`CorosSettings.tsx`): Connect COROS (since the switch: to COROS's login and back), then when
     it last looked, the last new run and how many came from COROS, with Look for new runs and
     Disconnect; the hub's reason when something went wrong. Setup in docs/operations.md.
 

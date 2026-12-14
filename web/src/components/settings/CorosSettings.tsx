@@ -1,17 +1,15 @@
 import { useState } from 'react'
 import { ApiError, sendJson } from '../../lib/api'
+import { browser } from '../../lib/browser'
 import { cn } from '../../lib/cn'
-import { formatAgo, formatTime, formatWhen } from '../../lib/format'
+import { formatAgo, formatWhen } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
 import { Surface } from '../ui/Card'
 import { Loading, Unavailable } from '../ui/states'
 import { buttonClass, primaryButtonClass } from './fields'
 
 export interface CorosStatus {
-  state: 'off' | 'waiting' | 'connected'
-  user_code: string | null
-  verify_url: string | null
-  code_until: string | null
+  state: 'off' | 'connected'
   connected_at: string | null
   last_poll: string | null
   last_run: string | null
@@ -19,33 +17,35 @@ export interface CorosStatus {
   error: string | null
 }
 
-/** While a code waits, the state is asked every few seconds: the hub then asks COROS once. */
-const WAITING_MS = 3000
-
 /**
- * Runs from the COROS watch (plan.md M28): signing in with a code on COROS's own page, then
- * the hub looks for new runs every quarter hour. Health Auto Export keeps sending the Apple
- * Watch's runs beside it; a run that comes both ways is kept once.
+ * Runs from the COROS watch (plan.md M28): signing in at COROS's own login, which sends the
+ * browser back here (as Spotify does), then the hub looks for new runs every quarter hour. Health
+ * Auto Export keeps sending the Apple Watch's runs beside it; a run that comes both ways is kept
+ * once.
  */
 export function CorosSettings() {
-  const [waiting, setWaiting] = useState(false)
-  const loaded = useApi<CorosStatus>('/api/coros', waiting ? WAITING_MS : undefined)
+  const loaded = useApi<CorosStatus>('/api/coros')
   const [answer, setAnswer] = useState<CorosStatus>()
   const [seen, setSeen] = useState(loaded.data)
   const [busy, setBusy] = useState<string>()
   const [message, setMessage] = useState<{ ok: boolean; text: string }>()
+  const onTsNet = typeof location !== 'undefined' && location.hostname.endsWith('.ts.net')
   // An action's answer shows until the next load, which is newer.
   if (loaded.data !== seen) {
     setSeen(loaded.data)
     setAnswer(undefined)
   }
   const shown = answer ?? loaded.data
-  if (shown && (shown.state === 'waiting') !== waiting) setWaiting(shown.state === 'waiting')
+  const back = new URLSearchParams(location.search).get('coros') === 'connected' && shown?.state === 'connected' && !message
 
   async function act(what: string, path: string) {
     setBusy(what)
     setMessage(undefined)
     try {
+      if (what === 'connect') {
+        browser.go((await sendJson<{ url: string }>('POST', path, {})).url)
+        return // the page leaves for COROS
+      }
       if (what === 'check') {
         const done = await sendJson<{ kept: number; status: CorosStatus }>('POST', path, {})
         setAnswer(done.status)
@@ -55,45 +55,25 @@ export function CorosSettings() {
       }
     } catch (err) {
       setMessage({ ok: false, text: err instanceof ApiError ? err.message : 'COROS could not be reached.' })
-    } finally {
-      setBusy(undefined)
     }
+    setBusy(undefined)
   }
 
   if (!shown) return loaded.error ? <Unavailable what="COROS" /> : <Loading />
   return (
     <Surface>
-      <h3 className="font-medium">
-        {shown.state === 'connected' ? 'COROS is connected' : shown.state === 'waiting' ? 'Sign in at COROS' : 'COROS'}
-      </h3>
+      <h3 className="font-medium">{shown.state === 'connected' ? 'COROS is connected' : 'COROS'}</h3>
       {shown.state === 'off' && (
         <>
           <p className="mt-1 text-small text-muted">
             Your runs from the COROS watch, with their route, laps, cadence and power, looked for every 15 minutes. Sign in once
-            with a code on COROS's own page; the hub only reads, and your Apple Watch runs keep coming in as before.
+            with your COROS account; COROS sends you back here. The hub only reads, and your Apple Watch runs keep coming in as
+            before.
           </p>
+          {!onTsNet && <p className="mt-1 text-small text-warn">Connect from the hub's ts.net address: COROS returns there.</p>}
           <Actions>
             <button type="button" disabled={busy != null} onClick={() => act('connect', '/api/coros/connect')} className={primaryButtonClass}>
-              {busy === 'connect' ? 'Asking COROS…' : 'Connect COROS'}
-            </button>
-          </Actions>
-        </>
-      )}
-      {shown.state === 'waiting' && shown.user_code && (
-        <>
-          <p className="mt-1 text-small text-muted">Open COROS's page, sign in with your COROS account and enter this code:</p>
-          <p className="mt-3 font-mono text-stat font-semibold tracking-[0.12em]">
-            {shown.user_code}
-          </p>
-          <p className="mt-1 text-small text-faint">
-            It works until {formatTime(shown.code_until!)}. This page notices by itself once you have signed in.
-          </p>
-          <Actions>
-            <a href={shown.verify_url!} target="_blank" rel="noreferrer" className={primaryButtonClass}>
-              Open COROS's page
-            </a>
-            <button type="button" disabled={busy != null} onClick={() => act('cancel', '/api/coros/disconnect')} className={buttonClass}>
-              Cancel
+              {busy === 'connect' ? 'Going to COROS…' : 'Connect COROS'}
             </button>
           </Actions>
         </>
@@ -110,6 +90,11 @@ export function CorosSettings() {
             </button>
           </Actions>
         </>
+      )}
+      {back && (
+        <p role="status" className="mt-3 text-small text-up">
+          COROS is connected.
+        </p>
       )}
       {message ? (
         <p role={message.ok ? 'status' : 'alert'} className={cn('mt-3 text-small', message.ok ? 'text-up' : 'text-down')}>

@@ -1,13 +1,15 @@
 """COROS's sign-in and polling (plan.md M28), against a fake COROS: its discovery, registration,
-device codes, tokens and MCP, as read in COROS's own documentation on 2026-12-14. The FIT files
+login with PKCE, tokens and MCP, as read in COROS's own documentation on 2026-12-14. The FIT files
 are made up by `fit_writer`."""
 
 from __future__ import annotations
 
 import base64
 import functools
+import hashlib
 import json
 from datetime import timedelta
+from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
@@ -23,32 +25,33 @@ NOW = START + timedelta(hours=2)
 AUTH = "https://mcpeu.coros.com"
 DAY = "20261026"
 EVER = "2000-01-01T00:00:00+00:00"
+HUB = "https://hub.example.ts.net"
 
 pytestmark = pytest.mark.anyio
 
 
 class FakeCoros:
-    """Answers like COROS. `signed_in` flips when the owner has entered the code; `days` holds
-    each day's activity list text and its FIT files."""
+    """Answers like COROS. `login` is what the owner's browser does at COROS's login page;
+    `days` holds each day's activity list text and its FIT files."""
 
     def __init__(self) -> None:
-        self.signed_in = False
         self.registrations = 0
+        self.redirects: list[str] = []
+        self.challenge = ""
         self.refreshes = 0
         self.refresh_ok = True
         self.downloads = 0
-        self.token_answers: list[str] = []
+        self.code_answer: str | None = None  # an error code for the code exchange
         self.days: dict[str, tuple[str, list[bytes]]] = {}
         self.as_links = False
         self.as_events = False
         self.in_progress = False
         self.mcp_error = False
         self.refuse_registration = False
-        # How COROS registers the hub: as it asks (None), or public ("none") or with a secret
-        # sent one of two ways, whatever it asked.
+        # How COROS registers the hub: as it asks (None), or with a secret sent one of two
+        # ways, whatever it asked.
         self.force_method: str | None = None
         self.auth_method = "none"
-        self.let_in = True
         self.seen_tokens: list[str] = []
         self.transport = httpx.MockTransport(self.handle)
 
@@ -61,11 +64,11 @@ class FakeCoros:
             return httpx.Response(200, json={
                 "issuer": AUTH, "registration_endpoint": f"{AUTH}/connect/register",
                 "token_endpoint": f"{AUTH}/oauth2/token",
-                "device_authorization_endpoint": f"{AUTH}/oauth2/device_authorization"})
+                "authorization_endpoint": f"{AUTH}/oauth2/authorize"})
         if url == f"{AUTH}/connect/register":
             body = json.loads(request.content)
-            assert coros.DEVICE_GRANT in body["grant_types"]
-            assert body["redirect_uris"] == [coros.REDIRECT]  # required by COROS
+            assert "authorization_code" in body["grant_types"]
+            self.redirects = body["redirect_uris"]  # required by COROS
             if self.refuse_registration:
                 return httpx.Response(400, json={
                     "error": "invalid_request", "error_description": "OpenID Client Registration "
@@ -77,16 +80,9 @@ class FakeCoros:
             if self.auth_method != "none":
                 given["client_secret"] = "client-secret"
             return httpx.Response(201, json=given)
-        if url in (f"{AUTH}/oauth2/device_authorization", f"{AUTH}/oauth2/token"):
+        if url == f"{AUTH}/oauth2/token":
             if not self.authenticated(request):
                 return httpx.Response(401)
-        if url == f"{AUTH}/oauth2/device_authorization":
-            return httpx.Response(200, json={
-                "device_code": "device-secret", "user_code": "WDJB-MJHT",
-                "verification_uri": f"{AUTH}/activate",
-                "verification_uri_complete": f"{AUTH}/activate?user_code=WDJB-MJHT",
-                "expires_in": 600, "interval": 5})
-        if url == f"{AUTH}/oauth2/token":
             return self.token(dict(httpx.QueryParams(request.content.decode())))
         if url == f"{AUTH}/mcp":
             return self.mcp(request)
@@ -98,8 +94,6 @@ class FakeCoros:
         """The client's credentials as its registration said: id only, or the secret."""
         form = dict(httpx.QueryParams(request.content.decode()))
         basic = request.headers.get("authorization", "")
-        if not self.let_in:
-            return False
         if self.auth_method == "client_secret_basic":
             wanted = base64.b64encode(f"hub-{self.registrations}:client-secret".encode()).decode()
             return basic == f"Basic {wanted}"
@@ -107,12 +101,24 @@ class FakeCoros:
             return form.get("client_secret") == "client-secret" and "client_id" in form
         return form.get("client_id", "").startswith("hub-") and not basic
 
+    def login(self, url: str) -> dict[str, str]:
+        """The owner signs in at COROS's page: COROS checks the address and answers with the
+        query it sends the browser back with."""
+        asked = {k: v[0] for k, v in parse_qs(urlsplit(url).query).items()}
+        assert url.startswith(f"{AUTH}/oauth2/authorize?")
+        assert asked["redirect_uri"] in self.redirects and asked["response_type"] == "code"
+        assert asked["code_challenge_method"] == "S256" and asked["scope"] == coros.SCOPE
+        self.challenge = asked["code_challenge"]
+        return {"code": "login-code", "state": asked["state"]}
+
     def token(self, form: dict[str, str]) -> httpx.Response:
-        if form["grant_type"] == coros.DEVICE_GRANT:
-            if self.token_answers:
-                return httpx.Response(400, json={"error": self.token_answers.pop(0)})
-            if not self.signed_in:
-                return httpx.Response(400, json={"error": "authorization_pending"})
+        if form["grant_type"] == "authorization_code":
+            if self.code_answer:
+                return httpx.Response(400, json={"error": self.code_answer})
+            proof = base64.urlsafe_b64encode(
+                hashlib.sha256(form["code_verifier"].encode()).digest()).decode().rstrip("=")
+            assert form["code"] == "login-code" and proof == self.challenge
+            assert form["redirect_uri"] in self.redirects
             return httpx.Response(200, json={"access_token": "access-1", "expires_in": 2592000,
                                              "refresh_token": "refresh-1"})
         assert form["grant_type"] == "refresh_token"
@@ -165,88 +171,74 @@ def fake():
 
 
 async def signed_in(store, fake):
-    await coros.connect(store, fake.transport, NOW)
-    fake.signed_in = True
-    assert await coros.check_sign_in(store, fake.transport, NOW) == "connected"
+    back = fake.login(await coros.connect(store, HUB, fake.transport, NOW))
+    await coros.finish(store, back["code"], back["state"], fake.transport, NOW)
+    assert coros.status(store)["state"] == "connected"
 
 
-async def test_signing_in_with_a_code(store, fake):
-    shown = await coros.connect(store, fake.transport, NOW)
-    assert shown["state"] == "waiting" and shown["user_code"] == "WDJB-MJHT"
-    assert shown["verify_url"].endswith("user_code=WDJB-MJHT")
-    assert await coros.check_sign_in(store, fake.transport, NOW) == "waiting"
-    # The interval is respected: no second ask within it.
-    fake.signed_in = True
-    assert await coros.check_sign_in(store, fake.transport, NOW + timedelta(seconds=2)) == (
-        "waiting")
-    assert await coros.check_sign_in(store, fake.transport, NOW + timedelta(seconds=6)) == (
-        "connected")
-    status = coros.status(store, NOW)
-    assert status["state"] == "connected" and status["user_code"] is None
+async def test_signing_in_through_coros_login(store, fake):
+    url = await coros.connect(store, HUB, fake.transport, NOW)
+    assert fake.redirects == [f"{HUB}/api/coros/callback"]
+    assert coros.status(store)["state"] == "off"
+    back = fake.login(url)
+    await coros.finish(store, back["code"], back["state"], fake.transport, NOW)
+    status = coros.status(store)
+    assert status["state"] == "connected" and status["error"] is None
     assert "access-1" not in json.dumps(status) and "refresh-1" not in json.dumps(status)
+    assert "login" not in coros.load(store)
 
 
 async def test_connecting_again_keeps_the_registration(store, fake):
     await signed_in(store, fake)
     coros.disconnect(store)
-    assert coros.status(store, NOW)["state"] == "off"
-    await coros.connect(store, fake.transport, NOW)
+    assert coros.status(store)["state"] == "off"
+    await coros.connect(store, HUB, fake.transport, NOW)
     assert fake.registrations == 1
+    # From another address the hub registers anew, with that address to come back to.
+    await coros.connect(store, "https://other.example.ts.net", fake.transport, NOW)
+    assert fake.registrations == 2
+    assert fake.redirects == ["https://other.example.ts.net/api/coros/callback"]
 
 
 @pytest.mark.parametrize("method", ["client_secret_basic", "client_secret_post"])
 async def test_a_registration_with_a_secret_signs_in_with_it(store, fake, cfg, method):
     fake.force_method = method
     await signed_in(store, fake)
-    assert "client-secret" not in json.dumps(coros.status(store, NOW))
+    assert "client-secret" not in json.dumps(coros.status(store))
     # Renewing the token sends the secret the same way.
     await coros.poll(cfg, store, fake.transport, NOW + timedelta(days=29))
-    assert fake.refreshes == 1 and coros.status(store, NOW)["error"] is None
-
-
-async def test_the_hub_asks_for_a_secret_and_a_public_one_still_works(store, fake):
-    await coros.connect(store, fake.transport, NOW)
-    assert coros.load(store)["auth_method"] == coros.AUTH_METHOD == "client_secret_basic"
-    coros.save(store, {})
-    fake.force_method = "none"  # should COROS hand out a public registration after all
-    assert (await coros.connect(store, fake.transport, NOW))["state"] == "waiting"
-
-
-async def test_a_registration_not_let_in_says_how_it_was_registered(store, fake):
-    fake.force_method, fake.let_in = "client_secret_basic", False
-    with pytest.raises(coros.CorosError) as refused:
-        await coros.connect(store, fake.transport, NOW)
-    assert str(refused.value) == ("no sign-in code: HTTP 401, registered as client_secret_basic, "
-                                  "with a secret")
-    assert "client-secret" not in str(refused.value)
-    # The next try registers anew.
-    fake.let_in = True
-    await coros.connect(store, fake.transport, NOW)
-    assert fake.registrations == 2
+    assert fake.refreshes == 1 and coros.status(store)["error"] is None
 
 
 async def test_a_refused_registration_says_why(store, fake):
     fake.refuse_registration = True
     with pytest.raises(coros.CorosError) as refused:
-        await coros.connect(store, fake.transport, NOW)
+        await coros.connect(store, HUB, fake.transport, NOW)
     assert str(refused.value) == ("registration refused: invalid_request (OpenID Client "
                                   "Registration Error: redirect_uris is required)")
-    assert coros.status(store, NOW)["state"] == "off"
+    assert coros.status(store)["state"] == "off"
 
 
-async def test_a_code_that_runs_out_ends_the_wait(store, fake):
-    await coros.connect(store, fake.transport, NOW)
-    assert await coros.check_sign_in(store, fake.transport, NOW + timedelta(minutes=11)) == "off"
-    assert coros.status(store, NOW)["error"] == "the sign-in code ran out"
+async def test_a_wrong_or_late_answer_is_refused(store, fake):
+    back = fake.login(await coros.connect(store, HUB, fake.transport, NOW))
+    with pytest.raises(coros.CorosError):
+        await coros.finish(store, back["code"], "someone-else", fake.transport, NOW)
+    back = fake.login(await coros.connect(store, HUB, fake.transport, NOW))
+    with pytest.raises(coros.CorosError):
+        await coros.finish(store, back["code"], back["state"], fake.transport,
+                           NOW + timedelta(minutes=16))
+    status = coros.status(store)
+    assert status["state"] == "off" and "connect again" in status["error"]
 
 
-async def test_slow_down_and_refusal(store, fake):
-    await coros.connect(store, fake.transport, NOW)
-    fake.token_answers = ["slow_down", "access_denied"]
-    assert await coros.check_sign_in(store, fake.transport, NOW) == "waiting"
-    assert coros.load(store)["interval"] == 10
-    assert await coros.check_sign_in(store, fake.transport, NOW + timedelta(seconds=10)) == "off"
-    assert coros.status(store, NOW)["error"] == "sign-in failed: access_denied"
+async def test_a_refused_code_is_kept_as_the_reason(store, fake):
+    back = fake.login(await coros.connect(store, HUB, fake.transport, NOW))
+    fake.code_answer = "invalid_grant"
+    with pytest.raises(coros.CorosError):
+        await coros.finish(store, back["code"], back["state"], fake.transport, NOW)
+    assert coros.status(store)["error"] == "sign-in failed: invalid_grant"
+    coros.cancelled(store, "access_denied")
+    assert coros.status(store)["error"] == "sign-in stopped: access_denied"
 
 
 async def test_polling_keeps_a_new_run_and_its_health_copy_becomes_one(store, fake, cfg):
@@ -258,7 +250,7 @@ async def test_polling_keeps_a_new_run_and_its_health_copy_becomes_one(store, fa
     listed = runs.since(store, EVER)
     assert [(r["source"], r["device"]) for r in listed] == [("coros", "COROS PACE 4 Pro")]
     assert fake.seen_tokens[-1] == "Bearer access-1"
-    status = coros.status(store, NOW)
+    status = coros.status(store)
     assert status["runs_kept"] == 1 and status["last_run"] and status["error"] is None
 
     # The first look downloads each of the three days once (two of them empty).
@@ -303,7 +295,7 @@ async def test_a_withdrawn_sign_in_asks_to_sign_in_again(store, fake, cfg):
     await signed_in(store, fake)
     fake.refresh_ok = False
     await coros.poll(cfg, store, fake.transport, NOW + timedelta(days=29))
-    status = coros.status(store, NOW)
+    status = coros.status(store)
     assert status["state"] == "off" and "sign in again" in status["error"]
 
 
@@ -311,24 +303,34 @@ async def test_a_failing_tool_is_kept_as_the_reason(store, fake, cfg):
     await signed_in(store, fake)
     fake.mcp_error = True
     assert await coros.poll(cfg, store, fake.transport, NOW) == {"kept": 0, "files": 0}
-    assert coros.status(store, NOW)["error"] == "querySportRecords failed"
+    assert coros.status(store)["error"] == "querySportRecords failed"
 
 
 async def test_not_signed_in_asks_nothing(store, fake, cfg):
     assert await coros.poll(cfg, store, fake.transport, NOW) == {"kept": 0, "files": 0}
-    assert await coros.check_sign_in(store, fake.transport, NOW) == "off"
     assert fake.seen_tokens == [] and fake.registrations == 0
 
 
 def test_the_settings_api(store, fake, cfg, monkeypatch):
-    monkeypatch.setattr(coros, "connect",
-                        functools.partial(coros.connect, transport=fake.transport))
+    monkeypatch.setattr(coros, "connect", functools.partial(coros.connect,
+                                                            transport=fake.transport))
+    monkeypatch.setattr(coros, "finish", functools.partial(coros.finish,
+                                                           transport=fake.transport))
     main.app.state.store, main.app.state.config = store, cfg
-    client = TestClient(main.app)
+    client = TestClient(main.app, base_url="http://localhost")
     assert client.get("/api/coros").json()["state"] == "off"
     assert client.post("/api/coros/connect", content="x").status_code == 415
-    shown = client.post("/api/coros/connect", json={}).json()
-    assert shown["state"] == "waiting" and shown["user_code"] == "WDJB-MJHT"
+    assert client.post("/api/coros/connect", json={}).status_code == 400  # no Origin
+    url = client.post("/api/coros/connect", json={},
+                      headers={"origin": "http://localhost"}).json()["url"]
+    assert fake.redirects == ["http://localhost/api/coros/callback"]
+    back = fake.login(url)
+    answer = client.get("/api/coros/callback", params=back, follow_redirects=False)
+    assert answer.headers["location"] == "/settings/running?coros=connected"
+    assert client.get("/api/coros").json()["state"] == "connected"
+    answer = client.get("/api/coros/callback", params={"error": "access_denied"},
+                        follow_redirects=False)
+    assert answer.headers["location"] == "/settings/running?coros=cancelled"
     assert client.post("/api/coros/disconnect", json={}).json()["state"] == "off"
 
 

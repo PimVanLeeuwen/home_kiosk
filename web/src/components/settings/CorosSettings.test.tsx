@@ -1,37 +1,36 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { vi } from 'vitest'
-import { failWith, stubApi } from '../../test/stubApi'
+import { failWith, sentBody, stubApi } from '../../test/stubApi'
+import { browser } from '../../lib/browser'
 import { CorosSettings, type CorosStatus } from './CorosSettings'
 
-const OFF: CorosStatus = {
-  state: 'off', user_code: null, verify_url: null, code_until: null, connected_at: null,
-  last_poll: null, last_run: null, runs_kept: 0, error: null,
-}
-const WAITING: CorosStatus = {
-  ...OFF, state: 'waiting', user_code: 'WDJB-MJHT', verify_url: 'https://mcpeu.coros.com/activate?user_code=WDJB-MJHT',
-  code_until: new Date(2026, 11, 14, 16, 10).toISOString(),
-}
+const OFF: CorosStatus = { state: 'off', connected_at: null, last_poll: null, last_run: null, runs_kept: 0, error: null }
 const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString()
 const CONNECTED: CorosStatus = { ...OFF, state: 'connected', connected_at: minutesAgo(60), last_poll: minutesAgo(5), last_run: minutesAgo(30), runs_kept: 3 }
+const LOGIN = 'https://mcpeu.coros.com/oauth2/authorize?client_id=hub-1'
 
 describe('CorosSettings', () => {
-  it('connects with a code on COROS\'s page and notices the sign-in by itself', async () => {
-    // As the hub: off until connecting, then the code waits until the owner signs in.
-    let state: CorosStatus = OFF
-    stubApi({
-      '/api/coros': () => state,
-      'POST /api/coros/connect': () => (state = WAITING),
-    })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    window.history.replaceState(null, '', '/')
+  })
+
+  it("sends the browser to COROS's login to connect", async () => {
+    const go = vi.spyOn(browser, 'go').mockImplementation(() => {})
+    const fetch = stubApi({ '/api/coros': OFF, 'POST /api/coros/connect': { url: LOGIN } })
     render(<CorosSettings />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Connect COROS' }))
+    expect(await screen.findByText(/COROS returns there/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Connect COROS' }))
+    await vi.waitFor(() => expect(go).toHaveBeenCalledWith(LOGIN))
+    expect(sentBody(fetch, 'POST', '/api/coros/connect')).toEqual({})
+  })
 
-    expect(await screen.findByText('WDJB-MJHT')).toBeInTheDocument()
-    expect(screen.getByText(/It works until 16:10/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: "Open COROS's page" })).toHaveAttribute('href', WAITING.verify_url)
-
-    // While the code waits the page asks again by itself.
-    state = CONNECTED
-    expect(await screen.findByRole('heading', { name: 'COROS is connected' }, { timeout: 5000 })).toBeInTheDocument()
+  it('says so when COROS sent the browser back connected', async () => {
+    window.history.replaceState(null, '', '/settings/running?coros=connected')
+    stubApi({ '/api/coros': CONNECTED })
+    render(<CorosSettings />)
+    expect(await screen.findByRole('heading', { name: 'COROS is connected' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('COROS is connected.')
     expect(screen.getByText(/Looked 5 min ago; the last new run came in today .*3 runs from COROS so far/)).toBeInTheDocument()
   })
 

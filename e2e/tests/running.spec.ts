@@ -82,29 +82,26 @@ test("Home's streets are fetched in Settings and show under the year, with the r
   await expect(page.getByRole('region', { name: /Last run/ }).locator('image')).toHaveAttribute('href', /\/api\/runs\/r1\/streets\?v=/)
 })
 
-test('COROS connects in Settings with a code on its own page, then shows when it last looked', async ({ page }) => {
-  const off = { state: 'off', user_code: null, verify_url: null, code_until: null, connected_at: null, last_poll: null, last_run: null, runs_kept: 0, error: null }
-  const waiting = { ...off, state: 'waiting', user_code: 'WDJB-MJHT', verify_url: 'https://mcpeu.coros.com/activate?user_code=WDJB-MJHT',
-    code_until: new Date(Date.now() + 600e3).toISOString() }
+test("COROS connects in Settings through COROS's login, then shows when it last looked", async ({ page, baseURL }) => {
+  const off = { state: 'off', connected_at: null, last_poll: null, last_run: null, runs_kept: 0, error: null }
   const connected = { ...off, state: 'connected', connected_at: new Date().toISOString(), last_poll: new Date(Date.now() - 5 * 60e3).toISOString(),
     last_run: null, runs_kept: 0 }
   let state: object = off
   await page.route('**/api/coros', (r) => r.fulfill({ json: state }))
-  await page.route('**/api/coros/connect', (r) => {
-    state = waiting
-    return r.fulfill({ json: waiting })
+  await page.route('**/api/coros/connect', (r) => r.fulfill({ json: { url: 'https://mcpeu.coros.com/oauth2/authorize?client_id=hub-1&state=s' } }))
+  // COROS's login: the owner signs in and COROS sends the browser back through the hub's callback.
+  await page.route('https://mcpeu.coros.com/**', (r) => {
+    state = connected
+    return r.fulfill({ status: 302, headers: { location: `${baseURL}/settings/running?coros=connected` } })
   })
   await page.route('**/api/coros/check', (r) => r.fulfill({ json: { kept: 1, files: 1, status: { ...connected, last_poll: new Date().toISOString(), last_run: new Date().toISOString(), runs_kept: 1 } } }))
   await page.route('**/api/runs/streets', (r) => r.fulfill({ json: { areas: [] } }))
 
   await page.goto('/settings/running')
   await page.getByRole('button', { name: 'Connect COROS' }).click()
-  await expect(page.getByText('WDJB-MJHT')).toBeVisible()
-  await expect(page.getByRole('link', { name: "Open COROS's page" })).toHaveAttribute('href', /user_code=WDJB-MJHT/)
 
-  // The owner signs in at COROS; the page notices by itself.
-  state = connected
-  await expect(page.getByRole('heading', { name: 'COROS is connected' })).toBeVisible({ timeout: 8000 })
+  await expect(page.getByRole('heading', { name: 'COROS is connected' })).toBeVisible()
+  await expect(page.getByRole('status')).toHaveText('COROS is connected.')
   await expect(page.getByText(/Looked 5 min ago/)).toBeVisible()
   await page.getByRole('button', { name: 'Look for new runs' }).click()
   await expect(page.getByRole('status')).toHaveText('1 new run kept.')

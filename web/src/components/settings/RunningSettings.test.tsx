@@ -4,7 +4,7 @@ import { RunningSettings } from './RunningSettings'
 import { vi } from 'vitest'
 
 const HOME = { key: '52.500,3.500', home: true, runs: 40, last: '2026-10-25T07:00:00+00:00', where: 'home', fetched_at: null, counts: {} }
-const COROS_OFF = { state: 'off', user_code: null, verify_url: null, code_until: null, connected_at: null, last_poll: null, last_run: null, runs_kept: 0, error: null }
+const COROS_OFF = { state: 'off', connected_at: null, last_poll: null, last_run: null, runs_kept: 0, error: null }
 const AWAY = { key: '53.300,3.500', home: false, runs: 2, last: '2026-08-03T07:00:00+00:00', where: 'about 90 km north', fetched_at: null, counts: {} }
 
 describe('RunningSettings', () => {

@@ -1,11 +1,12 @@
 """Runs from COROS (plan.md M28, COROS beside the Apple Watch), through COROS's MCP.
 
-Signing in: the hub finds COROS's sign-in server (OAuth discovery on the MCP address), registers
-itself once (with a client secret, kept in SQLite) and asks for a device code; Settings shows
-the code and COROS's page, where the owner signs in. Meanwhile the hub asks for the token
-every few seconds (`check_sign_in`). Access tokens last 30 days and are renewed with the
-refresh token (180 days, a new one on each renewal), so a sign-in lasts while the hub keeps
-polling.
+Signing in, as with Spotify: the hub finds COROS's sign-in server (OAuth discovery on the MCP
+address) and registers itself, with the hub's own address to come back to (the one Connect was
+pressed on). Connect sends the browser to COROS's login with a PKCE challenge; COROS sends it
+back to /api/coros/callback with a code, which the hub trades for tokens. COROS's code-on-
+another-page sign-in (device flow) refuses the public client every self-registration becomes
+(2026-12-14). Access tokens last 30 days and are renewed with the refresh token (180 days, a
+new one on each renewal), so a sign-in lasts while the hub keeps polling.
 
 Polling (`poll`, every 15 minutes): the activity list of the last few days, one day at a time
 (free). A day whose list changed has its FIT files downloaded (50 files a day allowed, the only
@@ -23,8 +24,10 @@ import hashlib
 import json
 import logging
 import re
+import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from urllib.parse import urlencode
 
 import fitdecode
 import httpx
@@ -40,13 +43,8 @@ MCP_URL = "https://mcp.coros.com/mcp"
 DISCOVERY = "https://mcp.coros.com/.well-known/oauth-protected-resource/mcp"
 SCOPE = "openid mcp.tools offline_access"
 CLIENT_NAME = "Home hub"
-DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
-# COROS's registration requires a return address even for the device flow, which never uses
-# one (2026-12-14: "redirect_uris cannot be null"). The loopback address leads nowhere.
-REDIRECT = "http://127.0.0.1/coros"
-# Registered as a public client (no secret), COROS refuses the device code with 401
-# (2026-12-14): the hub asks for a secret, sent as basic authentication.
-AUTH_METHOD = "client_secret_basic"
+CALLBACK = "/api/coros/callback"
+LOGIN_FOR = timedelta(minutes=15)  # how long a started sign-in waits for COROS's answer
 TIMEOUT_SECONDS = 30
 POLL_MINUTES = 15
 DAYS = 3  # today and the two days before: a run that syncs late is still found
@@ -55,7 +53,8 @@ IN_PROGRESS = "still in progress"
 PROTOCOL = "2025-06-18"
 
 # What stays when disconnecting: the hub's registration at COROS, and where COROS is.
-REGISTRATION = ("client_id", "client_secret", "auth_method", "issuer", "endpoints", "mcp_url")
+REGISTRATION = ("client_id", "client_secret", "auth_method", "redirect", "issuer", "endpoints",
+                "mcp_url")
 
 TABLE = """
 CREATE TABLE IF NOT EXISTS coros_state (
@@ -95,22 +94,11 @@ def _iso(at: datetime) -> str:
     return at.astimezone(UTC).isoformat()
 
 
-def status(store: Store, now: datetime | None = None) -> dict[str, Any]:
-    """What Settings shows: off, waiting for the sign-in (with the code), or connected. Never
-    a token."""
-    state, now = load(store), now or datetime.now(UTC)
-    waiting = bool(state.get("device_code")) and now < datetime.fromisoformat(state["code_until"])
-    if state.get("refresh_token"):
-        mode = "connected"
-    elif waiting:
-        mode = "waiting"
-    else:
-        mode = "off"
+def status(store: Store) -> dict[str, Any]:
+    """What Settings shows: off or connected, and how the looking goes. Never a token."""
+    state = load(store)
     return {
-        "state": mode,
-        "user_code": state.get("user_code") if waiting else None,
-        "verify_url": state.get("verify_url") if waiting else None,
-        "code_until": state.get("code_until") if waiting else None,
+        "state": "connected" if state.get("refresh_token") else "off",
         "connected_at": state.get("connected_at"),
         "last_poll": state.get("last_poll"),
         "last_run": state.get("last_run"),
@@ -130,7 +118,7 @@ def disconnect(store: Store) -> None:
 
 
 def _reason(response: httpx.Response) -> str:
-    """COROS's error code, e.g. "authorization_pending"."""
+    """COROS's error code, e.g. "invalid_grant"."""
     try:
         body = response.json()
     except ValueError:
@@ -142,9 +130,9 @@ ADDRESS = re.compile(r"https?://\S+")
 
 
 def _client(state: dict[str, Any], form: dict[str, str]) -> dict[str, Any]:
-    """The hub's credentials for a request to COROS's token or device endpoint, as COROS's
-    registration said to send them: a public client sends only its id; one given a secret
-    sends it in the form or as basic authentication."""
+    """The hub's credentials for a request to COROS's token endpoint, as COROS's registration
+    said to send them: a public client sends only its id; one given a secret sends it in the
+    form or as basic authentication."""
     secret, method = state.get("client_secret"), state.get("auth_method") or "none"
     if secret and method == "client_secret_basic":
         return {"data": form, "auth": httpx.BasicAuth(state["client_id"], secret)}
@@ -171,51 +159,52 @@ async def _discover(http: httpx.AsyncClient) -> dict[str, Any]:
             ).raise_for_status().json()
     return {"issuer": issuer, "mcp_url": resource.get("resource") or MCP_URL,
             "endpoints": {k: meta[k] for k in ("registration_endpoint", "token_endpoint",
-                                               "device_authorization_endpoint")}}
+                                               "authorization_endpoint")}}
 
 
-async def connect(store: Store, transport: httpx.AsyncBaseTransport | None = None,
-                  now: datetime | None = None) -> dict[str, Any]:
-    """Starts the sign-in: discovery, the hub's registration (once), and a device code.
-    Returns the status with the code to enter on COROS's page."""
+def return_address(origin: str) -> str:
+    """Where COROS sends the browser back: the hub's page the owner pressed Connect on."""
+    return f"{origin.rstrip('/')}{CALLBACK}"
+
+
+async def connect(store: Store, origin: str, transport: httpx.AsyncBaseTransport | None = None,
+                  now: datetime | None = None) -> str:
+    """Starts the sign-in: discovery, the hub's registration (again only when COROS or the
+    return address changed), and a PKCE pair. Returns COROS's sign-in address to send the
+    browser to."""
     now = now or datetime.now(UTC)
+    redirect = return_address(origin)
     state = load(store)
     try:
         async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS, transport=transport) as http:
             found = await _discover(http)
-            if state.get("issuer") != found["issuer"] or not state.get("client_id"):
+            if (state.get("issuer") != found["issuer"] or state.get("redirect") != redirect
+                    or not state.get("client_id")):
                 answer = await http.post(found["endpoints"]["registration_endpoint"], json={
-                    "client_name": CLIENT_NAME, "grant_types": [DEVICE_GRANT, "refresh_token"],
-                    "token_endpoint_auth_method": AUTH_METHOD, "scope": SCOPE,
-                    "redirect_uris": [REDIRECT]})
+                    "client_name": CLIENT_NAME, "grant_types": ["authorization_code",
+                                                                "refresh_token"],
+                    "response_types": ["code"], "token_endpoint_auth_method": "none",
+                    "scope": SCOPE, "redirect_uris": [redirect]})
                 if answer.status_code not in (200, 201):
                     raise CorosError(f"registration refused: {_explained(answer)}")
                 given = answer.json()
-                state = {"client_id": given["client_id"],
-                         "client_secret": given.get("client_secret"),
-                         "auth_method": given.get("token_endpoint_auth_method") or "none"}
-            state |= found
-            answer = await http.post(found["endpoints"]["device_authorization_endpoint"],
-                                     **_client(state, {"scope": SCOPE}))
-            if answer.status_code == 401:
-                # Registered, yet not let in: say how it was registered (never the secret), and
-                # register anew next time.
-                save(store, {})
-                how = state["auth_method"] + (", with a secret" if state["client_secret"] else "")
-                raise CorosError(f"no sign-in code: {_explained(answer)}, registered as {how}")
-            if answer.status_code != 200:
-                raise CorosError(f"no sign-in code: {_explained(answer)}")
-            code = answer.json()
+                state = {k: v for k, v in state.items() if k not in REGISTRATION} | {
+                    "client_id": given["client_id"], "client_secret": given.get("client_secret"),
+                    "auth_method": given.get("token_endpoint_auth_method") or "none",
+                    "redirect": redirect}
     except httpx.HTTPError as exc:
         raise CorosError(f"COROS did not answer ({type(exc).__name__})") from None
-    state |= {
-        "device_code": code["device_code"], "user_code": code["user_code"],
-        "verify_url": code.get("verification_uri_complete") or code["verification_uri"],
-        "code_until": _iso(now + timedelta(seconds=int(code.get("expires_in") or 600))),
-        "interval": int(code.get("interval") or 5), "next_check": _iso(now), "error": None,
-    }
+    verifier = secrets.token_urlsafe(64)[:96]
+    challenge = base64.urlsafe_b64encode(
+        hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
+    login = secrets.token_urlsafe(24)
+    state |= found | {"login": {"state": login, "verifier": verifier,
+                                "until": _iso(now + LOGIN_FOR)}, "error": None}
     save(store, state)
-    return status(store, now)
+    return f"{found['endpoints']['authorization_endpoint']}?" + urlencode({
+        "response_type": "code", "client_id": state["client_id"], "redirect_uri": redirect,
+        "scope": SCOPE, "state": login, "code_challenge": challenge,
+        "code_challenge_method": "S256", "resource": found["mcp_url"]})
 
 
 def _tokens(state: dict[str, Any], answer: dict[str, Any], now: datetime) -> dict[str, Any]:
@@ -226,44 +215,43 @@ def _tokens(state: dict[str, Any], answer: dict[str, Any], now: datetime) -> dic
     }
 
 
-async def check_sign_in(store: Store, transport: httpx.AsyncBaseTransport | None = None,
-                        now: datetime | None = None) -> str:
-    """Asks once whether the owner has signed in, when a code is waiting and its interval has
-    passed. Returns the state afterwards."""
+async def finish(store: Store, code: str, login: str,
+                 transport: httpx.AsyncBaseTransport | None = None,
+                 now: datetime | None = None) -> None:
+    """COROS sent the browser back with a code: trade it for tokens. A failure is kept as
+    the reason Settings shows, and raised."""
     now = now or datetime.now(UTC)
     state = load(store)
-    if not state.get("device_code"):
-        return status(store, now)["state"]
-    if now >= datetime.fromisoformat(state["code_until"]):
-        save(store, _drop_code(state) | {"error": "the sign-in code ran out"})
-        return status(store, now)["state"]
-    if now < datetime.fromisoformat(state["next_check"]):
-        return "waiting"
+    waiting = state.pop("login", None)
+    if (not waiting or not secrets.compare_digest(waiting["state"], login)
+            or now >= datetime.fromisoformat(waiting["until"])):
+        save(store, state | {"error": "this sign-in ran out; connect again"})
+        raise CorosError("this sign-in ran out; connect again")
     try:
         async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS, transport=transport) as http:
             answer = await http.post(state["endpoints"]["token_endpoint"], **_client(state, {
-                "grant_type": DEVICE_GRANT, "device_code": state["device_code"]}))
-    except httpx.HTTPError:
-        save(store, state | {"next_check": _iso(now + timedelta(seconds=state["interval"]))})
-        return "waiting"
-    if answer.status_code == 200:
-        state = _tokens(_drop_code(state), answer.json(), now)
-        save(store, state | {"connected_at": _iso(now), "error": None})
-        log.info("coros: signed in")
-        return "connected"
-    reason = _reason(answer)
-    if reason in ("authorization_pending", "slow_down"):
-        interval = state["interval"] + (5 if reason == "slow_down" else 0)
-        save(store, state | {"interval": interval,
-                             "next_check": _iso(now + timedelta(seconds=interval))})
-        return "waiting"
-    save(store, _drop_code(state) | {"error": f"sign-in failed: {_explained(answer)}"})
-    return status(store, now)["state"]
+                "grant_type": "authorization_code", "code": code,
+                "redirect_uri": state["redirect"], "code_verifier": waiting["verifier"],
+                "resource": state.get("mcp_url") or MCP_URL}))
+    except httpx.HTTPError as exc:
+        reason = f"COROS did not answer ({type(exc).__name__})"
+    else:
+        if answer.status_code == 200 and answer.json().get("refresh_token"):
+            save(store, _tokens(state, answer.json(), now)
+                 | {"connected_at": _iso(now), "error": None})
+            log.info("coros: signed in")
+            return
+        reason = ("COROS gave no refresh token" if answer.status_code == 200
+                  else f"sign-in failed: {_explained(answer)}")
+    save(store, state | {"error": reason})
+    raise CorosError(reason)
 
 
-def _drop_code(state: dict[str, Any]) -> dict[str, Any]:
-    gone = ("device_code", "user_code", "verify_url", "code_until", "interval", "next_check")
-    return {k: v for k, v in state.items() if k not in gone}
+def cancelled(store: Store, error: str) -> None:
+    """COROS sent the browser back without a code (the owner said no, or COROS refused)."""
+    state = load(store)
+    state.pop("login", None)
+    save(store, state | {"error": f"sign-in stopped: {error[:80] or 'no code'}"})
 
 
 async def _access(http: httpx.AsyncClient, store: Store, now: datetime) -> str:
