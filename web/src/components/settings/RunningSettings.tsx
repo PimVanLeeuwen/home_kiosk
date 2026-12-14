@@ -4,6 +4,7 @@ import { formatDay, formatWhen } from '../../lib/format'
 import { useApi } from '../../lib/useApi'
 import { Surface } from '../ui/Card'
 import { Loading, Unavailable } from '../ui/states'
+import { CorosSettings } from './CorosSettings'
 import { buttonClass, primaryButtonClass } from './fields'
 
 interface Area {
@@ -28,12 +29,22 @@ function found(area: Area): string {
   return `Fetched ${formatWhen(area.fetched_at!)}: ${streets} streets and paths, ${c.water ?? 0} waters, ${c.park ?? 0} parks.`
 }
 
+/** Running's settings: where the runs come from (COROS), and the streets under them. */
+export function RunningSettings() {
+  return (
+    <div className="grid gap-4">
+      <CorosSettings />
+      <StreetsSettings />
+    </div>
+  )
+}
+
 /**
  * The streets under the runs (plan.md M28, step 5), one area at a time: home,
  * where most runs are, and every other place run in, each fetched only when
  * asked for from OpenStreetMap's Overpass, then drawn from the hub's own copy.
  */
-export function RunningSettings() {
+function StreetsSettings() {
   const loaded = useApi<StreetsStatus>('/api/runs/streets')
   const [status, setStatus] = useState<StreetsStatus>()
   const [busy, setBusy] = useState<string>()

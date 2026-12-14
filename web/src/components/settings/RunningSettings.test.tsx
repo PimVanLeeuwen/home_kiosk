@@ -4,12 +4,14 @@ import { RunningSettings } from './RunningSettings'
 import { vi } from 'vitest'
 
 const HOME = { key: '52.500,3.500', home: true, runs: 40, last: '2026-10-25T07:00:00+00:00', where: 'home', fetched_at: null, counts: {} }
+const COROS_OFF = { state: 'off', user_code: null, verify_url: null, code_until: null, connected_at: null, last_poll: null, last_run: null, runs_kept: 0, error: null }
 const AWAY = { key: '53.300,3.500', home: false, runs: 2, last: '2026-08-03T07:00:00+00:00', where: 'about 90 km north', fetched_at: null, counts: {} }
 
 describe('RunningSettings', () => {
   it("fetches one area's streets at a time, saying what that request tells Overpass", async () => {
     const counts = { major: 40, minor: 300, path: 120, water: 6, park: 9 }
     const fetchMock = stubApi({
+      '/api/coros': COROS_OFF,
       '/api/runs/streets': { areas: [HOME, AWAY] },
       'POST /api/runs/streets': { areas: [{ ...HOME, fetched_at: new Date().toISOString(), counts }, AWAY] },
     })
@@ -28,14 +30,15 @@ describe('RunningSettings', () => {
   })
 
   it('says when there are no runs with a route yet', async () => {
-    stubApi({ '/api/runs/streets': { areas: [] } })
+    stubApi({ '/api/coros': COROS_OFF, '/api/runs/streets': { areas: [] } })
     render(<RunningSettings />)
     expect(await screen.findByText('No runs with a route yet.')).toBeInTheDocument()
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Fetch/ })).not.toBeInTheDocument()
   })
 
   it('says when Overpass could not be reached, beside that area', async () => {
     stubApi({
+      '/api/coros': COROS_OFF,
       '/api/runs/streets': { areas: [HOME, AWAY] },
       'POST /api/runs/streets': failWith(502, { detail: "OpenStreetMap's Overpass could not be reached; try again later." }),
     })

@@ -1751,6 +1751,11 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
     A withdrawn sign-in shows "COROS asks to sign in again". Built against COROS's documentation
     and a fake COROS; the first real sign-in still has to confirm the registration's fields
     and the answers' shapes.
+  - Step 1d done 2026-12-14: a COROS card above the streets in Settings, Running
+    (`CorosSettings.tsx`): Connect COROS, then the code with a link to COROS's page (the page asks
+    the hub every 3 seconds while the code waits and shows the connection by itself), then when
+    it last looked, the last new run and how many came from COROS, with Look for new runs and
+    Disconnect; the hub's reason when something went wrong. Setup in docs/operations.md.
 
 **M29. A better morning briefing** (added 2026-10-27)
 - Why: the 06:30 digest is one dense paragraph, and at 07:00 "While you slept" repeats what it
