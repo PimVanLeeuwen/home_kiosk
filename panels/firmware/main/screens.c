@@ -4,8 +4,8 @@
  * nothing for yet is skipped, and one the hub no longer lists is left at once.
  * A board starts on the start-up screen and leaves it once the hub has answered.
  *
- * A panel that does not rotate right now (the hub's "rotate": false: Home while
- * music plays or every light is off) is swiped
+ * A panel that does not rotate right now (the hub's "rotate": false: House while
+ * a pipeline runs) is swiped
  * instead, shows dots for its screens, and goes back to its first screen a
  * minute after the last touch. Every panel can be swiped.
  *
@@ -58,7 +58,6 @@
 #include "screen_sites.h"
 #include "screen_tailnet.h"
 #include "screen_laundry.h"
-#include "screen_lights.h"
 #include "screen_money.h"
 #include "screen_music.h"
 #include "screen_playing.h"
@@ -75,8 +74,8 @@ LV_FONT_DECLARE(instrument_24);
 #define DARKEN 165 /* how much the dark layer takes away, of 255 */
 
 /* In the order they turn; the pieces (plan.md M27) where they belong among the others. */
-enum { CLOCK, NIGHT, BRIEFING, TRAIN, AGENDA, TODOS, COUNTDOWN, RUN, RUNWEEK, STREETS, DAY, RADAR, HEADLINES, PLAYING, LIGHTS,
-       AIR, LAUNDRY, APPLE, PHOTO, MUSIC, PIPELINE, PIPELINES, NAS, CODE, SITES, SERVICES, TAILNET, MONEY,
+enum { CLOCK, NIGHT, BRIEFING, TRAIN, AGENDA, TODOS, COUNTDOWN, RUN, RUNWEEK, STREETS, DAY, RADAR, HEADLINES, PLAYING, AIR,
+       LAUNDRY, APPLE, PHOTO, MUSIC, PIPELINE, PIPELINES, NAS, CODE, SITES, SERVICES, TAILNET, MONEY,
        STOCK, BACKUPS, ALERTS, DOOR, BOARD, START, COUNT };
 
 /* Each piece's screen, by its place in desk_piece.h. */
@@ -119,8 +118,6 @@ static bool ready(int which)
         return desk_has_headlines();
     case PLAYING:
         return desk_has_playing();
-    case LIGHTS:
-        return desk_has_lights();
     case AIR:
         return desk_has_air();
     case LAUNDRY:
@@ -380,7 +377,6 @@ void screens_start(void)
     screens[DAY] = lv_obj_create(NULL);
     screens[HEADLINES] = lv_obj_create(NULL);
     screens[PLAYING] = lv_obj_create(NULL);
-    screens[LIGHTS] = lv_obj_create(NULL);
     screens[AIR] = lv_obj_create(NULL);
     screens[LAUNDRY] = lv_obj_create(NULL);
     screens[APPLE] = lv_obj_create(NULL);
@@ -431,7 +427,6 @@ void screens_start(void)
     backdrops_attach(screens[PIPELINE], "pipeline");
     screen_headlines_create(screens[HEADLINES]);
     screen_playing_create(screens[PLAYING]);
-    screen_lights_create(screens[LIGHTS]);
     screen_air_create(screens[AIR]);
     screen_laundry_create(screens[LAUNDRY]);
     screen_apple_create(screens[APPLE]);

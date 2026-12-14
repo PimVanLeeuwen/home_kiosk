@@ -65,7 +65,6 @@ EXT_RAM_BSS_ATTR static desk_board_t board_state;
 EXT_RAM_BSS_ATTR static desk_train_t train_state;
 EXT_RAM_BSS_ATTR static desk_agenda_t agenda_state;
 EXT_RAM_BSS_ATTR static desk_headlines_t headlines_state;
-EXT_RAM_BSS_ATTR static desk_lights_t lights_state;
 EXT_RAM_BSS_ATTR static desk_playing_t playing_state;
 EXT_RAM_BSS_ATTR static desk_music_t music_state;
 EXT_RAM_BSS_ATTR static desk_laundry_t laundry_state;
@@ -216,34 +215,6 @@ void desk_poll_now(void)
     if (desk_task_handle) {
         xTaskNotifyGive(desk_task_handle);
     }
-}
-
-bool desk_has_lights(void)
-{
-    return has(&lights_state.present);
-}
-
-uint32_t desk_lights_version(void)
-{
-    if (lock == NULL) {
-        return 0;
-    }
-    xSemaphoreTake(lock, portMAX_DELAY);
-    uint32_t version = lights_state.version;
-    xSemaphoreGive(lock);
-    return version;
-}
-
-desk_lights_t desk_lights(void)
-{
-    desk_lights_t copy = {0};
-    if (lock == NULL) {
-        return copy;
-    }
-    xSemaphoreTake(lock, portMAX_DELAY);
-    copy = lights_state;
-    xSemaphoreGive(lock);
-    return copy;
 }
 
 #define GETTERS(kind, type, state)                         \
@@ -487,62 +458,6 @@ static void parse_music(const cJSON *screen, desk_music_t *music)
     }
     copy_string(music->footer, sizeof music->footer, cJSON_GetObjectItem(screen, "footer"));
     copy_string(music->device, sizeof music->device, cJSON_GetObjectItem(screen, "device"));
-}
-
-static void parse_lights(const cJSON *screen, desk_lights_t *lights)
-{
-    lights->present = cJSON_IsTrue(cJSON_GetObjectItem(screen, "present"));
-    lights->stale = cJSON_IsTrue(cJSON_GetObjectItem(screen, "stale"));
-    if (!lights->present) {
-        return;
-    }
-    copy_string(lights->title, sizeof lights->title, cJSON_GetObjectItem(screen, "title"));
-    copy_string(lights->count, sizeof lights->count, cJSON_GetObjectItem(screen, "count"));
-    lights->any_on = cJSON_IsTrue(cJSON_GetObjectItem(screen, "any_on"));
-    const cJSON *item;
-    cJSON_ArrayForEach(item, cJSON_GetObjectItem(screen, "groups"))
-    {
-        if (lights->group_count == DESK_LIGHT_GROUPS) {
-            break;
-        }
-        typeof(lights->groups[0]) *g = &lights->groups[lights->group_count++];
-        copy_string(g->id, sizeof g->id, cJSON_GetObjectItem(item, "id"));
-        copy_string(g->name, sizeof g->name, cJSON_GetObjectItem(item, "name"));
-        copy_string(g->line, sizeof g->line, cJSON_GetObjectItem(item, "line"));
-        g->on = cJSON_IsTrue(cJSON_GetObjectItem(item, "on"));
-        g->brightness = number(cJSON_GetObjectItem(item, "brightness"), 0);
-        g->tone = colour(cJSON_GetObjectItem(item, "tone"));
-    }
-    const cJSON *whites = cJSON_GetObjectItem(screen, "whites");
-    if ((lights->has_whites = cJSON_IsObject(whites))) {
-        copy_string(lights->whites_group, sizeof lights->whites_group, cJSON_GetObjectItem(whites, "group"));
-        copy_string(lights->whites_name, sizeof lights->whites_name, cJSON_GetObjectItem(whites, "name"));
-        lights->whites_kelvin = number(cJSON_GetObjectItem(whites, "kelvin"), 0);
-        cJSON_ArrayForEach(item, cJSON_GetObjectItem(whites, "choices"))
-        {
-            if (lights->choice_count == DESK_WHITES) {
-                break;
-            }
-            lights->choices[lights->choice_count].kelvin = number(cJSON_GetObjectItem(item, "kelvin"), 0);
-            lights->choices[lights->choice_count++].tone = colour(cJSON_GetObjectItem(item, "tone"));
-        }
-    }
-}
-
-void desk_take_lights(const char *json)
-{
-    cJSON *root = cJSON_Parse(json);
-    if (root == NULL) {
-        return;
-    }
-    EXT_RAM_BSS_ATTR static desk_lights_t fresh;
-    memset(&fresh, 0, sizeof fresh);
-    parse_lights(root, &fresh);
-    cJSON_Delete(root);
-    xSemaphoreTake(lock, portMAX_DELAY);
-    fresh.version = lights_state.version + 1;
-    lights_state = fresh;
-    xSemaphoreGive(lock);
 }
 
 bool desk_has_headlines(void)
@@ -866,7 +781,6 @@ static bool apply(const char *body)
     EXT_RAM_BSS_ATTR static desk_train_t train;
     EXT_RAM_BSS_ATTR static desk_agenda_t agenda;
     EXT_RAM_BSS_ATTR static desk_headlines_t news;
-    EXT_RAM_BSS_ATTR static desk_lights_t lights;
     EXT_RAM_BSS_ATTR static desk_playing_t playing;
     EXT_RAM_BSS_ATTR static desk_music_t music;
     EXT_RAM_BSS_ATTR static desk_laundry_t laundry;
@@ -890,7 +804,6 @@ static bool apply(const char *body)
     memset(&train, 0, sizeof train);
     memset(&agenda, 0, sizeof agenda);
     memset(&news, 0, sizeof news);
-    memset(&lights, 0, sizeof lights);
     memset(&playing, 0, sizeof playing);
     memset(&music, 0, sizeof music);
     memset(&laundry, 0, sizeof laundry);
@@ -1008,10 +921,6 @@ static bool apply(const char *body)
             parse_music(screen, &music);
             continue;
         }
-        if (cJSON_IsString(kind) && strcmp(kind->valuestring, "lights") == 0) {
-            parse_lights(screen, &lights);
-            continue;
-        }
         if (cJSON_IsString(kind) && strcmp(kind->valuestring, "headlines") == 0) {
             parse_headlines(screen, &news);
             continue;
@@ -1127,7 +1036,6 @@ static bool apply(const char *body)
     COMMIT(pipelines_state, pipes);
     COMMIT(apple_state, apple);
     COMMIT(music_state, music);
-    COMMIT(lights_state, lights);
     COMMIT(headlines_state, news);
     COMMIT(agenda_state, agenda);
     COMMIT(train_state, train);

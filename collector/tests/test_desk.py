@@ -116,7 +116,7 @@ def test_no_forecast_yet_is_a_stale_day(store):
     assert (day["present"], day["stale"]) == (False, True)
 
 
-HOME_KINDS = ["playing", "lights", "air", "laundry", "apple", "photo", "music"]
+HOME_KINDS = ["playing", "air", "laundry", "apple", "photo", "music"]
 
 
 def test_the_route_and_its_panel_names(store):
@@ -322,7 +322,7 @@ def house(store, music=None):
     return [s["kind"] for s in out["screens"]], out["rotate"]
 
 
-def test_house_turns_through_home_screens_while_a_light_is_on(store):
+def test_house_turns_through_its_screens_while_a_light_is_on(store):
     store.put_cache("lights", lights(True, False))
     kinds, rotate = house(store)
     assert (kinds[-len(HOME_KINDS):], rotate) == (HOME_KINDS, True)
@@ -337,10 +337,13 @@ def test_music_no_longer_holds_house_on_now_playing(store):
     assert house(store, PAUSED)[1] is True
 
 
-def test_house_shows_only_the_lights_while_they_are_all_off(store):
+def test_house_keeps_turning_while_every_light_is_off(store):
+    """The screen with only the light controls is gone (2026-12-14); the dim stays."""
     store.put_cache("lights", lights(False, False))
-    assert house(store) == (["lights"], False)
-    assert house(store, PLAYING) == (["lights"], False)  # the lights win over music now
+    kinds, rotate = house(store)
+    assert (kinds[-len(HOME_KINDS):], rotate) == (HOME_KINDS, True)
+    assert "lights" not in kinds
+    assert desk.answer(CFG, store, "house", NOW)["dim"] is True
 
 
 def test_the_other_panels_keep_turning(store):

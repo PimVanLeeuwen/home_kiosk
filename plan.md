@@ -487,6 +487,10 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   switches it, hold opens a brightness slider sent when released), the five whites for the
   kitchen spots and "Switch all off/on"; the panel writes with its device key
   (`POST /api/desk/lights/{group}` and `/api/desk/lights/room`) and draws the hub's answer at once.
+  Removed 2026-12-14 (owner: never used): the Lights page in the hub (its old addresses open
+  Music), the palette's Lights on and off, and the panels' Lights screen with
+  `/api/desk/lights/*`. The Hue source, `/api/lights`, the MCP light tools and Ask's light
+  proposals stay, and so does the panels' `dim` while every living room light is off.
 - A new deliberate write (decided 2026-10-09): lights, plugs and scenes on the Hue Bridge.
 
 **M18. Music** (added 2026-10-09)
@@ -1168,7 +1172,7 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   off (the living room, `POST /api/lights/room`), play, pause and next track (`POST
   /api/music/control/…`); the same writes as the Lights and Music pages, no new ones. The
   palette says how it went: "done" for a moment and then it closes, or the hub's reason and it
-  stays open.
+  stays open. Lights on and off left with the Lights page on 2026-12-14.
 - Step 4 (2026-10-25): Paperless documents by title and content. `GET /api/documents/search?q=`
   (collector `documents_api.py`, read-only) asks Paperless's full-text search with the
   widget's address and token, so the token stays on the NAS, and answers with titles,
@@ -1988,6 +1992,8 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
     pipeline (alone), then, with every living room light off, only the light controls (as Home
     did); otherwise it turns through all its screens. Now Playing no longer holds the panel
     while music plays: it is one screen in the rotation (replaces the 2026-10-21 rule).
+    Changed 2026-12-14: the Lights screen is gone, so with every light off House turns through
+    its screens as usual (still dimmed).
   - The Door panel shows one calm today view and does not rotate: the clock, today's events from
     the shown calendars (both partners' ones), birthdays today and in the next 7 days, and the
     weather to go out (rain in the next two hours, the temperature now and tonight, wind

@@ -1,5 +1,5 @@
 """Device keys for the desk panels (plan.md M16): what lets a board change
-something (save a story; later lights and music), as `same_origin_json` only
+something (save a story, control the music), as `same_origin_json` only
 keeps other websites out of the owner's browser.
 
 A board gets a key when it is given a panel in Settings, Desk panels. The hub

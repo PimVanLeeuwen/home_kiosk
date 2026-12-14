@@ -218,9 +218,8 @@ def test_the_idle_card_has_each_repos_last_result_and_bars(store):
     assert second["line"] == "main · no runs yet" and second["bars"] == []
 
 
-def test_a_running_pipeline_wins_over_the_lights_being_off(store):
-    """House shows only the lights while they are all off, but a running pipeline
-    still takes it over (plan.md M32)."""
+def test_a_running_pipeline_takes_house_over_with_the_lights_off(store):
+    """A running pipeline takes House over (plan.md M21); otherwise it turns."""
     store.put_cache("lights", {"as_of": NOW.isoformat(), "stale": False, "groups": [
         {"id": "kitchen", "name": "Kitchen spots", "kind": "ambiance", "on": False,
          "brightness": 80, "kelvin": 3000,
@@ -229,13 +228,13 @@ def test_a_running_pipeline_wins_over_the_lights_being_off(store):
     [screen], rotate = house(store, repo(run=a_run()))
     assert (screen["kind"], rotate) == ("pipeline", False)
     screens, rotate = house(store, repo())
-    assert ([s["kind"] for s in screens], rotate) == (["lights"], False)
+    assert rotate is True and "lights" not in [s["kind"] for s in screens]
 
 
 def test_before_any_pipeline_data_the_card_waits(store):
     out = desk.answer(CFG, store, "house", NOW)
     # Home's screens follow (plan.md M32): tested in test_desk.
-    screens = [{k: v for k, v in s.items() if k != "background"} for s in out["screens"][:-7]]
+    screens = [{k: v for k, v in s.items() if k != "background"} for s in out["screens"][:-6]]
     assert screens == [{"kind": "pipelines", "stale": False, "present": False},
         {"kind": "nas", "stale": False, "present": False},
         {"kind": "code", "stale": False, "present": False},

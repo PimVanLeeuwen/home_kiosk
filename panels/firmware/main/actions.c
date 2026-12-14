@@ -1,8 +1,7 @@
 /* The panels' writes to the hub, with the board's device key (app/desk_keys.py):
  * POST /api/desk/save for a headline (a tap fills the bookmark at once; the
  * outcome is kept per story, so the screen can empty it again when saving
- * failed), and POST /api/desk/lights/... for the living room, whose answer is
- * the new lights screen. */
+ * failed), the music and dismissing an error's takeover. */
 
 #include "actions.h"
 
@@ -26,8 +25,8 @@ static const char *TAG = "actions";
 #define REPLY_MAX 4096
 
 typedef struct {
-    char id[20];    /* a story's article id, for saving it; "" for lights */
-    char path[48];  /* "/api/desk/lights/kitchen" */
+    char id[20];    /* a story's article id, for saving it; "" otherwise */
+    char path[48];  /* "/api/desk/music/play" */
     char body[128];
 } action_t;
 
@@ -86,14 +85,6 @@ bool actions_save(const char *article_id)
     return true;
 }
 
-bool actions_lights(const char *group, const char *body)
-{
-    action_t action = {0};
-    snprintf(action.path, sizeof action.path, "/api/desk/lights/%s", group);
-    snprintf(action.body, sizeof action.body, "%s", body);
-    return queue != NULL && xQueueSend(queue, &action, 0) == pdTRUE;
-}
-
 /* POST `body` to the hub with the board's key; the answer goes into `reply`. */
 static int post(const char *path, const char *body, char *reply, size_t room)
 {
@@ -148,8 +139,6 @@ static void actions_task(void *arg)
         int status = net_state().connected && reply ? post(action.path, action.body, reply, REPLY_MAX) : 0;
         if (action.id[0]) {
             note(action.id, status == 200 ? ACTION_DONE : ACTION_FAILED);
-        } else if (status == 200 && strstr(action.path, "/lights/")) {
-            desk_take_lights(reply); /* the new state, at once */
         } else if (status == 200 && strstr(action.path, "/alerts/")) {
             desk_poll_now(); /* the other panels learn it at their next ask */
         } else if (status == 200) {

@@ -11,41 +11,11 @@ from PIL import Image
 from app import desk, desk_boards, desk_home, main
 from app.sources import hue, music, spotify
 
-from .test_hue import CFG, FakeBridge, bulb, collect, spot
+from .test_hue import CFG, FakeBridge, collect
 
 AMS = ZoneInfo("Europe/Amsterdam")
 NOW = datetime(2026, 10, 20, 21, 0, tzinfo=UTC)
 MAC = "e8:f6:0a:e4:42:c8"
-
-
-def screen(store):
-    return desk_home.lights_screen(store, AMS, NOW)
-
-
-def test_hidden_until_the_lights_are_read(store):
-    assert screen(store) == {"kind": "lights", "stale": False, "present": False}
-
-
-def test_the_living_room_as_tiles_and_the_kitchens_whites(store):
-    store.put_cache(hue.CACHE_KEY, collect().model_dump(mode="json"))
-    s = screen(store)
-    assert s["present"] and s["title"] == "Living room" and s["count"] == "5 of 5 lights on"
-    kitchen, ceiling = s["groups"]
-    assert (kitchen["name"], kitchen["on"], kitchen["brightness"]) == ("Kitchen spots", True, 77)
-    assert kitchen["line"] == "3 lights · 4500 K · 77%" and kitchen["tone"] == "#ffeedd"
-    assert ceiling["line"] == "2 lights · 55%" and ceiling["tone"] == desk_home.PLAIN_WHITE
-    assert s["whites"]["group"] == "kitchen" and s["whites"]["kelvin"] == 4500
-    assert [c["kelvin"] for c in s["whites"]["choices"]] == list(hue.KELVINS)
-
-
-def test_all_off_says_so(store):
-    bridge = FakeBridge(lights=[spot(1, on=False), spot(2, on=False), spot(3, on=False),
-                                bulb("Plafondlamp Bank", on=False),
-                                bulb("Plafondlamp Tafel", on=False)])
-    store.put_cache(hue.CACHE_KEY, collect(bridge).model_dump(mode="json"))
-    s = screen(store)
-    assert s["count"] == "All lights off" and s["any_on"] is False
-    assert s["groups"][0]["line"] == "3 lights · off" and s["whites"]["kelvin"] is None
 
 
 @pytest.fixture
@@ -63,26 +33,12 @@ def panel(store):
     del main.app.state.hue_bridge
 
 
-def test_a_panel_switches_dims_and_whites_with_its_key(panel):
+def test_the_panels_light_controls_are_gone(panel):
+    """The lights screen left the panels on 2026-12-14 (never used), and its writes too."""
     client, bridge = panel
-    off = client.post("/api/desk/lights/kitchen", json={"on": False}).json()
-    assert off["kind"] == "lights" and off["groups"][0]["on"] is False
-    warm = client.post("/api/desk/lights/kitchen", json={"kelvin": 2700}).json()
-    assert warm["groups"][0]["on"] is True and warm["whites"]["kelvin"] == 2700
-    dim = client.post("/api/desk/lights/ceiling", json={"brightness": 20}).json()
-    assert dim["groups"][1]["brightness"] == 20
-    room = client.post("/api/desk/lights/room", json={"on": False}).json()
-    assert room["count"] == "All lights off"
-    assert bridge.puts  # the bridge was asked
-
-
-def test_panel_light_changes_are_checked(panel):
-    client, _ = panel
-    assert client.post("/api/desk/lights/kitchen", json={}).status_code == 422
-    assert client.post("/api/desk/lights/ceiling", json={"kelvin": 2700}).status_code == 422
-    assert client.post("/api/desk/lights/hallway", json={"on": True}).status_code == 404
-    assert TestClient(main.app).post("/api/desk/lights/kitchen",
-                                     json={"on": False}).status_code == 401
+    assert client.post("/api/desk/lights/kitchen", json={"on": False}).status_code == 404
+    assert client.post("/api/desk/lights/room", json={"on": False}).status_code == 404
+    assert not bridge.puts
 
 
 # --- music -----------------------------------------------------------------------------
@@ -145,7 +101,7 @@ def test_a_stale_answer_lets_go_once_its_track_has_ended():
 def test_music_comes_first_and_last_of_home_screens_on_house(store):
     kinds = [s["kind"] for s in desk.answer({"timezone": "Europe/Amsterdam"}, store, "house", NOW,
                                             music=MUSIC)["screens"]]
-    assert kinds[-7:] == ["playing", "lights", "air", "laundry", "apple", "photo", "music"]
+    assert kinds[-6:] == ["playing", "air", "laundry", "apple", "photo", "music"]
 
 
 @pytest.fixture
@@ -184,7 +140,7 @@ def music_panel(panel, store, monkeypatch):
 def test_the_house_board_gets_its_music_and_can_play_with_its_key(music_panel):
     client, calls = music_panel
     kinds = [s["kind"] for s in client.get(f"/api/desk/board/{MAC}").json()["screens"]]
-    assert kinds[-7:] == ["playing", "lights", "air", "laundry", "apple", "photo", "music"]
+    assert kinds[-6:] == ["playing", "air", "laundry", "apple", "photo", "music"]
     assert client.post("/api/desk/music/pause").json() == {"ok": True}
     assert client.post("/api/desk/music/favourite/2").json() == {"ok": True}
     assert client.post("/api/desk/music/recent/3").json() == {"ok": True}

@@ -1,8 +1,7 @@
 """The Home panel's screens (plan.md M16 to M18, M20), as ready-to-draw values:
-what plays, the living room's lights, the laundry while a machine runs or is
-done, the Apple devices, and the music favourites. Since 2026-11-03 they turn on
-the House panel (plan.md M32), whose board shows only the lights while they are
-all off.
+what plays, the laundry while a machine runs or is done, the Apple devices, and
+the music favourites. Since 2026-11-03 they turn on the House panel (plan.md M32).
+The lights screen is gone since 2026-12-14 (never used).
 
 The music screens come from the hub's Spotify state (app/sources/music.py),
 read when the House board asks; their covers go to the panel as small JPEGs made
@@ -22,56 +21,8 @@ from zoneinfo import ZoneInfo
 from PIL import Image, ImageOps
 
 from .panel_text import latin1
-from .sources import air, apple, hue, laundry, spotify
+from .sources import air, apple, laundry, spotify
 from .store import Store
-
-# How each white looks on a tile and in the row of whites: warm to cool.
-TONES = {2200: "#ffb46b", 2700: "#ffc98f", 3500: "#ffdcb4", 4500: "#ffeedd", 6500: "#eef0ff"}
-PLAIN_WHITE = "#ffd9a8"  # lamps without a choice of white
-
-
-def _tone(kelvin: int | None) -> str:
-    if kelvin is None:
-        return PLAIN_WHITE
-    return TONES[min(TONES, key=lambda k: abs(k - kelvin))]
-
-
-def _line(group: dict[str, Any]) -> str:
-    count = len(group.get("lights") or [])
-    parts = [f"{count} light{'s' if count != 1 else ''}"]
-    if not group.get("on"):
-        return f"{parts[0]} · off"
-    if group.get("kelvin"):
-        parts.append(f"{group['kelvin']} K")
-    parts.append(f"{round(group.get('brightness') or 0)}%")
-    return " · ".join(parts)
-
-
-def lights_screen(store: Store, zone: ZoneInfo, now: datetime) -> dict[str, Any]:
-    """The living room's groups as tiles to switch and dim, and the whites of
-    the group that has them."""
-    lights = store.get_cache(hue.CACHE_KEY)
-    if not lights or not lights.get("groups"):
-        return {"kind": "lights", "stale": False, "present": False}
-    groups = lights["groups"]
-    every = [x for g in groups for x in g.get("lights") or []]
-    lit = sum(1 for x in every if x.get("on"))
-    ambiance = next((g for g in groups if g.get("kind") == "ambiance"), None)
-    return {
-        "kind": "lights", "stale": bool(lights.get("stale")), "present": True,
-        "title": latin1(lights.get("room") or "Living room"),
-        "count": f"{lit} of {len(every)} lights on" if lit else "All lights off",
-        "any_on": lit > 0,
-        "groups": [{"id": g["id"], "name": latin1(g["name"]), "line": _line(g),
-                    "on": bool(g.get("on")), "brightness": round(g.get("brightness") or 0),
-                    "tone": _tone(g.get("kelvin"))} for g in groups[:4]],
-        # The row of whites for the group that has a choice (the kitchen spots).
-        "whites": None if ambiance is None else {
-            "group": ambiance["id"], "name": latin1(ambiance["name"]),
-            "kelvin": ambiance.get("kelvin") if ambiance.get("on") else None,
-            "choices": [{"kelvin": k, "tone": t} for k, t in TONES.items() if k in hue.KELVINS]},
-    }
-
 
 # --- music -----------------------------------------------------------------------------
 

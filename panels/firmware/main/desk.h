@@ -151,37 +151,6 @@ typedef struct {
     bool painted;             /* the hub paints the lead's picture and its glass (plan.md M27) */
 } desk_headlines_t;
 
-#define DESK_LIGHT_GROUPS 4
-#define DESK_WHITES 6
-
-/* The Home panel's lights: the living room's groups as tiles (app/desk_home.py). */
-typedef struct {
-    bool present;
-    bool stale;
-    uint32_t version;
-    char title[32];          /* "Living room" */
-    char count[32];          /* "5 of 5 lights on" */
-    bool any_on;
-    int group_count;
-    struct {
-        char id[16];
-        char name[32];
-        char line[48];       /* "3 lights · 3500 K · 80%" */
-        bool on;
-        int brightness;
-        uint32_t tone;       /* the colour of its white, 0xrrggbb */
-    } groups[DESK_LIGHT_GROUPS];
-    bool has_whites;         /* the row of whites, for the group that has them */
-    char whites_group[16];
-    char whites_name[32];
-    int whites_kelvin;       /* 0 when that group is off */
-    int choice_count;
-    struct {
-        int kelvin;
-        uint32_t tone;
-    } choices[DESK_WHITES];
-} desk_lights_t;
-
 /* The Home panel's Now Playing (app/desk_home.py); its cover is picture slot 3. */
 typedef struct {
     bool present;
@@ -710,9 +679,6 @@ bool desk_has_agenda(void);
 bool desk_has_headlines(void);
 bool desk_dim(void); /* every living room light is off: the panel dims */
 bool desk_rotates(void); /* the panel turns through its screens (the hub's "rotate") */
-bool desk_has_lights(void);
-uint32_t desk_lights_version(void);
-desk_lights_t desk_lights(void);
 bool desk_has_playing(void);
 uint32_t desk_playing_version(void);
 desk_playing_t desk_playing(void);
@@ -780,8 +746,6 @@ desk_music_t desk_music(void);
 /* Ask the hub now instead of at the next half minute (after a change). */
 void desk_poll_now(void);
 
-/* A lights screen the hub answered a change with (actions.c): shown at once. */
-void desk_take_lights(const char *json);
 desk_headlines_t desk_headlines(void);
 uint32_t desk_headlines_version(void); /* changes with every answer: copy only then */
 

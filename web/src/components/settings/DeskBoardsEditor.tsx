@@ -64,7 +64,7 @@ export function DeskBoardsEditor({ now = new Date() }: { now?: Date }) {
   return (
     <Surface padding="list">
       <p className="pt-3 pb-1 text-small text-faint">
-        Every board runs the same firmware; choose which panel each one is. A panel has one board: choosing it here takes it from another. A board with a panel gets a device key, which lets it save headlines (and later control lights and music).
+        Every board runs the same firmware; choose which panel each one is. A panel has one board: choosing it here takes it from another. A board with a panel gets a device key, which lets it save headlines and control the music.
       </p>
       <ul>
         {boards.map((b) => {

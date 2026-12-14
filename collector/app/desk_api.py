@@ -20,7 +20,6 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from . import (
-    config,
     desk,
     desk_alerts,
     desk_backgrounds,
@@ -29,8 +28,7 @@ from . import (
     desk_home,
     desk_keys,
 )
-from .lights_api import Change, RoomSwitch
-from .sources import hue, music, readeck, spotify
+from .sources import music, readeck, spotify
 
 router = APIRouter(prefix="/api/desk")
 ARTICLE = re.compile(r"^[0-9a-f]{16}$")
@@ -132,42 +130,6 @@ def picture(article_id: str, size: Literal["lead", "thumb"], request: Request) -
         raise HTTPException(404, "No such picture.")
     return Response(data, media_type="image/jpeg",
                     headers={"Cache-Control": "public, max-age=86400"})
-
-
-async def _lights(request: Request, change) -> Any:
-    """Runs a change on the living room's lights; answers with the panel's lights screen."""
-    cfg = request.app.state.config
-    if not hue.settings(cfg)["enabled"]:
-        raise HTTPException(503, "The Hue Bridge is not set up.")
-    try:
-        await change(cfg, getattr(request.app.state, "hue_bridge", None))
-    except KeyError:
-        raise HTTPException(404, "No such group of lights.") from None
-    except ValueError as exc:
-        raise HTTPException(422, str(exc)) from None
-    except Exception as exc:
-        raise HTTPException(502, hue.reason(exc)) from None
-    zone = config.zone(cfg)
-    return desk_home.lights_screen(request.app.state.store, zone, datetime.now(UTC))
-
-
-@router.post("/lights/room")
-async def lights_room(body: RoomSwitch, request: Request,
-                      board: Annotated[str, Depends(desk_keys.board_key)]) -> Any:
-    """All the living room's lights on or off, from a panel."""
-    store = request.app.state.store
-    return await _lights(request, lambda cfg, bridge: hue.switch_room(cfg, store, body.on,
-                                                                       bridge=bridge))
-
-
-@router.post("/lights/{group_id}")
-async def lights_group(group_id: str, body: Change, request: Request,
-                       board: Annotated[str, Depends(desk_keys.board_key)]) -> Any:
-    """Switch, dim or set the white of one group, from a panel."""
-    store = request.app.state.store
-    return await _lights(request, lambda cfg, bridge: hue.change(
-        cfg, store, group_id, on=body.on, brightness=body.brightness, kelvin=body.kelvin,
-        bridge=bridge))
 
 
 @router.get("/cover/{key}/{size}")

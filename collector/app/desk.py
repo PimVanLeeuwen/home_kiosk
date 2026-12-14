@@ -26,7 +26,6 @@ from .desk_home import (
     air_screen,
     apple_screen,
     laundry_screen,
-    lights_screen,
     music_screen,
     playing_screen,
 )
@@ -137,11 +136,12 @@ HOUSE = (nas_screen, code_screen, sites_screen, services_screen, tailnet_screen,
          money_screen, stock_screen, backups_screen, alerts_screen)
 # The Home panel's screens, on House since its board went to the door (plan.md M32), after
 # House's own; Now Playing goes before them and the favourites after (they need `music`).
-HOME = (lights_screen, air_screen, laundry_screen, apple_screen, photo_screen)
+HOME = (air_screen, laundry_screen, apple_screen, photo_screen)
 # The Door panel: one calm today view (plan.md M32).
 DOOR = (door_screen,)
 SCREENS = {"now": NOW, "house": (*HOUSE, *HOME), "door": DOOR, "test": NOW}
-# Panels that turn through their screens on their own; House decides per answer (house_rules).
+# Panels that turn through their screens on their own; House decides per answer (a
+# running pipeline holds it).
 ROTATES = {"now": True, "door": False, "test": True}
 # The Door panel stays calm: an open error takes over only the desk panels (plan.md M32).
 TAKEOVER = {"now", "house", "test"}
@@ -192,18 +192,6 @@ def dim(store: Store) -> bool:
                    for light in group.get("lights") or [])
 
 
-Screens = list[dict[str, Any]]
-
-
-def house_rules(screens: Screens, lights_off: bool) -> tuple[Screens, bool]:
-    """House's screens and whether it rotates, when no pipeline takes it over (decided
-    2026-11-03, plan.md M32): with every light off it shows only the light controls;
-    otherwise it turns through all its screens. Music no longer holds it on Now Playing."""
-    if lights_off:
-        return [s for s in screens if s["kind"] == "lights"], False
-    return screens, True
-
-
 def answer(cfg: dict[str, Any], store: Store, name: str | None,
            now: datetime | None = None, board: str | None = None,
            music: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -214,7 +202,6 @@ def answer(cfg: dict[str, Any], store: Store, name: str | None,
     now = now or datetime.now(UTC)
     screens = [make(store, zone, now) for make in SCREENS[name]] if name else []
     rotate = ROTATES.get(name or "", True)
-    lights_off = dim(store)
     if name == "house":
         # Home's screens: what plays first, the favourites last (`music`: the hub's Spotify
         # state). A running pipeline takes House over, alone (plan.md M21); otherwise its
@@ -226,7 +213,9 @@ def answer(cfg: dict[str, Any], store: Store, name: str | None,
         if any(s["kind"] == "pipeline" for s in shown):
             screens = shown
         else:
-            screens, rotate = house_rules([*shown, *screens], lights_off)
+            # It turns through all its screens (2026-11-03, plan.md M32); the screen with
+            # only the light controls while every light was off is gone (2026-12-14).
+            screens, rotate = [*shown, *screens], True
     if board and name is None:
         screens = [board_screen(board, *UNASSIGNED)]
     elif board and not any(s.get("present", True) for s in screens):
@@ -243,7 +232,7 @@ def answer(cfg: dict[str, Any], store: Store, name: str | None,
         "time": {"epoch": round(now.timestamp(), 3),
                  "utc_offset": int(now.astimezone(zone).utcoffset().total_seconds())},
         "screens": screens,
-        "dim": lights_off,
+        "dim": dim(store),
         "rotate": rotate,
         # An open error takes over every panel until dismissed on one (plan.md M16).
         "takeover": takeover(store, zone, now) if name in TAKEOVER else None,
