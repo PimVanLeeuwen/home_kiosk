@@ -1738,6 +1738,19 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
     The duration is the timer (pauses out), as Health's; the wrist's temperature is left out.
     Laps, cadence and power are kept with the run (`/api/runs/{id}` gives the laps); a Health
     run has none. Tests write their own small FIT files (`tests/fit_writer.py`).
+  - Step 1c done 2026-12-14 (hub side; Settings comes in 1d): `app/sources/coros.py` signs in
+    with a device code (OAuth discovery from `mcp.coros.com`, the hub registers itself once as a
+    public client, a deliberate write to COROS; the owner enters the code on COROS's page),
+    keeps the tokens in SQLite (`coros_state`) and renews them two days before they run out.
+    Every 15 minutes it reads the activity list of today and the two days before, one day at a
+    time, and downloads a day's FIT files only when that day's list changed (the list is only
+    compared, never read; a still-running activity is looked at again), so the 50 files a day
+    last; every run in them goes through `runs.keep`. The MCP is spoken as plain JSON-RPC over
+    httpx (JSON or event-stream answers; FIT files embedded or as links). `/api/coros`: the
+    state (also asks once whether the code was entered), `connect`, `check` and `disconnect`.
+    A withdrawn sign-in shows "COROS asks to sign in again". Built against COROS's documentation
+    and a fake COROS; the first real sign-in still has to confirm the registration's fields
+    and the answers' shapes.
 
 **M29. A better morning briefing** (added 2026-10-27)
 - Why: the 06:30 digest is one dense paragraph, and at 07:00 "While you slept" repeats what it

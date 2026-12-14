@@ -2,9 +2,9 @@
 `runs.parse` gives a Health workout, plus what only the watch's own file has (laps, cadence,
 power, heart rate per second), ready for `runs.keep`.
 
-The FIT file comes from COROS's MCP (`downloadActivityFitFiles`); the run's id is COROS's own
-activity id, handed in by the caller. Like a Health run, the route and heart rate stay on the
-NAS and are never logged.
+The FIT file comes from COROS's MCP (`downloadActivityFitFiles`); the run's id comes from the
+file itself (`file_key`), so a file downloaded twice is the same run. Like a Health run, the
+route and heart rate stay on the NAS and are never logged.
 """
 
 from __future__ import annotations
@@ -112,9 +112,19 @@ def _laps(laps: list[dict[str, Any]], start: datetime) -> list[dict[str, Any]]:
     return out
 
 
-def parse(data: bytes, run_id: str) -> dict[str, Any] | None:
+def file_key(file_id: dict[str, Any]) -> str | None:
+    """A run's id from its file alone: the watch's serial number and when the file was made,
+    the same however often the file is downloaded."""
+    made, serial = _when(file_id.get("time_created")), file_id.get("serial_number")
+    if made is None or serial is None:
+        return None
+    return f"coros-{serial}-{round(made.timestamp())}"
+
+
+def parse(data: bytes, run_id: str | None = None) -> dict[str, Any] | None:
     """The run in a COROS FIT file, as `runs.keep` takes it, or None when the file holds no
-    run (a ride, a walk). A damaged file raises `fitdecode.FitError`."""
+    run (a ride, a walk). Without `run_id` the id comes from the file (`file_key`). A damaged
+    file raises `fitdecode.FitError`."""
     found = messages(data)
     session = (found.get("session") or [None])[0]
     if session is None or session.get("sport") != "running":
@@ -127,10 +137,12 @@ def parse(data: bytes, run_id: str) -> dict[str, Any] | None:
     records = found.get("record") or []
     route = _route(records, start)
     sub = session.get("sub_sport")
+    file_id = (found.get("file_id") or [{}])[0]
+    run_id = run_id or file_key(file_id) or f"coros-{round(start.timestamp())}"
     return {
         "id": str(run_id),
         "source": "coros",
-        "device": device((found.get("file_id") or [{}])[0]),
+        "device": device(file_id),
         "start": start.astimezone(UTC).isoformat(),
         "end": (start + timedelta(seconds=elapsed)).astimezone(UTC).isoformat(),
         "name": "Trail Run" if sub == "trail" else "Run",

@@ -25,6 +25,7 @@ from . import (
     ask_api,
     briefing,
     config,
+    coros_api,
     desk_api,
     desk_boards,
     desk_headlines,
@@ -200,6 +201,7 @@ app.include_router(ask_api.router)
 app.include_router(music_api.router)
 app.include_router(weather_api.router)
 app.include_router(runs_api.router)
+app.include_router(coros_api.router)
 app.include_router(desk_api.router)
 app.include_router(alerts_api.router)
 app.include_router(news_api.router)

@@ -101,7 +101,7 @@ def test_interval_refreshes_wait_for_the_startup_run(store):
                if isinstance(job.trigger, IntervalTrigger) and job.next_run_time}
 
     assert running == {"alert-rules", "reminders", "todos", "alert-digest", "invoice-filing",
-                       "episode-replace"}
+                       "episode-replace", "coros", "coros-sign-in"}
     assert next(job for job in jobs if job.id == "nas").args[1] == "nas"
 
 
