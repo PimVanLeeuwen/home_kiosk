@@ -1718,6 +1718,19 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
     heart-rate zones, the laps table, the watch chip) and a read-only `running` MCP tool (runs,
     laps, load, recovery; no routes). Not now: P1 (and no prediction line on C; the predicted race
     time stays only as a page tile), the Door panel line, the bad-night ntfy message.
+  - COROS's MCP, read 2026-12-14 (github.com/coroslab/COROS-MCP): OAuth discovery at
+    `/.well-known/oauth-protected-resource`, dynamic client registration and the device flow
+    (`/oauth2/device_authorization`), so the hub can sign in with a code shown in Settings and
+    needs no redirect address; region hosts (`mcpeu.coros.com` for Europe); access tokens last
+    30 days, refresh tokens 180 (renewed on each refresh); tools `querySportRecords` (answers as
+    text), `getActivityDetail`, `queryActivityLapData`, `downloadActivityFitFiles` and
+    `queryActivityFitFileDownloadUrls` (50 files per 24 hours between them), and the daily
+    health and fitness tools. A COROS account without a watch is enough to sign in.
+  - Step 1a done 2026-12-14: one run per run, whichever way it came (`runs.keep`): two
+    workouts are one run when their times overlap by at least half of the shorter one; the
+    copy with the most detail wins (COROS, then a route) and the other's id goes into
+    `run_alias`, so it never comes back; each run keeps its `source` (health or coros) and
+    `device`, also in the runs API. Health's runs behave as before.
 
 **M29. A better morning briefing** (added 2026-10-27)
 - Why: the 06:30 digest is one dense paragraph, and at 07:00 "While you slept" repeats what it

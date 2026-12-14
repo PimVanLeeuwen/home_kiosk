@@ -1,9 +1,13 @@
 """Runs from Apple Health (plan.md M28): the phone's Health Auto Export app posts workouts to
 the hub (its REST automation, JSON version 2, routes and workout metrics on), with the key
 in `running.key` (NAS-only `RUNS_KEY`) as a bearer token. Only runs are kept, one row each
-by Health's id, so a run sent again replaces itself. A run renamed in another app comes back
-from Health as a second workout (a new id, the same start and distance, no route): the hub
-keeps one of the two, the one with a route.
+by Health's id, so a run sent again replaces itself.
+
+One run, one row, whichever way it came (`keep`): two workouts whose times overlap by at least
+half of the shorter one are one run. That catches a run renamed in another app (Health sends it
+again under a new id, without a route), a watch's own copy of a run in Health, and a run with
+two watches on. The copy with the most detail is kept (a COROS run, then one with a route) and
+the other's id becomes an alias of it, so that copy sent again is never a second run.
 
 Kept on the NAS only: the route (latitude, longitude, altitude, seconds from the start,
 speed) and the heart rate by the minute. Routes start at home: they are never logged, never
@@ -14,7 +18,7 @@ from __future__ import annotations
 
 import json
 import math
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Any
 
 from ..store import Store
@@ -41,9 +45,18 @@ CREATE TABLE IF NOT EXISTS run (
 )
 """
 
-# Two workouts starting this close together, this close in distance, are one run.
-SAME_START_S = 60
-SAME_DISTANCE = 0.01
+# The id of a copy of a run that another copy won over, and the run it belongs to.
+ALIASES = """
+CREATE TABLE IF NOT EXISTS run_alias (
+    id TEXT PRIMARY KEY,
+    run_id TEXT NOT NULL
+)
+"""
+
+# Two workouts are one run when their times overlap by at least this share of the shorter.
+SAME_OVERLAP = 0.5
+# Where a run came from: Health Auto Export, or COROS's own FIT file (the most detail).
+SOURCES = ("health", "coros")
 KJ_PER_KCAL = 4.184
 # Running burns about 60 to 110 kcal a km; a value kept above this per km was kJ (fix_kilojoules).
 MOST_KCAL_PER_KM = 150
@@ -60,8 +73,15 @@ def settings(cfg: dict[str, Any]) -> dict[str, Any]:
 def ensure_tables(store: Store) -> None:
     with store.connect() as conn:
         conn.execute(TABLES)
+        conn.execute(ALIASES)
         # Columns added after the table first shipped (step 3).
         have = {r["name"] for r in conn.execute("PRAGMA table_info(run)").fetchall()}
+        # Where each run came from and on which watch (COROS beside the Apple Watch, 2026-12-14);
+        # every run kept before came from Health.
+        if "source" not in have:
+            conn.execute("ALTER TABLE run ADD COLUMN source TEXT NOT NULL DEFAULT 'health'")
+        if "device" not in have:
+            conn.execute("ALTER TABLE run ADD COLUMN device TEXT")
         for name in BESTS:
             if f"best_{name}_s" not in have:
                 conn.execute(f"ALTER TABLE run ADD COLUMN best_{name}_s REAL")
@@ -161,6 +181,8 @@ def parse(workout: dict[str, Any]) -> dict[str, Any]:
         indoor = workout.get("location") == "Indoor"
     return {
         "id": str(workout["id"]),
+        "source": "health",
+        "device": None,
         "start": start.astimezone(UTC).isoformat(),
         "end": end.astimezone(UTC).isoformat(),
         "name": str(workout.get("name") or "Run"),
@@ -180,46 +202,86 @@ def parse(workout: dict[str, Any]) -> dict[str, Any]:
 
 
 def _same_run(a: Any, b: Any) -> bool:
-    """Whether two runs ({start, distance_m}) are one: a renamed run's second workout."""
-    apart = abs((datetime.fromisoformat(a["start"])
-                 - datetime.fromisoformat(b["start"])).total_seconds())
-    if apart > SAME_START_S:
-        return False
-    if a["distance_m"] and b["distance_m"]:
-        return abs(a["distance_m"] - b["distance_m"]) <= SAME_DISTANCE * max(a["distance_m"],
-                                                                              b["distance_m"])
-    return True
+    """Whether two runs ({start, end}) are one: their times overlap by at least half of the
+    shorter one. Two runs on one day never overlap."""
+    a0, a1 = datetime.fromisoformat(a["start"]), datetime.fromisoformat(a["end"])
+    b0, b1 = datetime.fromisoformat(b["start"]), datetime.fromisoformat(b["end"])
+    overlap = (min(a1, b1) - max(a0, b0)).total_seconds()
+    shorter = min((a1 - a0).total_seconds(), (b1 - b0).total_seconds())
+    return overlap > 0 and overlap >= SAME_OVERLAP * max(shorter, 1)
+
+
+def _detail(run: Any) -> tuple[bool, bool]:
+    """How much a copy of a run holds, to compare two copies: a COROS run (laps, power, heart
+    rate per second) first, then a route."""
+    has_route = run["has_route"] if "has_route" in run.keys() else bool(run["route"])
+    return (run["source"] == "coros", bool(has_route))
 
 
 def _twin(conn: Any, run: dict[str, Any]) -> Any:
-    """The run already kept under another id that `run` is a second workout of, or None."""
-    start = datetime.fromisoformat(run["start"])
+    """The run already kept under another id that `run` is another copy of, or None."""
     rows = conn.execute(
-        "SELECT id, start, distance_m, route != '[]' AS has_route FROM run "
-        "WHERE id != ? AND start BETWEEN ? AND ?",
-        (run["id"], (start - timedelta(seconds=SAME_START_S)).isoformat(),
-         (start + timedelta(seconds=SAME_START_S)).isoformat())).fetchall()
+        "SELECT id, start, end, source, route != '[]' AS has_route FROM run "
+        "WHERE id != ? AND start < ? AND end > ?",
+        (run["id"], run["end"], run["start"])).fetchall()
     return next((r for r in rows if _same_run(r, run)), None)
 
 
+def _alias(conn: Any, copy_id: str, run_id: str) -> None:
+    """Remembers `copy_id` as a copy of `run_id`, and moves the copy's own aliases along."""
+    conn.execute("UPDATE run_alias SET run_id = ? WHERE run_id = ?", (run_id, copy_id))
+    conn.execute("INSERT OR REPLACE INTO run_alias (id, run_id) VALUES (?, ?)", (copy_id, run_id))
+
+
+def keep(conn: Any, run: dict[str, Any], received_at: str) -> bool:
+    """Keeps a run as parsed (`parse`, or a COROS FIT file), unless it is a copy of a run kept
+    with at least as much detail. Returns whether it was kept."""
+    if conn.execute("SELECT 1 FROM run_alias WHERE id = ?", (run["id"],)).fetchone():
+        return False  # a copy that lost before, sent again
+    twin = _twin(conn, run)
+    if twin is not None:
+        if _detail(twin) >= _detail(run):
+            _alias(conn, run["id"], twin["id"])
+            return False
+        conn.execute("DELETE FROM run WHERE id = ?", (twin["id"],))
+        _alias(conn, twin["id"], run["id"])
+    bests = [best_effort(run["route"], metres) for metres in BESTS.values()]
+    conn.execute(
+        "INSERT OR REPLACE INTO run (id, start, end, name, indoor, duration_s, distance_m, "
+        "elevation_up_m, elevation_down_m, energy_kcal, avg_hr, max_hr, temperature_c, "
+        "humidity, route, heart, received_at, best_5k_s, best_10k_s, best_half_s, "
+        f"{', '.join(PLACE)}, source, device, bests_checked) "
+        f"VALUES ({', '.join('?' * (22 + len(PLACE)))}, 1)",
+        (run["id"], run["start"], run["end"], run["name"], int(run["indoor"]),
+         run["duration_s"], run["distance_m"], run["elevation_up_m"],
+         run["elevation_down_m"], run["energy_kcal"], run["avg_hr"], run["max_hr"],
+         run["temperature_c"], run["humidity"], json.dumps(run["route"]),
+         json.dumps(run["heart"]), received_at, *bests, *place(run["route"]),
+         run["source"], run["device"]))
+    return True
+
+
 def drop_copies(store: Store) -> int:
-    """Removes second workouts of one run kept before the hub knew about them, keeping the
-    one with a route (else the first). Returns how many were removed."""
+    """Removes copies of one run kept before the hub knew about them, keeping the one with the
+    most detail (else the first); each removed copy becomes an alias. Returns how many were
+    removed."""
     ensure_tables(store)
     with store.connect() as conn:
-        rows = conn.execute("SELECT id, start, distance_m, route != '[]' AS has_route "
+        rows = conn.execute("SELECT id, start, end, source, route != '[]' AS has_route "
                             "FROM run ORDER BY start, received_at").fetchall()
         drop, kept = [], None
         for row in rows:
             if kept is not None and _same_run(kept, row):
-                if row["has_route"] and not kept["has_route"]:
-                    drop.append(kept["id"])
+                if _detail(row) > _detail(kept):
+                    drop.append((kept["id"], row["id"]))
                     kept = row
                 else:
-                    drop.append(row["id"])
+                    drop.append((row["id"], kept["id"]))
             else:
                 kept = row
-        conn.executemany("DELETE FROM run WHERE id = ?", [(i,) for i in drop])
+        for copy_id, run_id in drop:
+            conn.execute("DELETE FROM run WHERE id = ?", (copy_id,))
+            _alias(conn, copy_id, run_id)
     return len(drop)
 
 
@@ -252,25 +314,10 @@ def receive(store: Store, body: dict[str, Any], now: datetime | None = None) -> 
             except (KeyError, TypeError, ValueError):
                 failed += 1
                 continue
-            twin = _twin(conn, run)
-            if twin is not None:
-                if twin["has_route"] or not run["route"]:
-                    skipped += 1
-                    continue
-                conn.execute("DELETE FROM run WHERE id = ?", (twin["id"],))
-            bests = [best_effort(run["route"], metres) for metres in BESTS.values()]
-            conn.execute(
-                "INSERT OR REPLACE INTO run (id, start, end, name, indoor, duration_s, distance_m, "
-                "elevation_up_m, elevation_down_m, energy_kcal, avg_hr, max_hr, temperature_c, "
-                "humidity, route, heart, received_at, best_5k_s, best_10k_s, best_half_s, "
-                f"{', '.join(PLACE)}, bests_checked) "
-                f"VALUES ({', '.join('?' * (20 + len(PLACE)))}, 1)",
-                (run["id"], run["start"], run["end"], run["name"], int(run["indoor"]),
-                 run["duration_s"], run["distance_m"], run["elevation_up_m"],
-                 run["elevation_down_m"], run["energy_kcal"], run["avg_hr"], run["max_hr"],
-                 run["temperature_c"], run["humidity"], json.dumps(run["route"]),
-                 json.dumps(run["heart"]), received_at, *bests, *place(run["route"])))
-            kept += 1
+            if keep(conn, run, received_at):
+                kept += 1
+            else:
+                skipped += 1
     return {"kept": kept, "skipped": skipped, "failed": failed}
 
 
@@ -368,7 +415,7 @@ def simplified(route: list[list[float]], most: int) -> list[list[float]]:
 
 
 SUMMARY = ("id, start, name, indoor, duration_s, distance_m, elevation_up_m, energy_kcal, "
-           "avg_hr, max_hr, temperature_c, best_5k_s, best_10k_s, best_half_s")
+           "avg_hr, max_hr, temperature_c, best_5k_s, best_10k_s, best_half_s, source, device")
 
 
 def _summary(row: Any) -> dict[str, Any]:
@@ -381,6 +428,7 @@ def _summary(row: Any) -> dict[str, Any]:
         "max_hr": row["max_hr"], "energy_kcal": row["energy_kcal"],
         "temperature_c": row["temperature_c"],
         "bests": {name: row[f"best_{name}_s"] for name in BESTS},
+        "source": row["source"], "device": row["device"],
     }
 
 
