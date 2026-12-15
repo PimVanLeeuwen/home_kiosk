@@ -1783,6 +1783,19 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
     and power (WATTS), as in the mockup; with only one of cadence and power the climb fills the
     fourth place; an Apple Watch run keeps pace, time, heart rate and climb. Only the hub's
     labels change (`desk_running._stats`), the same four places, so no firmware change.
+  - Step 3 decided 2026-12-15: the hub's load uses a resting heart rate from COROS's daily
+    figures and the highest heart rate seen in a run over the past year as the maximum
+    (nothing to enter; both watches count); COROS's fitness figures are read now with a
+    forgiving reader and checked on the first real answers. In three parts: 3a the daily
+    figures, 3b the tiles (load, VO2max, predicted race) and the Home card's load line, 3c the
+    fitness trend and easy pace at the same heart rate.
+  - Step 3a done 2026-12-15: every 3 hours the poll also asks COROS's
+    `queryFitnessAssessmentOverview` and `queryRestingHeartRate` (free; a failing one is logged,
+    not the poll's error) and keeps them by day in `coros_day` (`sources/coros_fitness.py`):
+    resting heart rate, VO2max, running level, threshold pace and the predicted 5 km, 10 km,
+    half and marathon. COROS documents no example answer, so the reader finds the figures by
+    name in text or JSON (camelCase keys read as words); an answer it cannot read is logged
+    by its shape with every digit masked. Settings, Running shows what was read.
   - Step 1d done 2026-12-14: a COROS card above the streets in Settings, Running
     (`CorosSettings.tsx`): Connect COROS (since the switch: to COROS's login and back), then when
     it last looked, the last new run and how many came from COROS, with Look for new runs and

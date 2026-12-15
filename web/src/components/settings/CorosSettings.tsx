@@ -3,6 +3,7 @@ import { ApiError, sendJson } from '../../lib/api'
 import { browser } from '../../lib/browser'
 import { cn } from '../../lib/cn'
 import { formatAgo, formatWhen } from '../../lib/format'
+import { pace } from '../../lib/running'
 import { useApi } from '../../lib/useApi'
 import { Surface } from '../ui/Card'
 import { Loading, Unavailable } from '../ui/states'
@@ -15,6 +16,16 @@ export interface CorosStatus {
   last_run: string | null
   runs_kept: number
   error: string | null
+  /** COROS's daily figures as last read (null before the first read). */
+  figures?: CorosFigures | null
+}
+
+export interface CorosFigures {
+  resting_hr: number | null
+  vo2max: number | null
+  level: number | null
+  threshold_s_per_km: number | null
+  predictions: Partial<Record<'5k' | '10k' | 'half' | 'marathon', number>>
 }
 
 /**
@@ -81,6 +92,7 @@ export function CorosSettings() {
       {shown.state === 'connected' && (
         <>
           <p className="mt-1 text-small text-muted">{summary(shown)}</p>
+          {shown.figures !== undefined && <p className="mt-1 text-small text-faint">{figures(shown.figures)}</p>}
           <Actions>
             <button type="button" disabled={busy != null} onClick={() => act('check', '/api/coros/check')} className={buttonClass}>
               {busy === 'check' ? 'Looking…' : 'Look for new runs'}
@@ -120,6 +132,22 @@ function summary(s: CorosStatus): string {
   const ran = s.last_run ? `; the last new run came in ${formatWhen(s.last_run)}` : ''
   const count = s.runs_kept ? ` ${s.runs_kept} ${s.runs_kept === 1 ? 'run' : 'runs'} from COROS so far.` : ''
   return `${looked}${ran}.${count}`
+}
+
+const decimal = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 1 })
+
+/** What the hub read of COROS's daily figures, so a misread shows. */
+function figures(f: CorosFigures | null | undefined): string {
+  if (!f) return "COROS's daily figures are read every 3 hours; none read yet."
+  const parts = [
+    f.resting_hr != null && `resting heart rate ${Math.round(f.resting_hr)} bpm`,
+    f.vo2max != null && `VO2max ${decimal.format(f.vo2max)}`,
+    f.level != null && `running level ${decimal.format(f.level)}`,
+    f.threshold_s_per_km != null && `threshold pace ${pace(f.threshold_s_per_km)} /km`,
+  ].filter(Boolean)
+  const races = Object.keys(f.predictions).length
+  if (races) parts.push(`${races} race ${races === 1 ? 'prediction' : 'predictions'}`)
+  return parts.length ? `Read from COROS: ${parts.join(', ')}.` : 'COROS gave no daily figures yet: they come once the watch has some nights and runs.'
 }
 
 function found(kept: number): string {

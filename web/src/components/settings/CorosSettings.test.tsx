@@ -62,4 +62,23 @@ describe('CorosSettings', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('COROS did not answer')
     vi.unstubAllGlobals()
   })
+
+  it('shows what the hub read of the daily figures', async () => {
+    stubApi({
+      '/api/coros': {
+        ...CONNECTED,
+        figures: { resting_hr: 47, vo2max: 52.4, level: null, threshold_s_per_km: 260, predictions: { half: 5998, marathon: 12580 } },
+      },
+    })
+    render(<CorosSettings />)
+    expect(
+      await screen.findByText('Read from COROS: resting heart rate 47 bpm, VO2max 52,4, threshold pace 4:20 /km, 2 race predictions.'),
+    ).toBeInTheDocument()
+  })
+
+  it('says when COROS gave no daily figures yet', async () => {
+    stubApi({ '/api/coros': { ...CONNECTED, figures: { resting_hr: null, vo2max: null, level: null, threshold_s_per_km: null, predictions: {} } } })
+    render(<CorosSettings />)
+    expect(await screen.findByText(/COROS gave no daily figures yet/)).toBeInTheDocument()
+  })
 })

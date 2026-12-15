@@ -25,7 +25,7 @@ import json
 import logging
 import re
 import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from urllib.parse import urlencode
 
@@ -34,7 +34,7 @@ import httpx
 
 from .. import config
 from ..store import Store
-from . import coros_fit, runs
+from . import coros_fit, coros_fitness, runs
 
 log = logging.getLogger(__name__)
 
@@ -104,6 +104,9 @@ def status(store: Store) -> dict[str, Any]:
         "last_run": state.get("last_run"),
         "runs_kept": state.get("runs_kept", 0),
         "error": state.get("error"),
+        # What the hub last read of COROS's daily figures (step 3a), to check the reader.
+        "figures": coros_fitness.latest(store, datetime.now(UTC).date())
+        if state.get("daily_at") else None,
     }
 
 
@@ -392,6 +395,7 @@ async def poll(cfg: dict[str, Any], store: Store,
                 counts["kept"] += kept
                 if IN_PROGRESS not in text_of(got).lower():
                     seen[day] = digest  # an activity still running: look again next time
+            daily = await _daily(mcp, store, state, today, now)
     except (CorosError, httpx.HTTPError) as exc:
         reason = str(exc) if isinstance(exc, CorosError) else f"no answer ({type(exc).__name__})"
         save(store, load(store) | {"error": reason, "last_poll": _iso(now)})
@@ -399,13 +403,38 @@ async def poll(cfg: dict[str, Any], store: Store,
         return counts
     keep_days = {(today - timedelta(days=b)).strftime("%Y%m%d") for b in range(DAYS)}
     state = load(store) | {"seen": {d: h for d, h in seen.items() if d in keep_days},
-                           "last_poll": _iso(now), "error": None,
+                           "last_poll": _iso(now), "error": None, **daily,
                            "runs_kept": load(store).get("runs_kept", 0) + counts["kept"]}
     if counts["kept"]:
         state["last_run"] = _iso(now)
         log.info("coros: kept %d runs from %d files", counts["kept"], counts["files"])
     save(store, state)
     return counts
+
+
+async def _daily(mcp: Mcp, store: Store, state: dict[str, Any], today: date,
+                 now: datetime) -> dict[str, str]:
+    """COROS's daily figures (step 3a), every few hours: resting heart rate and fitness. A
+    tool that fails (an account with no watch data yet, say) is logged, not an error of the
+    poll. Returns the state to save."""
+    if state.get("daily_at") and now < datetime.fromisoformat(state["daily_at"]) + timedelta(
+            hours=coros_fitness.EVERY_HOURS):
+        return {}
+    texts = {}
+    for tool, arguments in (("queryFitnessAssessmentOverview", {}),
+                            ("queryRestingHeartRate", {"days": 7})):
+        try:
+            texts[tool] = text_of(await mcp.call(tool, arguments))
+        except CorosError as exc:
+            log.warning("coros: %s", exc)
+            texts[tool] = ""
+    fit = coros_fitness.fitness(texts["queryFitnessAssessmentOverview"])
+    rest = coros_fitness.resting(texts["queryRestingHeartRate"], today)
+    coros_fitness.read_logged("fitness", texts["queryFitnessAssessmentOverview"],
+                              any(v for v in fit.values()))
+    coros_fitness.read_logged("resting heart rate", texts["queryRestingHeartRate"], bool(rest))
+    coros_fitness.keep(store, today, fit, rest)
+    return {"daily_at": _iso(now)}
 
 
 def _keep_all(store: Store, files: list[bytes], now: datetime) -> int:

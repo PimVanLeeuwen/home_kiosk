@@ -16,7 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import main
-from app.sources import coros, runs
+from app.sources import coros, coros_fitness, runs
 
 from .test_coros_fit import fit_file
 from .test_runs import START, workout
@@ -53,6 +53,10 @@ class FakeCoros:
         self.force_method: str | None = None
         self.auth_method = "none"
         self.seen_tokens: list[str] = []
+        # The daily figures' answers (step 3a), as text; None makes the tool fail.
+        self.fitness: str | None = ""
+        self.resting: str | None = ""
+        self.daily_calls = 0
         self.transport = httpx.MockTransport(self.handle)
 
     def handle(self, request: httpx.Request) -> httpx.Response:
@@ -148,6 +152,12 @@ class FakeCoros:
         return httpx.Response(200, json=answer)
 
     def tool(self, name: str, args: dict) -> dict:
+        if name in ("queryFitnessAssessmentOverview", "queryRestingHeartRate"):
+            self.daily_calls += 1
+            text = self.fitness if name == "queryFitnessAssessmentOverview" else self.resting
+            if text is None:
+                return {"isError": True, "content": [{"type": "text", "text": "no data"}]}
+            return {"content": [{"type": "text", "text": text}]}
         listed, files = self.days.get(args["startDate"], ("No records", []))
         if name == "querySportRecords":
             return {"content": [{"type": "text", "text": listed}]}
@@ -337,3 +347,28 @@ def test_the_settings_api(store, fake, cfg, monkeypatch):
 @pytest.fixture
 def cfg():
     return {"timezone": "Europe/Amsterdam"}
+
+
+async def test_the_daily_figures_are_read_every_few_hours(store, fake, cfg):
+    await signed_in(store, fake)
+    fake.fitness = "VO2max: 52.4 ml/kg/min\nThreshold pace: 4:20 /km\nHalf Marathon: 1:47:30"
+    fake.resting = "2026-10-25: 49 bpm\n2026-10-26: 47 bpm"
+    await coros.poll(cfg, store, fake.transport, NOW)
+    assert fake.daily_calls == 2
+    now = coros_fitness.latest(store, NOW.date())
+    assert now["vo2max"] == 52.4 and now["resting_hr"] == 47 and now["threshold_s_per_km"] == 260
+    assert now["predictions"] == {"half": 6450}
+    await coros.poll(cfg, store, fake.transport, NOW + timedelta(minutes=15))
+    assert fake.daily_calls == 2  # not again within three hours
+    await coros.poll(cfg, store, fake.transport, NOW + timedelta(hours=3))
+    assert fake.daily_calls == 4
+
+
+async def test_a_failing_daily_tool_is_no_error_and_an_unread_answer_logs_its_shape(
+        store, fake, cfg, caplog):
+    await signed_in(store, fake)
+    fake.fitness, fake.resting = None, "Your resting heart rate: n/a, measured 3 nights"
+    await coros.poll(cfg, store, fake.transport, NOW)
+    assert coros.status(store)["error"] is None
+    assert "Your resting heart rate: n/a, measured # nights" in caplog.text
+    assert " 3 nights" not in caplog.text

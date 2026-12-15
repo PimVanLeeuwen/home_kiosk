@@ -36,6 +36,10 @@ specific to that setup. The overview is in the [README](../README.md).
   COROS allows 50 FIT files a day; the hub only downloads a day's files when that day's list
   changed. "COROS asks to sign in again" in Settings means the sign-in was withdrawn or ran
   out: connect again.
+  Every 3 hours the hub also reads COROS's daily figures (resting heart rate, VO2max,
+  threshold pace, race predictions); Settings shows what it read. A line "coros: ... answer
+  not read; its shape: ..." in the collector log (digits masked) means COROS answered in a
+  form the reader does not know yet.
 - **Runna's plan** (M28) comes from its Calendar Sync: in Runna, Profile, Connected Apps &
   Devices, Connect Calendar, copy the feed's address into `RUNNA_ICS_URL` in `.env` (a
   `webcal://` address is fine) and keep `running.runna_feed` in the NAS's config. The hub reads
