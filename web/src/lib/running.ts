@@ -124,7 +124,42 @@ export interface RunningOverview {
   streets_at?: string | null
   /** This year's runs outside the home area, which "Your streets" leaves out. */
   runs_elsewhere?: number
+  /** The hub's load over both watches (COROS step 3b); null until COROS gave a resting heart rate and four weeks are in. */
+  load?: Load | null
+  /** COROS's VO2max and predicted race, each with its change over six weeks; null until COROS gave them. */
+  fitness?: Fitness | null
 }
+
+export interface Load {
+  /** The last 7 days against the 4 weeks' weekly average. */
+  ratio: number
+  word: 'easing off' | 'building' | 'high' | 'too much too soon'
+  week: number
+  weekly: number
+  runs: number
+  without_hr: number
+  resting_hr: number
+  max_hr: number
+}
+
+export interface Fitness {
+  vo2max: number | null
+  vo2max_change: number | null
+  race: { name: '5k' | '10k' | 'half' | 'marathon'; seconds: number; change_s: number | null } | null
+}
+
+const RACE_NAMES = { '5k': '5 km', '10k': '10 km', half: 'Half', marathon: 'Marathon' } as const
+
+/** "Half", "10 km": a predicted race's name. */
+export const raceName = (name: keyof typeof RACE_NAMES) => RACE_NAMES[name]
+
+/** "1,12", the load's ratio with two decimals. */
+export const ratioText = (ratio: number) =>
+  new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(ratio)
+
+/** "52,4", a VO2max with one decimal; with `signed`, "+1,5". */
+export const vo2Text = (value: number, signed = false) =>
+  new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: signed ? 'exceptZero' : 'auto' }).format(value)
 
 /** "10,4" (km), with one decimal. */
 export const km = (metres: number, digits = 1) =>

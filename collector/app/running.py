@@ -9,6 +9,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from . import running_load
 from .sources import runna, runs, streets
 from .store import Store
 
@@ -152,6 +153,9 @@ def overview(store: Store, zone: ZoneInfo, now: datetime) -> dict[str, Any]:
         "today": {"ran": ran_today,
                   "session": next((s for s in sessions if s["date"] == today.isoformat()), None)},
         "race": plan.get("race"),
+        # COROS step 3b: the hub's load over both watches, and COROS's fitness; None until known.
+        "load": running_load.load(store, today, lambda start: _local_day(start, zone)),
+        "fitness": running_load.fitness(store, today, plan.get("race")),
         # Your streets (step 5): when home's streets were fetched (None until asked for in
         # Settings), and this year's runs outside the home area, which its map leaves out.
         "streets_at": (home["streets"] or {}).get("fetched_at"),

@@ -63,6 +63,20 @@ test("a COROS run shows its watch, its form and its laps against Runna's steps",
   await expect(card.getByRole('columnheader', { name: 'Power' })).toBeVisible({ visible: !isMobile })
 })
 
+test('the load and COROS fitness show as tiles on Running and the load on the Home card', async ({ page }) => {
+  const load = { ratio: 1.12, word: 'building', week: 320, weekly: 286, runs: 11, without_hr: 0, resting_hr: 48, max_hr: 189 }
+  const fitness = { vo2max: 52.4, vo2max_change: 1.5, race: { name: 'half', seconds: 6450, change_s: -130 } }
+  await page.route('**/api/runs/overview', (r) => r.fulfill({ json: { ...OVERVIEW, load, fitness } }))
+  await page.goto('/')
+  await expect(page.getByRole('region', { name: 'Today: Threshold Intervals' })).toContainText('Load this week 1,12, building')
+
+  await page.goto('/now/running')
+  const tiles = page.getByRole('region', { name: 'Load and fitness' })
+  await expect(tiles.getByRole('region', { name: 'Load' })).toContainText('1,12')
+  await expect(tiles.getByRole('region', { name: 'VO2max' })).toContainText('+1,5 in 6 weeks')
+  await expect(tiles.getByRole('region', { name: 'Half predicted' })).toContainText('2:10 faster in 6 weeks')
+})
+
 test("Home's streets are fetched in Settings and show under the year, with the runs elsewhere counted", async ({ page }) => {
   let fetched: string | null = null
   const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')

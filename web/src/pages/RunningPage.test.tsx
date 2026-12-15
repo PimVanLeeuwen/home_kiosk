@@ -31,6 +31,21 @@ describe('RunningPage', () => {
     expect(bests).toHaveTextContent('23:41')
     expect(bests).toHaveTextContent('21,4 km')
     expect(screen.getByText('Rest day')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Load and fitness' })).not.toBeInTheDocument()
+  })
+
+  it('shows the load and COROS fitness as a second row of tiles', async () => {
+    stubApi({
+      '/api/runs/overview': overview({
+        load: { ratio: 1.12, word: 'building', week: 320, weekly: 286, runs: 11, without_hr: 0, resting_hr: 48, max_hr: 189 },
+        fitness: { vo2max: 52.4, vo2max_change: 1.5, race: { name: 'half', seconds: 6450, change_s: -130 } },
+      }),
+    })
+    renderRoute('/now/running')
+    const row = await screen.findByRole('region', { name: 'Load and fitness' })
+    expect(row).toHaveTextContent('1,12')
+    expect(row).toHaveTextContent('52,4')
+    expect(row).toHaveTextContent('1:47:30')
   })
 
   it("lays the last run over its area's streets once they are fetched", async () => {

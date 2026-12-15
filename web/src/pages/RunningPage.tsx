@@ -1,4 +1,5 @@
 import { PageHeader } from '../components/PageHeader'
+import { FitnessTiles } from '../components/running/FitnessTiles'
 import { LapsCard } from '../components/running/LapsCard'
 import { RouteArt } from '../components/running/RouteArt'
 import { SessionShape } from '../components/running/SessionShape'
@@ -65,6 +66,7 @@ export function RunningPage() {
             <StatTile title="Streak" figure={`${t.streak_weeks} ${t.streak_weeks === 1 ? 'week' : 'weeks'}`} sub="with 3 runs or more" />
             <StatTile title="This year" figure={`${km(t.year_m, 0)} km`} sub={`${t.runs_this_year} ${t.runs_this_year === 1 ? 'run' : 'runs'}`} />
           </StatTiles>
+          <FitnessTiles load={data.load} fitness={data.fitness} />
 
           <div className="grid gap-3.5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-5">
             {last ? (

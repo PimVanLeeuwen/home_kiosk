@@ -1796,6 +1796,17 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
     half and marathon. COROS documents no example answer, so the reader finds the figures by
     name in text or JSON (camelCase keys read as words); an answer it cannot read is logged
     by its shape with every digit masked. Settings, Running shows what was read.
+  - Step 3b done 2026-12-15 (`app/running_load.py`): each run's load is its Banister TRIMP from
+    its heart rate over time (each sample weighted by the time to the next, a pause counted as
+    5 minutes at most; a run with only an average uses that), against COROS's newest resting
+    heart rate (within 30 days) and the highest heart rate in a run over the past year. The
+    load is the last 7 days against the 4 weeks' weekly average: under 0.8 "easing off", to 1.3
+    "building", to 1.5 "high", above "too much too soon". No load without COROS's resting heart
+    rate or with runs only in the last week; a run without heart rate is left out and counted.
+    The Running page gets a second row of tiles (Load, VO2max and the predicted race, each
+    with its change over six weeks; the race is Runna's race distance when COROS predicts it,
+    else the half), each shown once its figures are in; the Home card adds "Load this week
+    1,12, building".
   - Step 1d done 2026-12-14: a COROS card above the streets in Settings, Running
     (`CorosSettings.tsx`): Connect COROS (since the switch: to COROS's login and back), then when
     it last looked, the last new run and how many came from COROS, with Look for new runs and
