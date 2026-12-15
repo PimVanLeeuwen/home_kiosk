@@ -2,6 +2,9 @@
 
 const LOCALE = 'nl-NL'
 
+/** Seconds a km a rep may be off its target and still count as on it. */
+export const ON_TARGET_S = 5
+
 /** A route point: latitude, longitude and the pace since the point before (seconds per km). */
 export type RoutePoint = [number, number, number | null]
 
@@ -128,6 +131,18 @@ export interface RunningOverview {
   load?: Load | null
   /** COROS's VO2max and predicted race, each with its change over six weeks; null until COROS gave them. */
   fitness?: Fitness | null
+  /** COROS's VO2max and threshold pace by week, and easy pace at one heart rate (both watches); null while there is nothing to draw. */
+  trend?: Trend | null
+}
+
+export interface Trend {
+  /** The Monday the half year starts. */
+  since: string
+  /** [monday, value], oldest first: each week's last figure. */
+  vo2max: [string, number][]
+  threshold: [string, number][]
+  /** Each week's median pace (seconds a km) of the runs at `bpm`, with how many runs. */
+  easy: { bpm: number; weeks: [string, number, number][] } | null
 }
 
 export interface Load {
@@ -140,6 +155,8 @@ export interface Load {
   without_hr: number
   resting_hr: number
   max_hr: number
+  /** The last 42 days, oldest first: fitness and fatigue (exponential averages over 42 and 7 days) and each day's load. */
+  chart?: { fitness: number[]; fatigue: number[]; day: number[] }
 }
 
 export interface Fitness {
@@ -157,9 +174,11 @@ export const raceName = (name: keyof typeof RACE_NAMES) => RACE_NAMES[name]
 export const ratioText = (ratio: number) =>
   new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(ratio)
 
-/** "52,4", a VO2max with one decimal; with `signed`, "+1,5". */
+/** "52,4", a VO2max with one decimal; with `signed`, "+1,5" or "−0,8" (a true minus). */
 export const vo2Text = (value: number, signed = false) =>
-  new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: signed ? 'exceptZero' : 'auto' }).format(value)
+  new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: signed ? 'exceptZero' : 'auto' })
+    .format(value)
+    .replace('-', '−')
 
 /** "10,4" (km), with one decimal. */
 export const km = (metres: number, digits = 1) =>

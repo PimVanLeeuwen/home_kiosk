@@ -47,6 +47,7 @@ class FakeCoros:
         self.as_events = False
         self.in_progress = False
         self.mcp_error = False
+        self.refuse_empty = False  # as COROS may: no files to download is an error
         self.refuse_registration = False
         # How COROS registers the hub: as it asks (None), or with a secret sent one of two
         # ways, whatever it asked.
@@ -163,6 +164,9 @@ class FakeCoros:
             return {"content": [{"type": "text", "text": listed}]}
         assert name == "downloadActivityFitFiles"
         self.downloads += 1
+        if self.refuse_empty and not files:
+            return {"isError": True, "content": [{"type": "text", "text":
+                    "No activity found between 20261024 and 20261024"}]}
         if self.in_progress:
             return {"content": [{"type": "text", "text": "This activity is still in progress; "
                                  "the FIT file is available after it ends."}]}
@@ -313,7 +317,25 @@ async def test_a_failing_tool_is_kept_as_the_reason(store, fake, cfg):
     await signed_in(store, fake)
     fake.mcp_error = True
     assert await coros.poll(cfg, store, fake.transport, NOW) == {"kept": 0, "files": 0}
-    assert coros.status(store)["error"] == "querySportRecords failed"
+    assert coros.status(store)["error"] == "querySportRecords failed: quota"
+
+
+async def test_a_day_coros_gives_no_files_for_is_skipped_not_the_polls_error(
+        store, fake, cfg, caplog):
+    await signed_in(store, fake)
+    fake.refuse_empty = True
+    fake.fitness, fake.resting = "VO2max: 52.4", None
+    fake.days[DAY] = ("1. Run", [fit_file()])
+    assert await coros.poll(cfg, store, fake.transport, NOW) == {"kept": 1, "files": 1}
+    status = coros.status(store)
+    assert status["error"] is None
+    assert [d["vo2max"] for d in coros_fitness.days(store, NOW.date())] == [52.4]
+    # COROS's reason is logged with its digits masked.
+    assert "No activity found between ######## and ########" in caplog.text
+    # The refused days are not asked again until their list changes.
+    downloads = fake.downloads
+    await coros.poll(cfg, store, fake.transport, NOW + timedelta(minutes=15))
+    assert fake.downloads == downloads
 
 
 async def test_not_signed_in_asks_nothing(store, fake, cfg):

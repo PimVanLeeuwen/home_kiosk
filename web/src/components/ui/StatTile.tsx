@@ -10,6 +10,9 @@ interface Props {
   figure: ReactNode
   /** A line under the figure. */
   sub?: ReactNode
+  /** A short word or change beside the figure, small and in its own tone ("+1,5 in 6 wk"). */
+  beside?: ReactNode
+  besideTone?: Tone
   /** The figure in a state's colour (a loss, a problem). */
   tone?: Tone
   /** Below: a small chart, dots, a short list. */
@@ -17,7 +20,7 @@ interface Props {
 }
 
 /** One of a page's headline numbers: a cell with a label, a large light figure and what goes with it. */
-export function StatTile({ title, figure, sub, tone, children }: Props) {
+export function StatTile({ title, figure, sub, beside, besideTone = 'up', tone, children }: Props) {
   return (
     <Card title={title} padding="tile">
       <div
@@ -25,6 +28,11 @@ export function StatTile({ title, figure, sub, tone, children }: Props) {
         className="-mt-2 text-stat leading-tight font-medium tracking-[-0.035em] md:text-page"
       >
         {typeof figure === 'number' ? <AnimatedNumber value={figure} /> : figure}
+        {beside != null && (
+          <span style={{ color: TONE_COLOR[besideTone] }} className="ml-2 align-baseline text-small font-medium tracking-normal">
+            {beside}
+          </span>
+        )}
       </div>
       {sub && <p className="mt-0.5 text-small text-muted">{sub}</p>}
       {children}

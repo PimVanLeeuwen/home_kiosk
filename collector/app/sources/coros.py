@@ -50,6 +50,7 @@ POLL_MINUTES = 15
 DAYS = 3  # today and the two days before: a run that syncs late is still found
 RENEW_BEFORE = timedelta(days=2)
 IN_PROGRESS = "still in progress"
+REASON_CHARS = 160  # of COROS's reason when a tool fails, for Settings and the log
 PROTOCOL = "2025-06-18"
 
 # What stays when disconnecting: the hub's registration at COROS, and where COROS is.
@@ -331,7 +332,9 @@ class Mcp:
     async def call(self, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
         result = await self._send("tools/call", {"name": tool, "arguments": arguments})
         if result.get("isError"):
-            raise CorosError(f"{tool} failed")
+            # COROS's own reason, short and with its digits masked (it may name a figure).
+            reason = " ".join(coros_fitness.masked(text_of(result)).split())[:REASON_CHARS]
+            raise CorosError(f"{tool} failed" + (f": {reason}" if reason else ""))
         return result
 
 
@@ -387,8 +390,16 @@ async def poll(cfg: dict[str, Any], store: Store,
                 digest = hashlib.sha256(listed.encode()).hexdigest()
                 if seen.get(day) == digest:
                     continue
-                got = await mcp.call("downloadActivityFitFiles",
-                                     {"startDate": day, "endDate": day, "limit": 10})
+                try:
+                    got = await mcp.call("downloadActivityFitFiles",
+                                         {"startDate": day, "endDate": day, "limit": 10})
+                except CorosError as exc:
+                    # A day COROS gives no files for (no run in it, say) is not the poll's
+                    # error: the other days and the daily figures still count. It is looked
+                    # at again once its list changes, so a refusal never uses up the 50.
+                    log.warning("coros: no FIT files for %s: %s", day, exc)
+                    seen[day] = digest
+                    continue
                 files = await fit_files(http, got)
                 kept = _keep_all(store, files, now)
                 counts["files"] += len(files)

@@ -6,19 +6,27 @@ const LOAD: Load = { ratio: 1.12, word: 'building', week: 320, weekly: 286, runs
 const FITNESS: Fitness = { vo2max: 52.4, vo2max_change: 1.5, race: { name: 'half', seconds: 6450, change_s: -130 } }
 
 describe('FitnessTiles', () => {
-  it('shows the load, VO2max and the predicted race with their six-week change', () => {
+  it('shows the load, VO2max and the predicted race with the word or change beside each, in its colour', () => {
     render(<FitnessTiles load={LOAD} fitness={FITNESS} />)
-    const row = screen.getByRole('region', { name: 'Load and fitness' })
+    expect(screen.getByRole('region', { name: 'Load and fitness' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Load' })).toHaveTextContent('1,12building')
-    expect(screen.getByRole('region', { name: 'VO2max' })).toHaveTextContent('52,4+1,5 in 6 weeks')
-    expect(screen.getByRole('region', { name: 'Half predicted' })).toHaveTextContent('1:47:302:10 faster in 6 weeks')
-    expect(row).toBeInTheDocument()
+    expect(screen.getByText('building')).toHaveStyle({ color: 'var(--color-up)' })
+    expect(screen.getByRole('region', { name: 'VO2max' })).toHaveTextContent('52,4+1,5 in 6 wk')
+    expect(screen.getByText('+1,5 in 6 wk')).toHaveStyle({ color: 'var(--color-up)' })
+    expect(screen.getByRole('region', { name: 'Half predicted' })).toHaveTextContent('1:47:30−2:10 in 6 wk')
+    expect(screen.getByText('−2:10 in 6 wk')).toHaveStyle({ color: 'var(--color-up)' })
   })
 
-  it('says how many runs had no heart rate, and shows only what is in', () => {
-    render(<FitnessTiles load={{ ...LOAD, ratio: 1.6, word: 'too much too soon', without_hr: 1 }} fitness={{ vo2max: 51, vo2max_change: null, race: null }} />)
-    expect(screen.getByRole('region', { name: 'Load' })).toHaveTextContent('1,60too much too soon · 1 run without heart rate')
-    expect(screen.getByRole('region', { name: 'VO2max' })).toHaveTextContent('51,0from COROS')
+  it('marks a worse change and a heavy load, says how many runs had no heart rate, and shows only what is in', () => {
+    render(
+      <FitnessTiles
+        load={{ ...LOAD, ratio: 1.6, word: 'too much too soon', without_hr: 1 }}
+        fitness={{ vo2max: 51, vo2max_change: -0.8, race: null }}
+      />,
+    )
+    expect(screen.getByRole('region', { name: 'Load' })).toHaveTextContent('1,60too much too soon1 run without heart rate')
+    expect(screen.getByText('too much too soon')).toHaveStyle({ color: 'var(--color-down)' })
+    expect(screen.getByText('−0,8 in 6 wk')).toHaveStyle({ color: 'var(--color-down)' })
     expect(screen.queryByRole('region', { name: /predicted/ })).not.toBeInTheDocument()
   })
 

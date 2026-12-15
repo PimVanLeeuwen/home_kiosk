@@ -28,6 +28,10 @@ RESTING_BACK = 30     # COROS's newest resting heart rate within this many days
 GAP_CAP_S = 300       # a gap between heart-rate samples counts as at most this long (a pause)
 MIN_RESERVE = 20      # beats between resting and maximum, or the figures make no sense
 CHANGE_DAYS = 42      # fitness changes are against six weeks before
+CHART_DAYS = 42       # the load chart: fitness and fatigue over six weeks
+FITNESS_DAYS = 42     # fitness: the daily load's slow average (exponential)
+FATIGUE_DAYS = 7      # fatigue: its quick one
+WARM_DAYS = CHART_DAYS + FITNESS_DAYS  # the averages start this far back, so they have settled
 # Acute against chronic: under 0.8 the load is easing off, up to 1.3 it builds safely, above
 # 1.5 it rises faster than the body is used to.
 WORDS = ((0.8, "easing off"), (1.3, "building"), (1.5, "high"), (math.inf, "too much too soon"))
@@ -62,11 +66,11 @@ def trimp(duration_s: float | None, avg_hr: float | None, heart: list[list[float
 
 
 def _year(store: Store, today: date) -> list[dict[str, Any]]:
-    """The past year's runs, newest first, with their heart rate over time for the last four
-    weeks only (the rest for the maximum alone); no routes."""
+    """The past year's runs, newest first, with their heart rate over time for the chart's
+    days only (the rest for the maximum alone); no routes."""
     runs.ensure_tables(store)
     year = (today - timedelta(days=MAX_HR_DAYS)).isoformat()
-    month = (today - timedelta(days=CHRONIC_DAYS + 1)).isoformat()  # a day spare for the zone
+    month = (today - timedelta(days=WARM_DAYS + 1)).isoformat()  # a day spare for the zone
     with store.connect() as conn:
         rows = conn.execute("SELECT start, duration_s, avg_hr, max_hr, CASE WHEN start >= ? "
                             "THEN heart ELSE '[]' END AS heart FROM run WHERE start >= ? "
@@ -94,11 +98,16 @@ def load(store: Store, today: date,
     acute_from = today - timedelta(days=ACUTE_DAYS - 1)
     acute = chronic = earlier = 0.0
     counted = without = 0
+    daily: dict[date, float] = {}
     for r in year:
         day = day_of(r["start"])
-        if not first <= day <= today:
+        if day > today or (today - day).days >= WARM_DAYS:
             continue
         one = trimp(r["duration_s"], r["avg_hr"], r["heart"], rest, top)
+        if one is not None:
+            daily[day] = daily.get(day, 0.0) + one
+        if day < first:
+            continue
         if one is None:
             without += 1
             continue
@@ -113,7 +122,24 @@ def load(store: Store, today: date,
     weekly = chronic / (CHRONIC_DAYS / 7)
     ratio = round(acute / weekly, 2)
     return {"ratio": ratio, "word": word(ratio), "week": round(acute), "weekly": round(weekly),
-            "runs": counted, "without_hr": without, "resting_hr": rest, "max_hr": top}
+            "runs": counted, "without_hr": without, "resting_hr": rest, "max_hr": top,
+            "chart": chart(daily, today)}
+
+
+def chart(daily: dict[date, float], today: date) -> dict[str, list[float]]:
+    """Fitness and fatigue for each of the last six weeks' days, oldest first, and each day's
+    load: exponential averages of the daily load over 42 and 7 days (Banister's model)."""
+    fit = tired = 0.0
+    out: dict[str, list[float]] = {"fitness": [], "fatigue": [], "day": []}
+    for back in range(WARM_DAYS - 1, -1, -1):
+        one = daily.get(today - timedelta(days=back), 0.0)
+        fit += (one - fit) / FITNESS_DAYS
+        tired += (one - tired) / FATIGUE_DAYS
+        if back < CHART_DAYS:
+            out["fitness"].append(round(fit, 1))
+            out["fatigue"].append(round(tired, 1))
+            out["day"].append(round(one))
+    return out
 
 
 def _race(race: dict[str, Any] | None, predictions: dict[str, int]) -> str | None:

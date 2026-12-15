@@ -39,6 +39,7 @@ describe('RunningPage', () => {
       '/api/runs/overview': overview({
         load: { ratio: 1.12, word: 'building', week: 320, weekly: 286, runs: 11, without_hr: 0, resting_hr: 48, max_hr: 189 },
         fitness: { vo2max: 52.4, vo2max_change: 1.5, race: { name: 'half', seconds: 6450, change_s: -130 } },
+        trend: { since: '2026-06-22', vo2max: [['2026-11-30', 51.2], ['2026-12-14', 52.4]], threshold: [], easy: null },
       }),
     })
     renderRoute('/now/running')
@@ -46,6 +47,7 @@ describe('RunningPage', () => {
     expect(row).toHaveTextContent('1,12')
     expect(row).toHaveTextContent('52,4')
     expect(row).toHaveTextContent('1:47:30')
+    expect(screen.getByRole('region', { name: 'Fitness' })).toHaveTextContent('51,2 to 52,4')
   })
 
   it("lays the last run over its area's streets once they are fetched", async () => {

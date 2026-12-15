@@ -1,25 +1,26 @@
 import { clock, raceName, ratioText, vo2Text, type Fitness, type Load } from '../../lib/running'
+import type { Tone } from '../ui/tones'
 import { StatTile, StatTiles } from '../ui/StatTile'
 
-const SIX_WEEKS = 'in 6 weeks'
+const SIX_WEEKS = 'in 6 wk'
 
-function loadSub(load: Load): string {
-  const missing = load.without_hr ? ` · ${load.without_hr} ${load.without_hr === 1 ? 'run' : 'runs'} without heart rate` : ''
-  return `${load.word}${missing}`
-}
+const LOAD_TONE: Record<Load['word'], Tone> = { 'easing off': 'muted', building: 'up', high: 'warn', 'too much too soon': 'down' }
 
-function raceSub(change: number | null): string | undefined {
-  if (change == null) return undefined
-  if (change === 0) return `the same ${SIX_WEEKS}`
-  return `${clock(Math.abs(change))} ${change < 0 ? 'faster' : 'slower'} ${SIX_WEEKS}`
+/** A change over six weeks beside its figure: green when better, red when worse. */
+function change(value: number | null, text: string, better: boolean): { beside?: string; besideTone?: Tone } {
+  if (value == null) return {}
+  if (value === 0) return { beside: `same ${SIX_WEEKS}`, besideTone: 'muted' }
+  return { beside: `${text} ${SIX_WEEKS}`, besideTone: better ? 'up' : 'down' }
 }
 
 /**
  * Load, VO2max and the predicted race (plan.md M28, COROS step 3b): the hub's load over both
- * watches, and COROS's own fitness. Each tile shows once its figures are in; none, no row.
+ * watches, and COROS's own fitness, each with its word or change beside it as in the mockup.
+ * Each tile shows once its figures are in; none, no row.
  */
 export function FitnessTiles({ load, fitness }: { load?: Load | null; fitness?: Fitness | null }) {
   const vo2 = fitness?.vo2max
+  const vo2Change = fitness?.vo2max_change ?? null
   const race = fitness?.race
   const count = [load, vo2 != null ? vo2 : null, race].filter((t) => t != null).length
   if (!count) return null
@@ -29,18 +30,27 @@ export function FitnessTiles({ load, fitness }: { load?: Load | null; fitness?: 
         <StatTile
           title="Load"
           figure={ratioText(load.ratio)}
-          tone={load.word === 'too much too soon' ? 'down' : load.word === 'high' ? 'warn' : undefined}
-          sub={<span title="The last 7 days against the weekly average of the last 4 weeks, from each run's heart rate">{loadSub(load)}</span>}
+          beside={load.word}
+          besideTone={LOAD_TONE[load.word]}
+          sub={load.without_hr ? `${load.without_hr} ${load.without_hr === 1 ? 'run' : 'runs'} without heart rate` : 'last 7 days against 4 weeks'}
         />
       )}
       {vo2 != null && (
         <StatTile
           title="VO2max"
           figure={vo2Text(vo2)}
-          sub={fitness?.vo2max_change != null ? (fitness.vo2max_change ? `${vo2Text(fitness.vo2max_change, true)} ${SIX_WEEKS}` : `the same ${SIX_WEEKS}`) : 'from COROS'}
+          {...change(vo2Change, vo2Change != null ? vo2Text(vo2Change, true) : '', (vo2Change ?? 0) > 0)}
+          sub="from COROS"
         />
       )}
-      {race && <StatTile title={`${raceName(race.name)} predicted`} figure={clock(race.seconds)} sub={raceSub(race.change_s) ?? 'from COROS'} />}
+      {race && (
+        <StatTile
+          title={`${raceName(race.name)} predicted`}
+          figure={clock(race.seconds)}
+          {...change(race.change_s, race.change_s != null ? `${race.change_s < 0 ? '−' : '+'}${clock(Math.abs(race.change_s))}` : '', (race.change_s ?? 0) < 0)}
+          sub="from COROS"
+        />
+      )}
     </StatTiles>
   )
 }

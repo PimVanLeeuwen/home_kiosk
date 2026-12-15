@@ -112,3 +112,21 @@ def test_fitness_without_six_weeks_before_has_no_change(store):
 def test_the_overview_carries_both(store):
     view = running.overview(store, ZONE, NOW)
     assert view["load"] is None and view["fitness"] is None
+
+
+def test_the_chart_has_fitness_and_fatigue_over_six_weeks(store):
+    keep_runs(store, [date(2026, 10, 12), date(2026, 10, 14), date(2026, 10, 16),
+                      date(2026, 10, 27), date(2026, 10, 29)])
+    resting(store)
+    chart = running_load.load(store, TODAY, day_of)["chart"]
+    assert len(chart["fitness"]) == len(chart["fatigue"]) == len(chart["day"]) == 42
+    assert chart["day"][-1] > 0 and chart["day"][-2] == 0  # today's run, none yesterday
+    # Fatigue answers quickly, fitness slowly: after today's run fatigue is the higher one.
+    assert chart["fatigue"][-1] > chart["fitness"][-1] > 0
+    assert chart["fitness"][0] == 0  # nothing yet six weeks ago
+
+
+def test_the_averages_by_hand():
+    today = date(2026, 10, 29)
+    chart = running_load.chart({today: 70.0}, today)
+    assert chart["fatigue"][-1] == 10.0 and chart["fitness"][-1] == round(70 / 42, 1)

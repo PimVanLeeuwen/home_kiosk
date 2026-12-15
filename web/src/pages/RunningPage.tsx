@@ -1,6 +1,8 @@
 import { PageHeader } from '../components/PageHeader'
+import { FitnessCard } from '../components/running/FitnessCard'
 import { FitnessTiles } from '../components/running/FitnessTiles'
 import { LapsCard } from '../components/running/LapsCard'
+import { LoadCard } from '../components/running/LoadCard'
 import { RouteArt } from '../components/running/RouteArt'
 import { SessionShape } from '../components/running/SessionShape'
 import { StreetsCard } from '../components/running/StreetsCard'
@@ -165,9 +167,11 @@ export function RunningPage() {
                   ))}
                 </dl>
               </Card>
+              <LoadCard load={data.load} />
             </div>
           </div>
           {last && <LapsCard run={last} />}
+          <FitnessCard trend={data.trend} />
           <StreetsCard data={data} />
           {data.stale && <StaleNote>Runna's plan is the last one read.</StaleNote>}
         </>

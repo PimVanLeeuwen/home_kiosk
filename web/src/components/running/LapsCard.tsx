@@ -1,9 +1,7 @@
 import { cn } from '../../lib/cn'
-import { clock, km, pace, strideText, type LastRun, type Lap } from '../../lib/running'
+import { clock, km, ON_TARGET_S, pace, strideText, type LastRun, type Lap } from '../../lib/running'
 import { Card } from '../ui/Card'
-
-/** Seconds a km a rep may be off its target and still count as on it. */
-const ON_TARGET_S = 5
+import { RepCapsules } from './RepCapsules'
 
 /**
  * The last run's laps (COROS runs, plan.md M28 step 2): each with its pace, heart rate and form,
@@ -17,6 +15,7 @@ export function LapsCard({ run }: { run: LastRun }) {
   const hasPower = laps.some((l) => l.power_w != null)
   return (
     <Card title="Laps" note={run.laps_matched && run.session ? `against Runna's ${run.session}` : `${laps.length} laps`}>
+      {run.laps_matched && <RepCapsules laps={laps} />}
       <div className="-mx-1 overflow-x-auto">
         <table className="w-full text-small tabular-nums">
           <caption className="sr-only">The laps of the last run{run.laps_matched ? ", with Runna's target pace" : ''}</caption>

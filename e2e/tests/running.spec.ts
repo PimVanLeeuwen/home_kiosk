@@ -63,18 +63,25 @@ test("a COROS run shows its watch, its form and its laps against Runna's steps",
   await expect(card.getByRole('columnheader', { name: 'Power' })).toBeVisible({ visible: !isMobile })
 })
 
-test('the load and COROS fitness show as tiles on Running and the load on the Home card', async ({ page }) => {
-  const load = { ratio: 1.12, word: 'building', week: 320, weekly: 286, runs: 11, without_hr: 0, resting_hr: 48, max_hr: 189 }
+test('the load, COROS fitness and the fitness trend show on Running, and the load on the Home card', async ({ page }) => {
+  const load = { ratio: 1.12, word: 'building', week: 320, weekly: 286, runs: 11, without_hr: 0, resting_hr: 48, max_hr: 189,
+    chart: { fitness: Array.from({ length: 42 }, (_, i) => 20 + i / 4), fatigue: Array.from({ length: 42 }, (_, i) => 18 + i / 2), day: Array(42).fill(0) } }
   const fitness = { vo2max: 52.4, vo2max_change: 1.5, race: { name: 'half', seconds: 6450, change_s: -130 } }
-  await page.route('**/api/runs/overview', (r) => r.fulfill({ json: { ...OVERVIEW, load, fitness } }))
+  const trend = { since: '2026-06-22', vo2max: [['2026-11-02', 49.6], ['2026-11-30', 51.2], ['2026-12-14', 52.4]], threshold: [['2026-12-14', 268]],
+    easy: { bpm: 140, weeks: [['2026-07-06', 348, 2], ['2026-10-05', 340, 1], ['2026-12-14', 331, 2]] } }
+  await page.route('**/api/runs/overview', (r) => r.fulfill({ json: { ...OVERVIEW, load, fitness, trend } }))
   await page.goto('/')
   await expect(page.getByRole('region', { name: 'Today: Threshold Intervals' })).toContainText('Load this week 1,12, building')
 
   await page.goto('/now/running')
   const tiles = page.getByRole('region', { name: 'Load and fitness' })
   await expect(tiles.getByRole('region', { name: 'Load' })).toContainText('1,12')
-  await expect(tiles.getByRole('region', { name: 'VO2max' })).toContainText('+1,5 in 6 weeks')
-  await expect(tiles.getByRole('region', { name: 'Half predicted' })).toContainText('2:10 faster in 6 weeks')
+  await expect(tiles.getByRole('region', { name: 'VO2max' })).toContainText('+1,5 in 6 wk')
+  await expect(tiles.getByRole('region', { name: 'Half predicted' })).toContainText('−2:10 in 6 wk')
+  await expect(page.getByRole('img', { name: /Fitness and fatigue over six weeks/ })).toBeVisible()
+  const fit = page.getByRole('region', { name: 'Fitness', exact: true })
+  await expect(fit.getByRole('img', { name: /Easy pace at 140 bpm by week, 5:48 to 5:31/ })).toBeVisible()
+  await expect(fit).toContainText('Threshold pace 4:28 /km')
 })
 
 test("Home's streets are fetched in Settings and show under the year, with the runs elsewhere counted", async ({ page }) => {

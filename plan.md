@@ -1807,6 +1807,23 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
     with its change over six weeks; the race is Runna's race distance when COROS predicts it,
     else the half), each shown once its figures are in; the Home card adds "Load this week
     1,12, building".
+  - Step 3c done 2026-12-15 (`app/running_trend.py`): a Fitness card on the Running page over
+    the last 26 weeks: COROS's VO2max as each week's last figure, its newest threshold pace,
+    and the hub's easy pace at one heart rate from both watches (outdoor runs of 3 km or more
+    whose average is within 5 beats of the half year's first quartile of the runs' averages,
+    to 5 beats; each week's median pace, faster drawn higher). Easy pace needs no COROS, so
+    it shows from the Apple Watch's runs already; the card hides while there is nothing to draw.
+  - Watch arrived 2026-12-15 (no run yet): COROS refused `downloadActivityFitFiles` for a day
+    and that stopped the whole poll. A day COROS gives no files for is now logged with COROS's
+    reason (digits masked) and skipped until its list changes; the other days and the daily
+    figures still count, and a failing tool's reason shows in Settings.
+  - Visuals brought closer to the mockup 2026-12-15 (owner's choice): the tiles carry their
+    word or six-week change beside the figure in colour; above the laps of a session that
+    matched Runna's steps, each rep as a glowing capsule against its target lane (green on it,
+    blue faster, amber slower; rests as dots); a Load card with fitness and fatigue over six
+    weeks (Banister's 42- and 7-day averages of the daily load, drawn as three-day averages,
+    the gap glowing amber where fatigue is above); the Fitness card's lines as smooth glowing
+    curves with their caption on the chart (`TrendChart`).
   - Step 1d done 2026-12-14: a COROS card above the streets in Settings, Running
     (`CorosSettings.tsx`): Connect COROS (since the switch: to COROS's login and back), then when
     it last looked, the last new run and how many came from COROS, with Look for new runs and
