@@ -18,7 +18,7 @@ from typing import Any
 
 from fastapi import APIRouter, Request
 
-from . import config, phone_widgets, running
+from . import config, phone_widgets, running, sleep
 from .news import headlines
 from .security import host_name
 from .sources import runs
@@ -27,7 +27,8 @@ log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/widget")
 
 # The hub's pages a widget's tap opens (web/src/lib/paths.ts).
-PAGES = {"running": "/now/running", "news": "/read/news", "portfolio": "/money/portfolio"}
+PAGES = {"running": "/now/running", "sleep": "/now/sleep", "news": "/read/news",
+         "portfolio": "/money/portfolio"}
 
 
 def origin(request: Request) -> str:
@@ -89,3 +90,16 @@ def spotlight_widget(request: Request) -> dict[str, Any]:
     cached = request.app.state.store.get_cache("spotlight")
     return _safe("spotlight", lambda: phone_widgets.spotlight(cached, link),
                  lambda: phone_widgets.empty(symbol=None, history=[], url=link))
+
+
+@router.get("/sleep")
+def sleep_widget(request: Request) -> dict[str, Any]:
+    store, zone = request.app.state.store, config.zone(request.app.state.config)
+    link = origin(request) + PAGES["sleep"]
+
+    def build() -> dict[str, Any]:
+        now = datetime.now(UTC)
+        view = sleep.view(store, now.astimezone(zone).date(), now)
+        return phone_widgets.sleep(view, zone, link)
+
+    return _safe("sleep", build, lambda: phone_widgets.empty(lastNight=None, nights=[], url=link))

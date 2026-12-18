@@ -134,7 +134,7 @@ to become the app. The Pi kiosk at `/kiosk/` is not part of the app.
 
 ## Home Screen widgets (Claude app)
 
-Widgets made in the Claude app on the phone read four small JSON answers from the hub, at
+Widgets made in the Claude app on the phone read five small JSON answers from the hub, at
 `https://<nas>.<tailnet>.ts.net/api/widget/<name>` (`collector/app/phone_widgets.py`):
 
 | Name | For |
@@ -143,13 +143,15 @@ Widgets made in the Claude app on the phone read four small JSON answers from th
 | `headlines` | the hub's headlines (one per group, at most 20), each with its topic, article link and picture |
 | `portfolio` | today, month, year and all-time change, 30 days as %, holdings by weight with today's change, the top 3 movers |
 | `spotlight` | the House panel's stock of the moment: share price over a year, today's and the year's change |
+| `sleep` | last night from COROS (score, time asleep and in bed, stage shares, bedtime and wake time, HRV, the stages with their minutes for a sleep chart), the last 14 nights and the week's average |
 
 They are GET only, need no key and answer from what the hub already holds, so they are fast and
 never wait on an outside service. There are no secrets to set: the Ghostfolio token and the rest
 stay in the NAS's `.env` as before. Every answer has `updatedAt` (Unix ms) and `stale`; before
 the hub has data, or if building an answer fails, it is still a 200, marked stale and empty. The
 portfolio and spotlight hold percentages and the share price only, never amounts; runs carry no
-route. Each item's `url` (and the top-level `url`) opens the article or the hub's own page.
+route. Sleep is read from COROS every half hour after waking until last night's score is in
+(`sources/coros_sleep.py`), kept on the NAS, and also served at `/api/sleep` for the hub. Each item's `url` (and the top-level `url`) opens the article or the hub's own page.
 
 Reachable only inside the tailnet, through tailscale serve; nothing is exposed beyond it. In the
 iPhone's Tailscale app, turn on VPN On Demand so the phone stays connected when widgets refresh

@@ -7,7 +7,8 @@ in SQLite), so an answer never waits on an outside service.
 
 The portfolio and the spotlight carry percentages only, never amounts or quantities:
 a widget sits on the Home Screen, where others can see it (as the desk panels, 2026-10-23).
-Runs carry no route: routes never leave the NAS (plan.md M28).
+Runs carry no route: routes never leave the NAS (plan.md M28). Sleep is a night's figures and
+stages only (sleep.py).
 """
 
 from __future__ import annotations
@@ -238,5 +239,58 @@ def spotlight(cached: dict[str, Any] | None, link: str) -> dict[str, Any]:
         "dayPct": _pct(cached.get("day_pct")),
         "yearPct": round((last / first - 1) * 100, 2) if first else None,
         "history": history,
+        "url": link,
+    }
+
+
+# --- sleep -----------------------------------------------------------------------------
+
+
+def local_ms(value: str | None, zone: ZoneInfo) -> int | None:
+    """A local "YYYY-MM-DD HH:MM" (COROS's sleep window) as Unix milliseconds."""
+    if not value:
+        return None
+    try:
+        return int(datetime.fromisoformat(value).replace(tzinfo=zone).timestamp() * 1000)
+    except ValueError:
+        return None
+
+
+def _stages(stages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """In order, each with its start as minutes after falling asleep: the hypnogram."""
+    out, at = [], 0
+    for s in stages:
+        out.append({"stage": s["stage"], "startMin": at, "minutes": s["minutes"]})
+        at += s["minutes"]
+    return out
+
+
+def sleep(view: dict[str, Any], zone: ZoneInfo, link: str) -> dict[str, Any]:
+    """Last night (or the newest night in), the nights before it and the week's average."""
+    last = view.get("last")
+    average = view.get("average") or {}
+    return {
+        "updatedAt": ms(view.get("as_of")),
+        "stale": bool(view.get("stale")),
+        "lastNight": {
+            "date": last["day"],
+            "isLastNight": last["last_night"],
+            "score": last["score"],
+            "asleepMin": last["asleep_min"],
+            "inBedMin": last["in_bed_min"],
+            "deepPct": last["deep_pct"],
+            "lightPct": last["light_pct"],
+            "remPct": last["rem_pct"],
+            "awakePct": last["awake_pct"],
+            "awakeMin": last["awake_min"],
+            "bedAt": local_ms(last["bed_at"], zone),
+            "wokeAt": local_ms(last["woke_at"], zone),
+            "hrvMs": last["hrv_ms"],
+            "stages": _stages(last["stages"]),
+        } if last else None,
+        "nights": [{"date": n["day"], "score": n["score"], "asleepMin": n["asleep_min"],
+                    "hrvMs": n["hrv_ms"]} for n in view.get("nights") or []],
+        "average": {"nights": average.get("nights", 0), "score": average.get("score"),
+                    "asleepMin": average.get("asleep_min"), "hrvMs": average.get("hrv_ms")},
         "url": link,
     }
