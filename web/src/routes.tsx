@@ -34,6 +34,7 @@ import { SavedPage } from './pages/SavedPage'
 import { SectionPage } from './pages/SectionPage'
 import { ServicesPage } from './pages/ServicesPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { SleepPage } from './pages/SleepPage'
 import { TailscalePage } from './pages/TailscalePage'
 import { TodosPage } from './pages/TodosPage'
 import { InboxPage } from './pages/InboxPage'
@@ -51,6 +52,7 @@ const PAGES: Record<string, ReactElement> = {
   [PATHS.outside]: <OutsidePage />,
   [PATHS.weather]: <WeatherPage />,
   [PATHS.running]: <RunningPage />,
+  [PATHS.sleep]: <SleepPage />,
   [PATHS.reminders]: <RemindersPage />,
   [PATHS.todos]: <TodosPage />,
   [PATHS.inbox]: <InboxPage />,

@@ -6,6 +6,7 @@ export const PATHS = {
   today: '/',
   weather: '/now/weather',
   running: '/now/running',
+  sleep: '/now/sleep',
   reminders: '/now/reminders',
   todos: '/now/todos',
   inbox: '/now/inbox',
