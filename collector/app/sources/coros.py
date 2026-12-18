@@ -34,7 +34,7 @@ import httpx
 
 from .. import config
 from ..store import Store
-from . import coros_fit, coros_fitness, runs
+from . import coros_fit, coros_fitness, coros_sleep, runs
 
 log = logging.getLogger(__name__)
 
@@ -414,6 +414,7 @@ async def poll(cfg: dict[str, Any], store: Store,
                 if IN_PROGRESS not in text_of(got).lower():
                     seen[day] = digest  # an activity still running: look again next time
             daily = await _daily(mcp, store, state, today, now)
+            sleep = await coros_sleep.read(_texts(mcp), store, state, today, now)
     except (CorosError, httpx.HTTPError) as exc:
         reason = str(exc) if isinstance(exc, CorosError) else f"no answer ({type(exc).__name__})"
         save(store, load(store) | {"error": reason, "last_poll": _iso(now)})
@@ -422,7 +423,7 @@ async def poll(cfg: dict[str, Any], store: Store,
     keep_days = {(today - timedelta(days=b)).strftime("%Y%m%d") for b in range(DAYS)}
     state = load(store) | {"seen": {d: h for d, h in seen.items() if d in keep_days},
                            "reader": READER,
-                           "last_poll": _iso(now), "error": None, **daily,
+                           "last_poll": _iso(now), "error": None, **daily, **sleep,
                            "runs_kept": load(store).get("runs_kept", 0) + counts["kept"]}
     if counts["kept"]:
         state["last_run"] = _iso(now)
@@ -452,6 +453,17 @@ async def _daily(mcp: Mcp, store: Store, state: dict[str, Any], today: date,
     coros_fitness.read_logged("resting heart rate", texts["resting"], bool(rest))
     coros_fitness.keep(store, today, fit, rest)
     return {"daily_at": _iso(now)}
+
+
+def _texts(mcp: Mcp) -> coros_sleep.Call:
+    """A tool's text, or an empty text for a tool that failed (logged, not the poll's error)."""
+    async def call(tool: str, arguments: dict[str, Any]) -> str:
+        try:
+            return text_of(await mcp.call(tool, arguments))
+        except CorosError as exc:
+            log.warning("coros: %s", exc)
+            return ""
+    return call
 
 
 def _keep_all(store: Store, files: list[bytes], now: datetime) -> int:

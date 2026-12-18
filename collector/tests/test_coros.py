@@ -59,6 +59,10 @@ class FakeCoros:
         self.resting: str | None = ""
         self.daily_calls = 0
         self.daily_args: dict[str, dict] = {}
+        # Sleep's answers by tool, as text; None makes the tool fail.
+        self.sleep: dict[str, str | None] = {"querySleepOverview": "", "querySleepStages": "",
+                                             "querySleepHrv": ""}
+        self.sleep_calls = 0
         self.transport = httpx.MockTransport(self.handle)
 
     def handle(self, request: httpx.Request) -> httpx.Response:
@@ -158,6 +162,12 @@ class FakeCoros:
             self.daily_calls += 1
             self.daily_args[name] = args
             text = self.fitness if name == "queryEvoLab" else self.resting
+            if text is None:
+                return {"isError": True, "content": [{"type": "text", "text": "no data"}]}
+            return {"content": [{"type": "text", "text": text}]}
+        if name in self.sleep:
+            self.sleep_calls += 1
+            text = self.sleep[name]
             if text is None:
                 return {"isError": True, "content": [{"type": "text", "text": "no data"}]}
             return {"content": [{"type": "text", "text": text}]}
