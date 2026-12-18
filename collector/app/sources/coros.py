@@ -54,6 +54,10 @@ REASON_CHARS = 160  # of COROS's reason when a tool fails, for Settings and the 
 # Raised when the hub reads COROS's answers or files differently: the days already looked at
 # are looked at once more, so a run the old reader dropped is still kept.
 READER = 2
+# The daily figures' tools. They replaced queryFitnessAssessmentOverview and
+# queryRestingHeartRate, which COROS's MCP no longer offered on 2026-12-18.
+DAILY = {"fitness": ("queryEvoLab", {"section": "overview"}),
+         "resting": ("queryDailyHealthData", {"metrics": "heartRate", "days": 7})}
 PROTOCOL = "2025-06-18"
 
 # What stays when disconnecting: the hub's registration at COROS, and where COROS is.
@@ -436,18 +440,16 @@ async def _daily(mcp: Mcp, store: Store, state: dict[str, Any], today: date,
             hours=coros_fitness.EVERY_HOURS):
         return {}
     texts = {}
-    for tool, arguments in (("queryFitnessAssessmentOverview", {}),
-                            ("queryRestingHeartRate", {"days": 7})):
+    for what, (tool, arguments) in DAILY.items():
         try:
-            texts[tool] = text_of(await mcp.call(tool, arguments))
+            texts[what] = text_of(await mcp.call(tool, arguments))
         except CorosError as exc:
             log.warning("coros: %s", exc)
-            texts[tool] = ""
-    fit = coros_fitness.fitness(texts["queryFitnessAssessmentOverview"])
-    rest = coros_fitness.resting(texts["queryRestingHeartRate"], today)
-    coros_fitness.read_logged("fitness", texts["queryFitnessAssessmentOverview"],
-                              any(v for v in fit.values()))
-    coros_fitness.read_logged("resting heart rate", texts["queryRestingHeartRate"], bool(rest))
+            texts[what] = ""
+    fit = coros_fitness.fitness(texts["fitness"])
+    rest = coros_fitness.resting(texts["resting"], today)
+    coros_fitness.read_logged("fitness", texts["fitness"], any(v for v in fit.values()))
+    coros_fitness.read_logged("resting heart rate", texts["resting"], bool(rest))
     coros_fitness.keep(store, today, fit, rest)
     return {"daily_at": _iso(now)}
 

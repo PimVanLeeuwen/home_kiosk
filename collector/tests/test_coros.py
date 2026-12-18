@@ -58,6 +58,7 @@ class FakeCoros:
         self.fitness: str | None = ""
         self.resting: str | None = ""
         self.daily_calls = 0
+        self.daily_args: dict[str, dict] = {}
         self.transport = httpx.MockTransport(self.handle)
 
     def handle(self, request: httpx.Request) -> httpx.Response:
@@ -153,9 +154,10 @@ class FakeCoros:
         return httpx.Response(200, json=answer)
 
     def tool(self, name: str, args: dict) -> dict:
-        if name in ("queryFitnessAssessmentOverview", "queryRestingHeartRate"):
+        if name in ("queryEvoLab", "queryDailyHealthData"):
             self.daily_calls += 1
-            text = self.fitness if name == "queryFitnessAssessmentOverview" else self.resting
+            self.daily_args[name] = args
+            text = self.fitness if name == "queryEvoLab" else self.resting
             if text is None:
                 return {"isError": True, "content": [{"type": "text", "text": "no data"}]}
             return {"content": [{"type": "text", "text": text}]}
@@ -394,6 +396,8 @@ async def test_the_daily_figures_are_read_every_few_hours(store, fake, cfg):
     fake.resting = "2026-10-25: 49 bpm\n2026-10-26: 47 bpm"
     await coros.poll(cfg, store, fake.transport, NOW)
     assert fake.daily_calls == 2
+    assert fake.daily_args == {"queryEvoLab": {"section": "overview"},
+                               "queryDailyHealthData": {"metrics": "heartRate", "days": 7}}
     now = coros_fitness.latest(store, NOW.date())
     assert now["vo2max"] == 52.4 and now["resting_hr"] == 47 and now["threshold_s_per_km"] == 260
     assert now["predictions"] == {"half": 6450}

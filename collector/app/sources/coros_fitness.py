@@ -51,6 +51,7 @@ THRESHOLD = re.compile(r"threshold\s+pace" + GAP + r"(\d{1,2}):(\d{2})(\s*/\s*mi
 DAY = re.compile(r"(\d{4})[-/.]?(\d{2})[-/.]?(\d{2})")
 BPM = re.compile(r"(\d{2,3})(?:\.\d+)?\s*(?:bpm|beats)", re.IGNORECASE)
 NUMBER_AFTER = re.compile(r"(?:resting|rhr|value|heart)" + GAP + r"(\d{2,3})\b", re.IGNORECASE)
+RESTING = re.compile(r"resting|\brhr\b", re.IGNORECASE)
 
 
 def ensure_tables(store: Store) -> None:
@@ -109,7 +110,7 @@ def _number(found: re.Match[str] | None) -> float | None:
 
 def fitness(text: str) -> dict[str, Any]:
     """VO2max, running level, threshold pace (seconds a km) and predicted race times
-    (seconds) from `queryFitnessAssessmentOverview`; what is not found is None or left out."""
+    (seconds) from `queryEvoLab`'s overview; what is not found is None or left out."""
     plain = lines(text)
     threshold = THRESHOLD.search(plain)
     pace = None
@@ -128,19 +129,28 @@ def fitness(text: str) -> dict[str, Any]:
 
 
 def resting(text: str, today: date) -> dict[str, float]:
-    """Resting heart rate by day (ISO dates) from `queryRestingHeartRate`: each line with a
-    date and a figure; a single figure without a date is today's."""
+    """Resting heart rate by day (ISO dates) from `queryDailyHealthData`'s heart rate: a line
+    with a date and a figure, or a date on a line of its own (COROS's "--- 20261218 ---") with
+    the day's resting line ("Test RHR: 52 bpm") below it; the day's other heart rates are left
+    alone. A single figure without a date is today's."""
     out: dict[str, float] = {}
     plain = lines(text)
+    under: date | None = None  # the day a heading names, for the lines below it
     for line in plain.splitlines():
         day, bpm = DAY.search(line), BPM.search(line) or NUMBER_AFTER.search(line)
-        if day and bpm:
+        on = None
+        if day:
             try:
                 on = date(int(day.group(1)), int(day.group(2)), int(day.group(3)))
             except ValueError:
                 continue
-            if 25 <= int(bpm.group(1)) <= 120 and on <= today:
-                out[on.isoformat()] = float(bpm.group(1))
+            if not bpm:
+                under = on
+                continue
+        elif under and bpm and RESTING.search(line):
+            on = under
+        if on and bpm and 25 <= int(bpm.group(1)) <= 120 and on <= today:
+            out[on.isoformat()] = float(bpm.group(1))
     if not out and not DAY.search(plain):
         figures = BPM.findall(plain)
         if len(figures) == 1 and 25 <= int(figures[0]) <= 120:

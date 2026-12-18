@@ -1790,7 +1790,8 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
     figures, 3b the tiles (load, VO2max, predicted race) and the Home card's load line, 3c the
     fitness trend and easy pace at the same heart rate.
   - Step 3a done 2026-12-15: every 3 hours the poll also asks COROS's
-    `queryFitnessAssessmentOverview` and `queryRestingHeartRate` (free; a failing one is logged,
+    `queryFitnessAssessmentOverview` and `queryRestingHeartRate` (since 2026-12-18 `queryEvoLab`
+    and `queryDailyHealthData`, see below; free; a failing one is logged,
     not the poll's error) and keeps them by day in `coros_day` (`sources/coros_fitness.py`):
     resting heart rate, VO2max, running level, threshold pace and the predicted 5 km, 10 km,
     half and marathon. COROS documents no example answer, so the reader finds the figures by
@@ -1822,6 +1823,11 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
     is now read as bytes (fitdecode's own fallback; a wrong checksum still refuses the file),
     and `coros.READER` makes the hub look at the last three days once more after a reader
     change, as the old one had already marked that day seen.
+  - Daily figures moved 2026-12-18: COROS's MCP no longer offered
+    `queryFitnessAssessmentOverview` and `queryRestingHeartRate`, so the hub kept no figures
+    after 2026-12-17. They now come from `queryEvoLab` (overview) and
+    `queryDailyHealthData` (heart rate, 7 days), whose days stand as headings with the "Test
+    RHR" line below; only that line counts as the day's resting heart rate.
   - Visuals brought closer to the mockup 2026-12-15 (owner's choice): the tiles carry their
     word or six-week change beside the figure in colour; above the laps of a session that
     matched Runna's steps, each rep as a glowing capsule against its target lane (green on it,

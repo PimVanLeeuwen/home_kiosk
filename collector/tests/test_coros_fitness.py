@@ -1,5 +1,6 @@
 """Reading COROS's daily figures (plan.md M28, COROS step 3a). COROS documents no example
-answer, so these are the shapes it might take: lines of text, a table, JSON. Made-up figures."""
+answer: the first tests are the shapes as COROS answered on 2026-12-18, the others shapes it
+might take (lines of text, JSON). Made-up figures."""
 
 from __future__ import annotations
 
@@ -9,6 +10,26 @@ from datetime import date
 from app.sources import coros_fitness as cf
 
 TODAY = date(2026, 12, 15)
+
+
+def test_fitness_as_evolab_answers():
+    found = cf.fitness("Fitness Assessment Overview\n========================\n\nVO2max: 51\n"
+                       "Running Level: 80\nThreshold Pace: 4:40 /km\n5 km Prediction: 22:10\n"
+                       "10 km Prediction: 46:05\nHalf Marathon Prediction: 1:42:30\n"
+                       "Marathon Prediction: 3:35:00\nThreshold HR: 170 bpm")
+    assert found["vo2max"] == 51 and found["level"] == 80
+    assert found["threshold_s_per_km"] == 280
+    assert found["predictions"] == {"5k": 1330, "10k": 2765, "half": 6150, "marathon": 12900}
+
+
+def test_resting_heart_rate_as_daily_health_answers():
+    text = ("Daily Health Data \u2014 Last 7 days\n\n--- 20261215 ---\n"
+            "Heart Rate: Avg 75 bpm | Min 50 bpm | Max 150 bpm\nTest RHR: 58 bpm\n\n"
+            "--- 20261214 ---\nHeart Rate: Avg 70 bpm | Min 45 bpm | Max 110 bpm\n"
+            "Test RHR: 51 bpm\n\n--- 20261213 ---\nHeart Rate: Avg 72 bpm | Min 49 bpm\n"
+            "Test RHR: No data")
+    # Only the resting line counts: never the day's average or lowest heart rate.
+    assert cf.resting(text, TODAY) == {"2026-12-15": 58, "2026-12-14": 51}
 
 
 def test_fitness_as_lines_of_text():
