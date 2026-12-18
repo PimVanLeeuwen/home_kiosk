@@ -50,6 +50,7 @@ from . import (
     todos,
     todos_api,
     weather_api,
+    widget_api,
 )
 from .alerts import api as alerts_api
 from .alerts import bot as alert_bot
@@ -212,6 +213,7 @@ app.include_router(todos_api.router)
 app.include_router(invoices_api.router)
 app.include_router(media_api.router)
 app.include_router(inbox_api.router)
+app.include_router(widget_api.router)
 
 # Claude asks the house here (plan.md M33): the read-only tools, and with the write token
 # (MCP_WRITE_TOKEN) also the ones that change something.

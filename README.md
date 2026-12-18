@@ -44,7 +44,11 @@ night it mirrors my GitHub repos into the NAS backups and makes a copy of its ow
 
 The **desk panels** are three 4" ESP32-P4 touch screens that show the hub's cards: Now and
 House on the desk (the time and weather, my train, the calendar, headlines, now playing, the
-NAS and the portfolio) and Door by the front door (the day ahead). The old 720×1280 desk carousel still lives at `/kiosk/`.
+NAS and the portfolio) and Door by the front door (the day ahead).
+
+**Phone widgets** made in the Claude app read small JSON answers from `/api/widget/*`
+(running, headlines, portfolio in percentages only, the stock spotlight), over the hub's
+Tailscale HTTPS address; see [docs/operations.md](docs/operations.md#home-screen-widgets-claude-app). The old 720×1280 desk carousel still lives at `/kiosk/`.
 
 ## How it fits together
 

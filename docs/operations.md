@@ -132,6 +132,37 @@ working as a normal website. On an iPhone: open the Tailscale address in Safari,
 Home Screen. A home screen icon made before (a plain bookmark) has to be removed and added again
 to become the app. The Pi kiosk at `/kiosk/` is not part of the app.
 
+## Home Screen widgets (Claude app)
+
+Widgets made in the Claude app on the phone read four small JSON answers from the hub, at
+`https://<nas>.<tailnet>.ts.net/api/widget/<name>` (`collector/app/phone_widgets.py`):
+
+| Name | For |
+|------|-----|
+| `running` | next session, the week against the plan, the last run with its splits, form, the year's run days and bests |
+| `headlines` | the hub's headlines (one per group, at most 20), each with its topic, article link and picture |
+| `portfolio` | today, month, year and all-time change, 30 days as %, holdings by weight with today's change, the top 3 movers |
+| `spotlight` | the House panel's stock of the moment: share price over a year, today's and the year's change |
+
+They are GET only, need no key and answer from what the hub already holds, so they are fast and
+never wait on an outside service. There are no secrets to set: the Ghostfolio token and the rest
+stay in the NAS's `.env` as before. Every answer has `updatedAt` (Unix ms) and `stale`; before
+the hub has data, or if building an answer fails, it is still a 200, marked stale and empty. The
+portfolio and spotlight hold percentages and the share price only, never amounts; runs carry no
+route. Each item's `url` (and the top-level `url`) opens the article or the hub's own page.
+
+Reachable only inside the tailnet, through tailscale serve; nothing is exposed beyond it. In the
+iPhone's Tailscale app, turn on VPN On Demand so the phone stays connected when widgets refresh
+in the background. Try it from any device on the tailnet:
+
+```bash
+curl -s https://<nas>.<tailnet>.ts.net/api/widget/running | python3 -m json.tool
+```
+
+To make a widget, ask Claude in the phone app for a Home Screen widget and give it the URL; it
+asks to approve the hub's address as a website. The Claude app pauses widget updates when it has
+not been opened for 7 days.
+
 ## Ask
 
 The Ask page (plan.md M35) answers with Claude, so it needs the Anthropic key in `.env` and its
