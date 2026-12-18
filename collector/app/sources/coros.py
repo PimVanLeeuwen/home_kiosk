@@ -51,6 +51,9 @@ DAYS = 3  # today and the two days before: a run that syncs late is still found
 RENEW_BEFORE = timedelta(days=2)
 IN_PROGRESS = "still in progress"
 REASON_CHARS = 160  # of COROS's reason when a tool fails, for Settings and the log
+# Raised when the hub reads COROS's answers or files differently: the days already looked at
+# are looked at once more, so a run the old reader dropped is still kept.
+READER = 2
 PROTOCOL = "2025-06-18"
 
 # What stays when disconnecting: the hub's registration at COROS, and where COROS is.
@@ -378,7 +381,7 @@ async def poll(cfg: dict[str, Any], store: Store,
         return {"kept": 0, "files": 0}
     counts = {"kept": 0, "files": 0}
     today = now.astimezone(config.zone(cfg)).date()
-    seen = dict(state.get("seen") or {})
+    seen = dict(state.get("seen") or {}) if state.get("reader") == READER else {}
     try:
         async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS, transport=transport) as http:
             mcp = Mcp(http, state.get("mcp_url") or MCP_URL, await _access(http, store, now))
@@ -414,6 +417,7 @@ async def poll(cfg: dict[str, Any], store: Store,
         return counts
     keep_days = {(today - timedelta(days=b)).strftime("%Y%m%d") for b in range(DAYS)}
     state = load(store) | {"seen": {d: h for d, h in seen.items() if d in keep_days},
+                           "reader": READER,
                            "last_poll": _iso(now), "error": None, **daily,
                            "runs_kept": load(store).get("runs_kept", 0) + counts["kept"]}
     if counts["kept"]:

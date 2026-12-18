@@ -36,7 +36,8 @@ def semicircles(degrees: float) -> int:
 
 
 def build(messages: list[tuple[str, list[tuple[int, str, object]]]]) -> bytes:
-    """A FIT file of `messages`: (name, [(field number, base type or "string:N", value)])."""
+    """A FIT file of `messages`: (name, [(field number, base type or "string:N", value)]).
+    "uint32/1" declares a uint32 one byte long, the wrong size some watches write."""
     body, layout = b"", None
     for name, fields in messages:
         this = (name, tuple((num, kind) for num, kind, _ in fields))
@@ -45,6 +46,8 @@ def build(messages: list[tuple[str, list[tuple[int, str, object]]]]) -> bytes:
             for num, kind, _ in fields:
                 if kind.startswith("string:"):
                     defs += bytes([num, int(kind[7:]), 0x07])
+                elif "/" in kind:
+                    defs += bytes([num, int(kind.split("/")[1]), TYPES[kind.split("/")[0]][0]])
                 else:
                     base, fmt = TYPES[kind]
                     defs += bytes([num, struct.calcsize(fmt), base])
@@ -54,6 +57,8 @@ def build(messages: list[tuple[str, list[tuple[int, str, object]]]]) -> bytes:
         for _, kind, value in fields:
             if kind.startswith("string:"):
                 body += str(value).encode().ljust(int(kind[7:]), b"\x00")
+            elif "/" in kind:
+                body += bytes([value])
             else:
                 body += struct.pack("<" + TYPES[kind][1], value)
     header = struct.pack("<BBHI4s", 14, 0x20, 2132, len(body), b".FIT")

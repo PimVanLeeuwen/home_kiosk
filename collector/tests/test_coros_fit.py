@@ -32,9 +32,11 @@ def record(t: int, position: bool = True) -> list[tuple[int, str, object]]:
 
 
 def fit_file(sport: int = 1, sub_sport: int = 0, positions: bool = True,
-             product_name: str = "PACE 4 Pro") -> bytes:
+             product_name: str = "PACE 4 Pro", odd_field: bool = False) -> bytes:
     file_id = [(0, "enum", 4), (1, "uint16", 294), (2, "uint16", 1), (3, "uint32z", 12345),
                (4, "uint32", fit_time(START)), (8, "string:16", product_name)]
+    if odd_field:
+        file_id.append((200, "uint32/1", 7))  # as the PACE 4 Pro writes one
     messages = [("file_id", file_id)]
     messages += [("record", record(t, positions)) for t in range(0, 1721, 10)]
     for intensity, a, b in LAPS:
@@ -103,6 +105,12 @@ def test_a_damaged_file_is_an_error():
         coros_fit.parse(bytes(data), "broken")
     with pytest.raises(fitdecode.FitError):
         coros_fit.parse(b"not a fit file", "broken")
+
+
+def test_a_field_of_the_wrong_size_does_not_lose_the_run():
+    run = coros_fit.parse(fit_file(odd_field=True), "odd")
+    assert run is not None and run["device"] == "COROS PACE 4 Pro"
+    assert run["distance_m"] == coros_fit.parse(fit_file(), "plain")["distance_m"]
 
 
 def test_a_coros_run_is_kept_with_its_laps_and_wins_over_health(store):

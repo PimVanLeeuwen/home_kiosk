@@ -297,6 +297,23 @@ async def test_a_run_still_going_is_looked_at_again(store, fake, cfg):
         "kept": 1, "files": 1}
 
 
+async def test_a_better_reader_looks_at_the_days_again(store, fake, cfg):
+    # A hub from before the reader changed marked the PACE 4 Pro's day seen and kept nothing.
+    await signed_in(store, fake)
+    fake.days[DAY] = ("1. Run", [fit_file(odd_field=True)])
+    assert await coros.poll(cfg, store, fake.transport, NOW) == {"kept": 1, "files": 1}
+    coros.save(store, {k: v for k, v in coros.load(store).items() if k != "reader"})
+    downloads = fake.downloads
+
+    assert await coros.poll(cfg, store, fake.transport, NOW + timedelta(minutes=15)) == {
+        "kept": 0, "files": 1}
+    assert fake.downloads == downloads + coros.DAYS
+    assert len(runs.since(store, EVER)) == 1
+    # Once read with the new reader, the days are left alone again.
+    await coros.poll(cfg, store, fake.transport, NOW + timedelta(minutes=30))
+    assert fake.downloads == downloads + coros.DAYS
+
+
 async def test_the_token_is_renewed_before_it_runs_out(store, fake, cfg):
     await signed_in(store, fake)
     later = NOW + timedelta(days=29)

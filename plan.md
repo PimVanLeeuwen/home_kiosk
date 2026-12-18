@@ -1817,6 +1817,11 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
     and that stopped the whole poll. A day COROS gives no files for is now logged with COROS's
     reason (digits masked) and skipped until its list changes; the other days and the daily
     figures still count, and a failing tool's reason shows in Settings.
+  - First run 2026-12-18: the PACE 4 Pro's FIT file has a field whose size does not fit its
+    type (a uint32 one byte long), and the strict reader dropped the whole file. Such a field
+    is now read as bytes (fitdecode's own fallback; a wrong checksum still refuses the file),
+    and `coros.READER` makes the hub look at the last three days once more after a reader
+    change, as the old one had already marked that day seen.
   - Visuals brought closer to the mockup 2026-12-15 (owner's choice): the tiles carry their
     word or six-week change beside the figure in colour; above the laps of a session that
     matched Runna's steps, each rep as a glowing capsule against its target lane (green on it,

@@ -46,10 +46,12 @@ def _values(frame: Any) -> dict[str, Any]:
 
 def messages(data: bytes) -> dict[str, list[dict[str, Any]]]:
     """The file's data messages by name ("session", "lap", "record", ...). A damaged file
-    raises `fitdecode.FitError`."""
+    (a wrong checksum) raises `fitdecode.FitError`. A field whose size does not fit its type,
+    as the PACE 4 Pro writes one, is read as bytes instead of failing the whole file: the
+    fallback fitdecode, fitparse and GoldenCheetah share."""
     out: dict[str, list[dict[str, Any]]] = {}
     with fitdecode.FitReader(io.BytesIO(data), check_crc=fitdecode.CrcCheck.RAISE,
-                             error_handling=fitdecode.ErrorHandling.RAISE) as fit:
+                             error_handling=fitdecode.ErrorHandling.IGNORE) as fit:
         for frame in fit:
             if frame.frame_type == fitdecode.FIT_FRAME_DATA:
                 out.setdefault(frame.name, []).append(_values(frame))
