@@ -34,7 +34,7 @@ import httpx
 
 from .. import config
 from ..store import Store
-from . import coros_fit, coros_fitness, coros_sleep, runs
+from . import coros_fit, coros_fitness, coros_plan, coros_sleep, runs
 
 log = logging.getLogger(__name__)
 
@@ -415,6 +415,7 @@ async def poll(cfg: dict[str, Any], store: Store,
                     seen[day] = digest  # an activity still running: look again next time
             daily = await _daily(mcp, store, state, today, now)
             sleep = await coros_sleep.read(_texts(mcp), store, state, today, now)
+            planned = await coros_plan.read(_texts(mcp), store, state, today, now)
     except (CorosError, httpx.HTTPError) as exc:
         reason = str(exc) if isinstance(exc, CorosError) else f"no answer ({type(exc).__name__})"
         save(store, load(store) | {"error": reason, "last_poll": _iso(now)})
@@ -423,7 +424,7 @@ async def poll(cfg: dict[str, Any], store: Store,
     keep_days = {(today - timedelta(days=b)).strftime("%Y%m%d") for b in range(DAYS)}
     state = load(store) | {"seen": {d: h for d, h in seen.items() if d in keep_days},
                            "reader": READER,
-                           "last_poll": _iso(now), "error": None, **daily, **sleep,
+                           "last_poll": _iso(now), "error": None, **daily, **sleep, **planned,
                            "runs_kept": load(store).get("runs_kept", 0) + counts["kept"]}
     if counts["kept"]:
         state["last_run"] = _iso(now)

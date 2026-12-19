@@ -63,6 +63,10 @@ class FakeCoros:
         self.sleep: dict[str, str | None] = {"querySleepOverview": "", "querySleepStages": "",
                                              "querySleepHrv": ""}
         self.sleep_calls = 0
+        # The training schedule and its plans' details, as text; None makes the tool fail.
+        self.schedule: str | None = "No training schedule found."
+        self.plan_details: str | None = ""
+        self.plan_args: list[tuple[str, dict]] = []
         self.transport = httpx.MockTransport(self.handle)
 
     def handle(self, request: httpx.Request) -> httpx.Response:
@@ -170,6 +174,12 @@ class FakeCoros:
             text = self.sleep[name]
             if text is None:
                 return {"isError": True, "content": [{"type": "text", "text": "no data"}]}
+            return {"content": [{"type": "text", "text": text}]}
+        if name in ("queryTrainingSchedule", "queryTrainingPlanDetails"):
+            self.plan_args.append((name, args))
+            text = self.schedule if name == "queryTrainingSchedule" else self.plan_details
+            if text is None:
+                return {"isError": True, "content": [{"type": "text", "text": "no plan"}]}
             return {"content": [{"type": "text", "text": text}]}
         listed, files = self.days.get(args["startDate"], ("No records", []))
         if name == "querySportRecords":

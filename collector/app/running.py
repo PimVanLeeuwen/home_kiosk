@@ -10,7 +10,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from . import running_load, running_trend
-from .sources import runna, runs, streets
+from .sources import coros_plan, runna, runs, streets
 from .store import Store
 
 STREAK_RUNS = 3      # a week counts towards the streak with this many runs
@@ -87,13 +87,28 @@ def laps_against(laps: list[dict[str, Any]],
     return out, matched
 
 
+def planned(plan: dict[str, Any], synced: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """Each day's sessions: Runna's from its feed, and COROS's copy of Runna's plan for a day
+    the feed has none for. A run done outside the plan (a COMPLETED_NON_PLAN_WORKOUT, as the
+    feed may show a plan run once it is done) is a run, not a session, and is left out."""
+    out: dict[str, list[dict[str, Any]]] = {}
+    for s in (plan.get("recent") or []) + (plan.get("sessions") or []):
+        if "NON_PLAN" not in s["uid"]:
+            out.setdefault(s["date"], []).append(s)
+    from_feed = set(out)
+    for s in synced.get("sessions") or []:
+        if s["date"] not in from_feed:
+            out.setdefault(s["date"], []).append(s)
+    return out
+
+
 def overview(store: Store, zone: ZoneInfo, now: datetime) -> dict[str, Any]:
     today = now.astimezone(zone).date()
     year_ago = (now - timedelta(days=400)).astimezone(UTC).isoformat()  # runs are kept in UTC
     all_runs = runs.since(store, year_ago)
     days = {r["id"]: _local_day(r["start"], zone) for r in all_runs}
     plan = store.get_cache(runna.CACHE_KEY) or {}
-    planned = {d["date"]: d for d in plan.get("week") or []}
+    by_day = planned(plan, store.get_cache(coros_plan.CACHE_KEY) or {})
 
     monday = _monday(today)
     week = []
@@ -102,8 +117,8 @@ def overview(store: Store, zone: ZoneInfo, now: datetime) -> dict[str, Any]:
         ran = [r for r in all_runs if days[r["id"]] == day]
         week.append({
             "date": day.isoformat(),
-            "planned_m": (planned.get(day.isoformat()) or {}).get("planned_m") or 0,
-            "sessions": (planned.get(day.isoformat()) or {}).get("sessions") or [],
+            "planned_m": sum(s["distance_m"] or 0 for s in by_day.get(day.isoformat(), [])),
+            "sessions": [s["name"] for s in by_day.get(day.isoformat(), [])],
             "done_m": sum(r["distance_m"] or 0 for r in ran),
             "routes": [one["route"] for r in reversed(ran)
                        if (one := runs.one(store, r["id"], MINI_POINTS)) and one["route"]],
@@ -113,7 +128,7 @@ def overview(store: Store, zone: ZoneInfo, now: datetime) -> dict[str, Any]:
     def total(first: date, last: date) -> float:
         return round(sum(r["distance_m"] or 0 for r in all_runs if first <= days[r["id"]] <= last))
 
-    sessions = plan.get("sessions") or []
+    sessions = [s for day, on in sorted(by_day.items()) if day >= today.isoformat() for s in on]
     ran_today = any(days[r["id"]] == today for r in all_runs)
     # Today's session is next until today's run is in.
     upcoming = [s for s in sessions if s["date"] > today.isoformat()
@@ -121,8 +136,7 @@ def overview(store: Store, zone: ZoneInfo, now: datetime) -> dict[str, Any]:
     last = runs.one(store, all_runs[0]["id"], LAST_POINTS) if all_runs else None
     if last:
         ran_on = days[last["id"]].isoformat()
-        session = next((s for s in (plan.get("recent") or []) + sessions
-                        if s["date"] == ran_on), None)
+        session = next(iter(by_day.get(ran_on, [])), None)
         last["session"] = session["name"] if session else None
         last["laps"], last["laps_matched"] = laps_against(
             last["laps"], (session or {}).get("blocks") or [])

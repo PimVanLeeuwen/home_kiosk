@@ -1828,6 +1828,14 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
     after 2026-12-17. They now come from `queryEvoLab` (overview) and
     `queryDailyHealthData` (heart rate, 7 days), whose days stand as headings with the "Test
     RHR" line below; only that line counts as the day's resting heart rate.
+  - Plan sessions from COROS 2026-12-19: once a plan run was done, Runna's feed showed it as
+    the run itself ("Afternoon Run", a `COMPLETED_NON_PLAN_WORKOUT`), so the run was held
+    against the wrong steps and the week lost its planned distance. Runna also puts its plan
+    on the watch, and COROS keeps the planned session ("8km Easy Run") with Runna's own
+    description. The COROS poll reads `queryTrainingSchedule` and `queryTrainingPlanDetails`
+    hourly, a week back to a week ahead (`sources/coros_plan.py`, the `coros_plan` cache);
+    the overview takes a day's sessions from Runna's feed, leaving its non-plan runs out, and
+    from COROS for a day the feed has none for.
   - Visuals brought closer to the mockup 2026-12-15 (owner's choice): the tiles carry their
     word or six-week change beside the figure in colour; above the laps of a session that
     matched Runna's steps, each rep as a glowing capsule against its target lane (green on it,

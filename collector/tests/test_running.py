@@ -9,7 +9,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import main, running
-from app.sources import runna, runs
+from app.sources import coros_plan, runna, runs
+from tests.test_coros_plan import SCHEDULE
 from tests.test_runna import FEED
 from tests.test_runs import workout
 from tests.test_runs_merge import coros
@@ -136,3 +137,37 @@ def test_an_apple_watch_run_has_no_laps_or_form(house):
     last = running.overview(house, ZONE, NOW)["last"]
     assert last["laps"] == [] and not last["laps_matched"] and last["stride_m"] is None
     assert last["source"] == "health"
+
+
+def test_a_non_plan_run_in_runnas_feed_takes_the_session_coros_has(store):
+    """Runna's feed may show a done plan run as the run itself ("Afternoon Run", not part of
+    the plan); COROS keeps the planned session, whose steps the laps are held against."""
+    run = coros(start=datetime(2026, 10, 30, 13, 0, tzinfo=UTC), seconds=2580,
+                metres=8037.0) | {"laps": [lap(8000, 2570), lap(37, 13)]}
+    runs.ensure_tables(store)
+    with store.connect() as conn:
+        runs.keep(conn, run, NOW.isoformat())
+    done = runna.Session(uid="COMPLETED_NON_PLAN_WORKOUT-strava-1", date="2026-10-30",
+                         time="14:00", name="Afternoon Run", kind="Run", distance_m=None,
+                         estimate=None, estimate_s=None,
+                         blocks=[{"kind": "work", "metres": 8000.0, "seconds": None,
+                                  "pace": None}] * 2)
+    plan = runna.plan(runna.parse(FEED, ZONE) + [done], date(2026, 10, 31))
+    store.put_cache(runna.CACHE_KEY, plan.model_dump(mode="json"))
+    workouts = coros_plan.schedule(SCHEDULE.replace("2026-10-23", "2026-10-30"))
+    easy = coros_plan.session(workouts[0], "10k Plan (Week 6/18)\n\n8km easy run at a "
+                              "conversational pace (no faster than 5:25/km)")
+    # Runna's feed has the 27th itself: COROS's copy of that day is left out.
+    tempo = coros_plan.session(workouts[2], "")
+    store.put_cache(coros_plan.CACHE_KEY, {"sessions": [easy.model_dump(), tempo.model_dump()]})
+
+    view = running.overview(store, ZONE, datetime(2026, 10, 31, 9, 0, tzinfo=UTC))
+    last = view["last"]
+    assert last["session"] == "8km Easy Run" and last["laps_matched"]
+    assert last["laps"][0]["step"] == "easy"
+    days = {d["date"]: d for d in view["week"]}
+    assert days["2026-10-30"]["sessions"] == ["8km Easy Run"]
+    assert days["2026-10-30"]["planned_m"] == 8000
+    assert days["2026-10-27"]["sessions"] == ["Threshold Intervals"]
+    # The 27th, Runna's 3.1 mi on the 29th, the 30th and Sunday's 10 km.
+    assert view["totals"]["week_planned_m"] == 8000 + 4989 + 8000 + 10000
