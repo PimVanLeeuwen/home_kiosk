@@ -1,18 +1,23 @@
 """The Inbox page's side of the hub (plan.md M39): list, submit, show a file and drop an item.
-Writes go through the same-origin check and are JSON, so a file comes as base64.
+Writes go through the same-origin check and are JSON, so a file comes as base64. Also serves
+the files of Paperless documents tagged "Quick reference" (quick_reference.py), and only those.
 """
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import ValidationError
 
-from . import inbox
+from . import inbox, paperless, quick_reference
 from .security import same_origin_json
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/inbox")
 
@@ -73,6 +78,25 @@ def show_file(item_id: int, n: int, request: Request) -> FileResponse:
     return FileResponse(path, media_type=kind, filename=name, content_disposition_type="inline",
                         headers={"X-Content-Type-Options": "nosniff",
                                  "Cache-Control": "private, max-age=3600"})
+
+
+@router.get("/quick-reference/{document_id}")
+async def quick_reference_file(document_id: int, request: Request) -> Response:
+    conn = paperless.connection(request.app.state.config, request.app.state.store)
+    if conn is None:
+        raise HTTPException(503, "The hub has no Paperless.")
+    try:
+        async with paperless.client() as http:
+            found = await quick_reference.download(http, conn, document_id)
+    except quick_reference.NotServed:
+        raise HTTPException(404, "No such quick-reference document.") from None
+    except (paperless.PaperlessError, httpx.HTTPError) as exc:
+        # The class only: the request carries the key.
+        log.warning("quick-reference download failed: %s", type(exc).__name__)
+        raise HTTPException(502, "Paperless did not hand over the file.") from None
+    return Response(found.data, media_type=found.content_type, headers={
+        "Content-Disposition": f'attachment; filename="{found.name}"',
+        "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
 
 
 @router.delete("/{item_id}", dependencies=[Depends(same_origin_json)])

@@ -2797,6 +2797,14 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   for the owner, not removed. Purchases get a note per thing worth tracking (a warranty, a
   price) and one log note per year for the rest; mails kept as documents get one line in
   their group's note.
+- Decided 2026-12-21: quick-reference copies. Documents to check quickly (a green card,
+  registration papers) also get a copy in the vault, beside their note, so they open offline
+  on every device; Paperless keeps the original. The owner picks them with a Paperless tag,
+  "Quick reference"; identity papers never get a copy (their scans hold the BSN). The hub
+  lists the tagged documents over MCP (`quick_reference_documents`, read only) and serves
+  their files at `/api/inbox/quick-reference/{id}`, only while tagged and never for type "ID"
+  (`app/quick_reference.py`); the `file-inbox` skill keeps the copies current and moves a
+  copy to the vault's trash when its tag comes off.
 
 **M40. Invoices** (added 2026-12-09)
 - Why: one invoice a quarter to one client for running a website: the costs passed on at cost

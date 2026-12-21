@@ -17,7 +17,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import ToolAnnotations
 
-from . import inbox, inbox_filing, inbox_mail, paperless
+from . import inbox, inbox_filing, inbox_mail, paperless, quick_reference
 from . import paperless_documents as sweep
 from .alerts import core as alerts_core
 from .store import Store
@@ -133,6 +133,16 @@ def register(server: MCPServer, store: Callable[[], Store],
         """One Paperless document as in paperless_documents, with its whole text."""
         return await _with_paperless(lambda http, conn: sweep.document(
             http, conn, store(), document_id))
+
+    @server.tool(annotations=READ_ONLY)
+    async def quick_reference_documents() -> dict[str, Any]:
+        """The Paperless documents the owner tagged "Quick reference", which get a copy beside
+        their note in the Obsidian vault: each one's id, title, date, `modified` (to see
+        whether the vault's copy is out of date), document type, its link (the note's
+        `paperless` property) and the `url` to download its file (the archived PDF). Tagged
+        identity papers are under `left_out` and have no url: they stay in Paperless only."""
+        return await _with_paperless(lambda http, conn: quick_reference.listing(
+            http, conn, store(), _hub_url(config())))
 
     if not writes:
         return

@@ -238,6 +238,13 @@ Three ways in:
   with the same key, and need no write token. `relabel_document` (write token) tidies a
   document on the way: its title, date, correspondent, type or tags; it never deletes, and
   leaves documents still tagged "Hub inbox" to `file_mailed_document`.
+- **Quick reference**: tag a document "Quick reference" in Paperless (a green card, a
+  registration paper) and the filing skill keeps a copy beside its note in the vault, so it
+  opens offline on every device. `quick_reference_documents` (read only) lists the tagged
+  documents with a `url` each; `GET /api/inbox/quick-reference/{id}` serves the file (the
+  archived PDF) and answers 404 for any document without the tag, so the rest of Paperless
+  stays closed. Identity papers (document type "ID") are never served, tagged or not. Create
+  the tag in Paperless once; until it exists nothing is listed.
 
 ## Replacing a wrong episode
 

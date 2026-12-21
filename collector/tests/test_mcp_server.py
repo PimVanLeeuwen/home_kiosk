@@ -225,12 +225,13 @@ def test_alerts_keep_open_incidents_and_drop_chat_ids_and_html():
 ALL_TOOLS = ["air", "alerts", "backups", "calendar", "docker", "episode_replacements",
              "find_episode", "forecast", "inbox_items", "laundry", "lights", "mailed_documents",
              "media", "music", "nas", "paperless_document", "paperless_documents",
-             "paperless_labels", "outside_services", "recent_episodes", "reminders", "services",
-             "todos", "train", "weather", "websites"]
+             "paperless_labels", "outside_services", "quick_reference_documents",
+             "recent_episodes", "reminders", "services", "todos", "train", "weather", "websites"]
 ARGS = {"paperless_document": {"document_id": 1},
         "find_episode": {"series": "Lupin", "season": 1, "episode": 1}}
 LIBRARY = {"recent_episodes", "find_episode"}
-PAPERLESS = {"paperless_labels", "mailed_documents", "paperless_documents", "paperless_document"}
+PAPERLESS = {"paperless_labels", "mailed_documents", "paperless_documents", "paperless_document",
+             "quick_reference_documents"}
 DEV_TOOLS = ["container_logs", "deployed_version", "hub_logs", "job_status", "panel_state",
              "source_sample"]
 
