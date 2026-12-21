@@ -2814,7 +2814,7 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
     date, a period (a quarter, "Q1 2027 (januari t/m maart)"), up to 10 cost lines
     (description and amount, as paid, so including the supplier's VAT), one fee line, and a
     status: draft, sent (with its date) or paid (with its date). Amounts in cents.
-  - The PDF (A4, Instrument Sans, already bundled): "Doorbelaste kosten (tegen kostprijs)" with
+  - The PDF (A4, Instrument Sans, already bundled): "Doorbelaste kosten" with
     a subtotal, then "Vergoeding", then the total and "Graag binnen 30 dagen overmaken op
     <IBAN> o.v.v. <number>". A yearly cost (the domain) appears in full in the quarter it was
     paid, never spread. Supplier receipts are not attached.

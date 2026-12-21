@@ -82,7 +82,7 @@
   table.header(label[Omschrijving], amount(label[Bedrag])),
   table.hline(stroke: 0.6pt + rule),
   ..if d.costs.len() > 0 {
-    (heading-row[Doorbelaste kosten (tegen kostprijs)],)
+    (heading-row[Doorbelaste kosten],)
     d.costs.map(c => (c.description, amount(c.amount))).flatten()
     (table.hline(stroke: 0.4pt + rule),
      text(fill: muted, "Subtotaal doorbelaste kosten"), amount(text(fill: muted, d.costs_total)))

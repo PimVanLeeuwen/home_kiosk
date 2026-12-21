@@ -67,6 +67,7 @@ def test_the_pdf_holds_the_lines_and_how_to_pay():
                  "Vergoeding", "Beheer", "€ 1.406,34", "Geen btw", "NL91 ABNA 0417 1643 00",
                  "t.a.v. treasurer", "Q1 2027"):
         assert part in found, part
+    assert "kostprijs" not in found
 
 
 def test_the_pdf_is_set_in_inter_and_jetbrains_mono():
