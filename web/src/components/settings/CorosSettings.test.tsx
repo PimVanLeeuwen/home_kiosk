@@ -12,6 +12,7 @@ const LOGIN = 'https://mcpeu.coros.com/oauth2/authorize?client_id=hub-1'
 describe('CorosSettings', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.useRealTimers()
     window.history.replaceState(null, '', '/')
   })
 
@@ -26,8 +27,11 @@ describe('CorosSettings', () => {
   })
 
   it('says so when COROS sent the browser back connected', async () => {
+    // At midday, so "30 minutes ago" is today whenever the suite runs (CI once ran just after midnight).
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 9, 6, 12, 0))
     window.history.replaceState(null, '', '/settings/running?coros=connected')
-    stubApi({ '/api/coros': CONNECTED })
+    stubApi({ '/api/coros': { ...CONNECTED, connected_at: minutesAgo(60), last_poll: minutesAgo(5), last_run: minutesAgo(30) } })
     render(<CorosSettings />)
     expect(await screen.findByRole('heading', { name: 'COROS is connected' })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('COROS is connected.')
