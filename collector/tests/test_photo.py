@@ -61,19 +61,18 @@ def test_off_without_a_key():
     assert photo.settings(CFG)["url"] == "http://nas.example:2283"
 
 
-def test_the_hub_serves_the_kept_picture_and_nothing_without_one(store, monkeypatch):
+def test_the_hub_serves_the_kept_picture_and_nothing_without_one(store):
     from fastapi.testclient import TestClient
 
     from app import main
-    main.app.state.store = store
-    monkeypatch.setattr(main.app.state, "config", CFG, raising=False)
+    main.app.state.store, main.app.state.config = store, CFG
     client = TestClient(main.app)
     photo.KEPT.asset, photo.KEPT.picture = None, None
     # Never read yet: an empty day, stale as the source is set up but has not answered.
     empty = client.get("/api/photo")
     assert empty.status_code == 200
     assert (empty.json()["asset"], empty.json()["stale"]) == (None, True)
-    monkeypatch.setattr(main.app.state, "config", {"widgets": {"keys": {}}})
+    main.app.state.config = {"widgets": {"keys": {}}}
     assert client.get("/api/photo").json()["stale"] is False  # no key: simply off
     assert client.get("/api/photo/picture").status_code == 404
     out = io.BytesIO()
