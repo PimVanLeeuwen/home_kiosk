@@ -2,7 +2,7 @@ import { BACKUP_MAX_AGE_HOURS, POOL_FULL_PCT } from './attention'
 import { ahead } from './countdown'
 import type { CardState } from './homeOrder'
 import type { Reminders } from './reminders'
-import type { Todo, Todos } from './todos'
+import type { Todos } from './todos'
 import type { Inbox } from './inbox'
 import type { Playing } from './musicTypes'
 import type { Countdowns, PhotoOfTheDay } from './pieceTypes'
@@ -19,25 +19,8 @@ export const SOON_MINUTES = 60
 export const countdownState = (countdowns: Countdowns | undefined, now: Date): CardState =>
   ahead(countdowns?.events, now).length > 0 ? 'quiet' : 'hidden'
 
-/** Reminders show on a day with some (plan.md M32): live while one is still open. */
-export function remindersState(reminders: Reminders | undefined): CardState {
-  if (!reminders?.due.length) return 'hidden'
-  return reminders.due.some((r) => !r.done) ? 'live' : 'quiet'
-}
-
-/** Todos show while any is open (plan.md M37), and while Undo is offered for the last one;
- * live while one is overdue or due today. */
-export function todosState(todos: Todos | undefined, ticked?: Todo): CardState {
-  if (todos?.overdue || todos?.due_today) return 'live'
-  return todos?.open || ticked ? 'quiet' : 'hidden'
-}
-
 /** The inbox shows while anything waits to be filed (plan.md M39); never live: nothing is late. */
 export const inboxState = (inbox: Inbox | undefined): CardState => (inbox?.waiting ? 'quiet' : 'hidden')
-
-/** Birthdays always show (plan.md M32); live on a day someone has one. */
-export const birthdaysState = (birthdays: Birthdays | undefined): CardState =>
-  birthdays?.birthdays.some((b) => b.days === 0) ? 'live' : 'quiet'
 
 /** The photo of the day shows on its own day only: yesterday's waits for this morning's read. */
 export function photoState(photo: PhotoOfTheDay | undefined, now: Date): CardState {
@@ -56,11 +39,23 @@ export function runningState(running: RunningOverview | undefined): CardState {
 export const trainState = (train: Train | undefined, now: Date): CardState =>
   trainShows(train, now) ? 'live' : 'hidden'
 
-export function todayState(today: Today | undefined, now: Date): CardState {
-  if (!todayShows(today, now)) return 'hidden'
-  const focus = focusOf(today.events, now)
+/**
+ * Your day always shows: `now` during an event, live when something asks for you today (an event
+ * within the hour, an open reminder, a todo that is due or late, a birthday), else calm.
+ */
+export function yourDayState(
+  { calendar, reminders, todos, birthdays }: { calendar?: Today; reminders?: Reminders; todos?: Todos; birthdays?: Birthdays },
+  now: Date,
+): CardState {
+  const focus = todayShows(calendar, now) ? focusOf(calendar.events, now) : null
   if (focus?.now) return 'now'
-  return focus && focus.minutes <= SOON_MINUTES ? 'live' : 'quiet'
+  const asks =
+    (focus && focus.minutes <= SOON_MINUTES) ||
+    reminders?.due.some((r) => !r.done) ||
+    todos?.overdue ||
+    todos?.due_today ||
+    birthdays?.birthdays.some((b) => b.days === 0)
+  return asks ? 'live' : 'quiet'
 }
 
 export const nowPlayingState = (playing: Playing | null): CardState => (playing ? 'live' : 'hidden')

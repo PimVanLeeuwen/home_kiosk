@@ -8,17 +8,14 @@ import { Card } from '../components/ui/Card'
 import { JumpToForm } from '../components/ui/JumpToForm'
 import { Pill } from '../components/ui/Pill'
 import { Loading, StaleNote, Unavailable } from '../components/ui/states'
-import { ApiError, sendJson } from '../lib/api'
 import { cn } from '../lib/cn'
 import {
   isoDay,
   NO_REPEAT,
-  type DueReminder,
   type Reminder,
   type ReminderDraft,
-  type Reminders,
 } from '../lib/reminders'
-import { useApi } from '../lib/useApi'
+import { useReminders } from '../lib/useReminders'
 
 const blank = (): ReminderDraft => ({ title: '', start: isoDay(new Date()), at: null, repeat: NO_REPEAT, notify: 'at' })
 
@@ -28,29 +25,9 @@ const LIST = 'grid grid-cols-1 divide-y divide-line-soft'
 
 /** Reminders (plan.md M32): set what to remember on a day, see today's, tick them off. */
 export function RemindersPage() {
-  const loaded = useApi<Reminders>('/api/reminders', 60_000)
-  const [fresh, setFresh] = useState<Reminders>()
+  const { data, error, busy, failed, write, toggle } = useReminders()
   const [editing, setEditing] = useState<Reminder>()
-  const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState<string>()
   const [formKey, setFormKey] = useState(0)
-  // A write answers with the whole list; keep it until the next poll is newer.
-  const data = fresh && (!loaded.data || fresh.as_of >= loaded.data.as_of) ? fresh : loaded.data
-
-  async function write(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<boolean> {
-    setBusy(true)
-    setFailed(undefined)
-    try {
-      setFresh(await sendJson<Reminders>(method, path, body))
-      return true
-    } catch (e) {
-      setFailed(e instanceof ApiError ? e.message : 'The hub API is not answering.')
-      return false
-    } finally {
-      setBusy(false)
-    }
-  }
-
   async function save(draft: ReminderDraft) {
     const ok = editing ? await write('PUT', `/api/reminders/${editing.id}`, draft) : await write('POST', '/api/reminders', draft)
     if (ok) {
@@ -58,8 +35,6 @@ export function RemindersPage() {
       setFormKey((k) => k + 1)
     }
   }
-
-  const toggle = (r: DueReminder) => data && write('POST', `/api/reminders/${r.id}/done`, { day: data.today, done: !r.done })
 
   async function remove(r: Reminder) {
     if (await write('DELETE', `/api/reminders/${r.id}`)) {
@@ -87,7 +62,7 @@ export function RemindersPage() {
           {failed}
         </p>
       )}
-      {!data && (loaded.error ? <Unavailable what="Reminders" plural /> : <Loading what="reminders" />)}
+      {!data && (error ? <Unavailable what="Reminders" plural /> : <Loading what="reminders" />)}
       {data && (
         <div className="grid gap-5 items-start lg:grid-cols-[1fr_1.15fr] lg:grid-rows-[auto_1fr]">
           {/* On a phone: today, every reminder, then the form; on a wide screen the form is under today. */}

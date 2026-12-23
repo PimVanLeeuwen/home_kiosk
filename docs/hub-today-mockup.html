@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Today, shorter: mockup</title>
+<!-- Three shorter versions of Today (plan.md M38, design review 2026-12-23). Made-up names and figures. -->
+<style>
+  @font-face { font-family: 'Instrument Sans'; src: url('../web/src/assets/fonts/instrument-sans-latin.woff2') format('woff2'); font-weight: 400 700; }
+  :root { --canvas:#050506; --card:#09090b; --raised:#1b1c21; --line:#24262c; --soft:#1c1e23; --strong:#4a4d55; --fg:#ecedef; --muted:#9a9ea7; --faint:#868a93; --accent:#b4aaff; --violet:#7c6cf2; --up:#3fb97f; --warn:#e0a23b; --blue:#7cc4ff; --glass:rgb(255 255 255 / .035); }
+  * { box-sizing: border-box; margin: 0; }
+  body { background:#000; color:var(--fg); font:15px/1.5 'Instrument Sans', system-ui, sans-serif; padding:32px; -webkit-font-smoothing:antialiased; }
+  h1 { font-size:26px; } .lead { color:var(--muted); max-width:760px; margin:6px 0 28px; }
+  .board { display:flex; gap:36px; align-items:flex-start; flex-wrap:wrap; margin-bottom:56px; }
+  .opt { width:412px; } .opt.wide { width:1240px; }
+  .opt > h2 { font-size:20px; } .opt > p { color:var(--muted); font-size:13px; min-height:60px; margin:2px 0 14px; }
+  .screen { position:relative; background:radial-gradient(90% 420px at 12% -40px, #1d1938, transparent), var(--canvas); border:1px solid var(--line); border-radius:28px; overflow:hidden; padding:0 16px 24px; }
+  .wide .screen { padding:0 44px 36px; border-radius:16px; }
+  .fold { position:absolute; left:0; right:0; top:839px; border-top:1px dashed #5b5494; z-index:2; } .wide .fold { top:900px; }
+  .bar { display:flex; align-items:center; gap:10px; height:68px; margin:0 -16px; padding:0 16px; border-bottom:1px solid var(--soft); font-weight:600; }
+  .wide .bar { margin:0 -44px; padding:0 44px; height:56px; }
+  .bar i { width:18px; height:18px; border-radius:6px; background:linear-gradient(135deg,#b4aaff,#7c6cf2); }
+  .tabs { display:flex; gap:21px; font-size:13px; color:var(--muted); padding:26px 0 10px; border-bottom:1px solid var(--soft); white-space:nowrap; overflow:hidden; } .tabs b { color:var(--fg); font-weight:500; padding-bottom:10px; margin-bottom:-10px; border-bottom:1.5px solid #fff; }
+  .date { font-size:13px; color:var(--muted); margin-top:22px; } .hello { font-size:32px; font-weight:600; line-height:1.25; letter-spacing:-.02em; margin-top:10px; } .hello span { color:#b9babd; }
+  .ok { display:flex; gap:10px; font-size:13px; color:var(--muted); margin:22px 0 20px; } .ok svg { flex:none; margin-top:2px; } a, .a { color:var(--accent); font-weight:500; text-decoration:none; }
+  .grid { display:grid; border:1px solid var(--soft); border-radius:14px; overflow:hidden; background:var(--soft); gap:1px; }
+  .two { grid-template-columns:1fr 1fr; } .six { grid-template-columns:repeat(6,minmax(0,1fr)); }
+  .cell { background:var(--card); padding:18px 20px; min-width:0; position:relative; } .s2 { grid-column:span 2; } .s3 { grid-column:span 3; } .s4 { grid-column:span 4; } .s6 { grid-column:1/-1; }
+  .live { background:radial-gradient(80% 60% at 100% 0, rgb(124 108 242 / .13), transparent 70%), var(--card); }
+  .t { display:flex; justify-content:space-between; gap:10px; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:10px; }
+  .t .a, .t .n { font-weight:500; white-space:nowrap; } .t .n { color:var(--faint); }
+  .small { font-size:13px; color:var(--muted); } .lab { font-size:12px; color:var(--faint); } .fig { font-size:26px; font-weight:600; line-height:1.15; letter-spacing:-.01em; } .fig small { font-size:13px; color:var(--muted); font-weight:500; letter-spacing:0; }
+  .up, .fig .up { color:var(--up); } .one { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ribbon { position:relative; height:8px; border-radius:9px; background:rgb(255 255 255 / .07); margin:4px 0 4px; } .ribbon i { position:absolute; top:0; bottom:0; border-radius:9px; } .ribbon b { position:absolute; top:-4px; bottom:-4px; width:2px; background:#fff; box-shadow:0 0 8px #fff; }
+  .hours { display:flex; justify-content:space-between; font-size:12px; color:var(--faint); margin-bottom:8px; }
+  .row { display:grid; grid-template-columns:46px 20px minmax(0,1fr) auto; align-items:center; gap:10px; min-height:44px; border-top:1px solid var(--soft); } .row:first-of-type { border-top:0; }
+  .row .w { font-size:13px; color:var(--muted); } .row .r { font-size:13px; color:var(--faint); }
+  .dot { width:8px; height:8px; border-radius:9px; justify-self:center; } .tick { width:20px; height:20px; border-radius:20px; border:1.5px solid var(--strong); }
+  .sub { font-size:12px; font-weight:600; color:var(--faint); margin:10px 0 0; }
+  .g { display:grid; grid-template-columns:30px 84px minmax(0,1fr) 12px; gap:10px; align-items:center; min-height:52px; padding:6px 20px; background:var(--card); } .g .v { font-weight:600; } .g em { font-style:normal; font-size:13px; color:var(--muted); } .g > :last-child { color:var(--faint); }
+  .ic { width:30px; height:30px; border-radius:9px; background:var(--glass); border:1px solid rgb(255 255 255 / .07); display:grid; place-items:center; }
+  .news > div { padding:9px 0; border-top:1px solid var(--soft); font-size:15px; line-height:1.35; } .news > div:first-child { border-top:0; padding-top:0; } .news .lab { display:block; margin-top:3px; }
+  .more { display:flex; justify-content:center; gap:8px; align-items:center; margin-top:14px; min-height:46px; border:1px solid var(--line); border-radius:10px; background:var(--glass); font-weight:500; }
+  .foot { font-size:13px; color:var(--muted); margin-top:12px; } .foot b { color:var(--fg); }
+  .q { margin-top:4px; }
+</style>
+<h1>Today, shorter</h1>
+<p class="lead">All three put the calendar, reminders, todos and birthdays in one card, Your day, and only differ in what happens to the calm cards. A card that needs you (the train, music, laundry, a problem) still opens in full at the top, as now. The dashed line is where the first screen ends.</p>
+<main id="m"></main>
+<script>
+  const ok = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3fb97f" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>'
+  const icon = (p, c = '#9a9ea7') => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`
+  const I = {
+    rain: icon('<path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M8 15v5M12 17v5M16 15v5"/>', '#7cc4ff'),
+    air: icon('<path d="M12.8 19.6A2 2 0 1 0 14 16H2M17.5 8a2.5 2.5 0 1 1 2 4H2M9.8 4.4A2 2 0 1 1 11 8H2"/>', '#3fb97f'),
+    run: icon('<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>', '#f0bd5a'),
+    money: icon('<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>', '#3fb97f'),
+    tv: icon('<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/>', '#5aa9ff'),
+    news: icon('<path d="M4 4h13v16H6a2 2 0 0 1-2-2zM17 9h3v9a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h3"/>', '#b4aaff'),
+  }
+  const ribbon = (now) => `<div class="ribbon"><i style="left:9%;width:53%;background:#7a4d22"></i><i style="left:34%;width:6%;background:#4b7ba6"></i><b style="left:${now}%"></b></div><div class="hours"><span>07:00</span><span>12:00</span><span>17:00</span><span>23:00</span></div>`
+  const row = (w, mark, text, r = '') => `<div class="row"><span class="w">${w}</span>${mark}<span class="one">${text}</span><span class="r">${r}</span></div>`
+  const dot = (c) => `<i class="dot" style="background:${c}"></i>`, tick = '<i class="tick"></i>'
+  const dayRows = row('22:00', tick, 'Put the bins out', 'Reminder') + '<p class="sub">Coming up</p>' + row('Sat 26', dot('#e58fb5'), 'Noor turns 25', 'Birthday') + row('Sun 27', tick, 'Send the invoice', 'Todo')
+  const more = '<p class="foot"><span class="a">3 more todos →</span> &nbsp; 3 events done today</p>'
+  const day = (cls = 's6') => `<section class="cell live ${cls}"><div class="t"><span>Your day</span><span class="n">Nothing more planned</span></div>${ribbon(84)}${dayRows}${more}</section>`
+  const morningDay = `<section class="cell s6"><div class="t"><span>Your day</span><span class="n">3 events</span></div>${ribbon(4)}${row('08:30', dot('#ff8d28'), 'At the office', 'Work')}${row('12:30', dot('#0088ff'), 'Lunch with Kim', 'Work')}${row('19:00', dot('#ff6352'), 'Dinner at Sam’s', 'Home')}${row('22:00', tick, 'Put the bins out', 'Reminder')}<p class="foot"><span class="a">4 todos →</span> &nbsp; Noor turns 25 on Saturday</p></section>`
+  const spark = '<svg viewBox="0 0 150 34" width="100%" height="34" preserveAspectRatio="none"><path d="M0 14 8 24 20 16 34 5 44 9 54 22 68 25 80 29 90 25 104 31 114 13 128 11 138 16 150 9" fill="none" stroke="#3fb97f" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>'
+  const bars = `<svg viewBox="0 0 150 34" width="100%" height="34" preserveAspectRatio="none">${[0,0,0,0,0,0,3,6,9,14,18,22,20,16,11,7,5,3].map((h, i) => `<rect x="${i * 8.4}" y="${33 - Math.max(h, 1.5)}" width="5.4" height="${Math.max(h, 1.5)}" rx="1.5" fill="${h ? '#7cc4ff' : '#2b2d34'}"/>`).join('')}</svg>`
+  const gauge = '<svg viewBox="0 0 150 34" width="100%" height="34" preserveAspectRatio="xMinYMid"><path d="M2 24H148" stroke="#24262c" stroke-width="6" stroke-linecap="round"/><path d="M2 24H46" stroke="#3fb97f" stroke-width="6" stroke-linecap="round"/><circle cx="46" cy="24" r="6" fill="#fff"/></svg>'
+  const route = '<svg viewBox="0 0 150 34" width="100%" height="34" preserveAspectRatio="xMinYMid"><path d="M4 28C12 8 24 4 38 8s12 14 26 12 14-14 30-12 10 16 26 16 16-10 26-14" fill="none" stroke="#f0bd5a" stroke-width="2.2" stroke-linecap="round"/></svg>'
+  const tile = (name, fig, note, art, cls = '') => `<section class="cell ${cls}"><div class="t" style="margin-bottom:4px"><span>${name}</span><span class="a" aria-hidden="true">→</span></div><p class="fig">${fig}</p><p class="small one q">${note}</p><div style="margin-top:8px">${art}</div></section>`
+  const tiles = (c = '') => tile('Weather', '10°', 'Rain from 21:30', bars, c) + tile('Air', '23,4° <small>632 ppm</small>', '<span class="up">Fresh</span>', gauge, c) + tile('Ran today', '10,5 <small>km</small>', '5:16 /km · tempo', route, c) + tile('Portfolio', '+0,85% <small>today</small>', '+1,09% in 30 days', spark, c)
+  const playing = (cls = 's6') => `<section class="cell ${cls}" style="display:flex;align-items:center;gap:12px"><span class="ic" style="width:40px;height:40px">${I.tv}</span><div style="min-width:0;flex:1"><p class="one" style="font-weight:500">The Night Shift, episode 3</p><p class="small one">Paused on the bedroom Apple TV</p></div><span class="a">→</span></section>`
+  const heads = [['A smaller home server that sips power', 'Self-hosted · 29 min ago'], ['Rail timetable changes from Monday', 'Nederland · 32 min ago'], ['Probe finds another obstacle on its way to Mercury', 'Tech · 34 min ago']]
+  const news = (n = 3, cls = 's6') => `<section class="cell ${cls}"><div class="t"><span>News</span><span class="a">All →</span></div><div class="news">${heads.slice(0, n).map(([h, s]) => `<div>${h}<span class="lab">${s}</span></div>`).join('')}</div></section>`
+  const line = (i, name, v, e) => `<div class="g"><span class="ic">${i}</span><span class="small">${name}</span><span class="one"><span class="v">${v}</span> <em>${e}</em></span><span>›</span></div>`
+  const lines = line(I.rain, 'Weather', '10°', 'rain from 21:30') + line(I.air, 'Air', 'Fresh', '23,4° · 632 ppm') + line(I.run, 'Running', '10,5 km', '5:16 /km') + line(I.money, 'Portfolio', '+0,85%', 'today') + line(I.tv, 'Apple TV', 'Paused', 'The Night Shift') + line(I.news, 'News', '5 new', 'A smaller home server')
+  const train = `<section class="cell s6" style="background:radial-gradient(90% 90% at 0 0,rgb(63 185 127/.17),transparent 70%),var(--card)"><div class="t"><span>Your train</span><span class="n">platform 3</span></div><p class="fig" style="font-size:40px">07:16 <small style="font-size:17px" class="up">On time</small></p><p class="small q">Leave in 11 minutes · arrives 07:58</p></section>`
+  const head = (h, s, d, wide) => `<div class="bar"><i></i>Home hub</div><div class="tabs"><b>Today</b><span>Weather</span><span>Running</span><span>Sleep</span><span>Reminders</span><span>Todos</span><span>Inbox</span></div><p class="date">${d}</p><p class="hello">${h}${wide ? ' ' : '<br>'}<span>${s}</span></p><div class="ok">${ok}<span>19 of 19 services up, last backup today 03:02, outside services all clear. &nbsp;<span class="a">House →</span></span></div>`
+  const eve = (w) => head('Good evening.', 'The house is quiet.', 'Wednesday 23 December · 20:35', w)
+  const morn = head('Good morning.', 'The house is quiet.', 'Wednesday 23 December · 06:50')
+  const opt = (id, title, text, body, wide) => `<div class="opt ${wide ? 'wide' : ''}" id="${id}"><h2>${title}</h2><p>${text}</p><div class="screen"><div class="fold"></div>${body}</div></div>`
+  const G = (s, c = 'two') => `<div class="grid ${c}">${s}</div>`
+  document.getElementById('m').innerHTML =
+    '<div class="board">' +
+    opt('a', 'A. One line each', 'Every calm card becomes one line with its figure; a tap opens its page. The shortest that still shows everything, but it loses the pictures.', eve() + G(day()) + `<div class="grid" style="margin-top:14px">${lines}</div>`) +
+    opt('b', 'B. Small tiles (my pick)', 'Calm cards become half-width tiles: one figure, one line and a small version of their picture. News keeps three headlines.', eve() + G(day() + tiles() + playing() + news())) +
+    opt('c', 'C. Only what matters now', 'Your day and nothing else; the calm cards wait behind one button. The calmest, but weather and air cost a tap.', eve() + G(day()) + '<div class="more">Show 6 more <span class="lab">weather, air, run, portfolio, TV, news</span></div>') +
+    '</div><div class="board">' +
+    opt('bm', 'B on a weekday morning', 'The train leads in full, as now. No Running tile: like the card, it only shows on a day with a run or a session.', morn + G(train + morningDay + tile('Weather', '4°', 'Dry until 15:00', bars) + tile('Air', '19,8° <small>540 ppm</small>', '<span class="up">Fresh</span>', gauge) + tile('Portfolio', '-0,21% <small>yesterday</small>', '+1,09% in 30 days', spark, 's6') + news())) +
+    '</div><div class="board">' +
+    opt('bd', 'B on desktop', 'Your day beside the tiles, news and what plays under them, so no cell stretches to fill its row.', eve(true) + G(`<div class="s3" style="display:grid">${day('')}</div><div class="s3 grid two" style="border:0;border-radius:0">${tiles()}</div>` + news(3, 's4') + `<div class="s2" style="display:grid">${playing('')}</div>`, 'six'), true) + '</div>'
+</script>
+</html>

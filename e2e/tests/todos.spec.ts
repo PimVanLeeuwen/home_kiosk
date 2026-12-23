@@ -51,9 +51,10 @@ test('Todos adds one, ticks one off with Undo; Home shows them', async ({ page }
   await expect(page.getByRole('checkbox', { name: 'Fix the shed done' })).toBeVisible()
 
   await page.goto('/')
-  const card = page.getByRole('region', { name: 'Todos' })
+  const card = page.getByRole('region', { name: 'Your day' })
   await expect(card).toContainText('Ring the plumber')
   await expect(card).not.toContainText('the kitchen tap')
+  await expect(card.getByRole('link', { name: '1 more todo →' })).toBeVisible()
 })
 
 test('a long todo keeps its buttons on the phone screen', async ({ page, isMobile }) => {

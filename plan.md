@@ -2640,6 +2640,13 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   second figure that does not fit instead of cutting it, Running's dots leave out the links, best
   efforts carry their year, and the Network page is titled Network. `/api/photo` answers an empty
   day instead of a 503 while no photo was ever read.
+- Shorter Today (design review, decided 2026-12-23: version B of `docs/hub-today-mockup.html`), in
+  two steps. Built 2026-12-23 (step 1): Your day (`YourDayCard`, `lib/yourDay.ts`) replaces the
+  Today, Reminders, Todos and Birthdays cards: the ribbon, what is still to come today (late todos
+  first, then without a time, then by the clock; past events only counted), then the next birthday
+  and the todos due this week or High. An event under way or within the hour keeps its countdown.
+  Reminders and todos are ticked off in it. It leads the calm cards in the evening too. Next
+  (step 2): the calm cards as small tiles.
 - Built 2026-11-22 (5b): Weather's Now is its own card (`components/weather/NowCard`): the
   temperature large and light, Buienradar's words and the next two hours beside it, feels like,
   wind and humidity as three small figures, and the sun's arc; the dashed ring is gone from the

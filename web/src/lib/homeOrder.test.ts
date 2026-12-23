@@ -46,10 +46,10 @@ describe('homeOrder', () => {
     expect(ids(order)[1]).toBe('train')
   })
 
-  it('puts the music in the hero in the evening, with Apple devices first among the rest', () => {
+  it('puts the music in the hero in the evening, with your day first among the rest', () => {
     const order = homeOrder({ ...calm, nowPlaying: 'live' }, at(20, 40))
     expect(order.hero).toBe('nowPlaying')
-    expect(ids(order)).toEqual(['apple', 'weather', 'today', 'air', 'news', 'portfolio'])
+    expect(ids(order)).toEqual(['today', 'weather', 'apple', 'air', 'news', 'portfolio'])
   })
 
   it('places a card in the column its part of the day gives it', () => {

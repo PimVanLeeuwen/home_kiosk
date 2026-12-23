@@ -34,9 +34,6 @@ export interface Todos {
 
 export const BLANK_TODO: TodoDraft = { title: '', note: null, due: null, high: false }
 
-/** How many a card or a short list shows before "and N more". */
-export const CARD_TODOS = 5
-
 const dayLine = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 
 /** "3 days late", "Yesterday", "Today", "Tomorrow", "Wed 12 Nov"; "" without a date. */

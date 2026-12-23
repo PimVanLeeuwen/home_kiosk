@@ -137,12 +137,13 @@ test("Home shows today's calendar with the next event first", async ({ page }) =
   await page.route('**/api/calendar', (route) => route.fulfill({ json: TODAY }))
   await page.goto('/')
 
-  const card = page.getByRole('region', { name: /^Today/ })
+  const card = page.getByRole('region', { name: 'Your day' })
   await expect(card).toContainText('Next · Work')
   await expect(card).toContainText('Standup')
   await expect(card.getByRole('img', { name: '24 min' })).toBeVisible()
   await expect(card.getByRole('list', { name: 'All day' })).toContainText("Mama's birthday")
   await expect(card.getByRole('img', { name: 'The day from 07:00 to 23:00' })).toBeVisible()
+  await expect(card.getByRole('list', { name: 'Still to come today' })).toContainText('Lunch with Sanne')
 })
 
 const LAUNDRY_AT = (h: number, m: number) => new Date(2026, 9, 14, h, m).toISOString()
@@ -282,7 +283,7 @@ test('Home shows the photo of the day and the nearest countdown', async ({ page 
   await expect(countdown).toContainText("Then Anna's birthday in 128 days")
 })
 
-test('Home lists the birthdays of the coming week', async ({ page }) => {
+test("Home names today's birthday and the next one", async ({ page }) => {
   const now = new Date()
   const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   const inDays = (n: number) => iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + n))
@@ -294,9 +295,7 @@ test('Home lists the birthdays of the coming week', async ({ page }) => {
   } }))
   await page.goto('/')
 
-  const card = page.getByRole('region', { name: 'Birthdays' })
-  await expect(card.getByRole('listitem').first()).toContainText('Anna de Vries')
-  await expect(card.getByRole('listitem').first()).toContainText('turns 34')
-  await expect(card.getByRole('listitem').first()).toContainText('Today')
-  await expect(card.getByRole('listitem').nth(1)).toContainText('in 4 days')
+  const card = page.getByRole('region', { name: 'Your day' })
+  await expect(card.getByRole('list', { name: 'Still to come today' })).toContainText('Anna de Vries turns 34')
+  await expect(card.getByRole('list', { name: 'Coming up' })).toContainText("Bram van Dijk's birthday")
 })

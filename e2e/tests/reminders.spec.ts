@@ -14,7 +14,7 @@ const answer = (reminders: unknown[], done = false) => ({
   due: [{ id: 1, title: 'Bins out', at: '07:30', done }], reminders,
 })
 
-test('Reminders adds one and ticks today\'s off; Home shows them', async ({ page }) => {
+test('Reminders adds one and ticks today\'s off; Home ticks them off too', async ({ page }) => {
   let sent: Record<string, unknown> | undefined
   await page.route('**/api/reminders', (route) => {
     if (route.request().method() === 'POST') {
@@ -41,7 +41,10 @@ test('Reminders adds one and ticks today\'s off; Home shows them', async ({ page
   await expect(page.getByRole('checkbox', { name: 'Bins out done' })).toHaveAttribute('aria-checked', 'true')
 
   await page.goto('/')
-  await expect(page.getByRole('region', { name: 'Reminders' })).toContainText('Bins out')
+  const tick = page.getByRole('region', { name: 'Your day' }).getByRole('checkbox', { name: 'Bins out done' })
+  await expect(tick).toHaveAttribute('aria-checked', 'false')
+  await tick.click()
+  await expect(tick).toHaveAttribute('aria-checked', 'true')
 })
 
 test('a long reminder keeps its buttons on the phone screen', async ({ page, isMobile }) => {

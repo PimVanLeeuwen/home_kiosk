@@ -1,5 +1,5 @@
-import { birthdaysState, briefingState, countdownState, dnsState, laundryState, photoState, todayState } from './homeStates'
-import type { Birthdays, Briefing, CalendarEvent, DnsStats, Laundry, Machine, Today } from './types'
+import { briefingState, countdownState, dnsState, laundryState, photoState, yourDayState } from './homeStates'
+import type { Briefing, CalendarEvent, DnsStats, Laundry, Machine, Today } from './types'
 
 const at = (h: number, m = 0) => new Date(2026, 9, 23, h, m)
 const event = (from: number, to: number): CalendarEvent => ({
@@ -10,26 +10,27 @@ const today = (events: CalendarEvent[]): Today => ({
   as_of: at(7).toISOString(), stale: false, date: '2026-10-23', events, all_day: [], errors: {},
 })
 
-describe('todayState', () => {
+describe('yourDayState', () => {
+  const day = today([event(10, 11)])
+  const base = { as_of: at(7).toISOString(), stale: false, today: '2026-10-23' }
+
   it('is now during an event, live within the hour before one, quiet before that', () => {
-    const day = today([event(10, 11)])
-    expect(todayState(day, at(10, 30))).toBe('now')
-    expect(todayState(day, at(9, 15))).toBe('live')
-    expect(todayState(day, at(8, 30))).toBe('quiet')
-  })
-})
-
-describe('birthdaysState', () => {
-  const week = (days: number[]): Birthdays => ({
-    as_of: at(7).toISOString(), stale: false, today: '2026-10-23',
-    birthdays: days.map((d) => ({ name: 'Anna', date: '2026-10-23', days: d, turns: null })),
+    expect(yourDayState({ calendar: day }, at(10, 30))).toBe('now')
+    expect(yourDayState({ calendar: day }, at(9, 15))).toBe('live')
+    expect(yourDayState({ calendar: day }, at(8, 30))).toBe('quiet')
   })
 
-  it('always shows, and is live on a day someone has a birthday', () => {
-    expect(birthdaysState(undefined)).toBe('quiet')
-    expect(birthdaysState(week([]))).toBe('quiet')
-    expect(birthdaysState(week([3]))).toBe('quiet')
-    expect(birthdaysState(week([0, 3]))).toBe('live')
+  it('always shows, and is live while something asks for you today', () => {
+    const reminders = (done: boolean) => ({ ...base, reminders: [], due: [{ id: 1, title: 'Bins out', at: null, done }] })
+    const todos = (over: object) => ({ ...base, open: 1, overdue: 0, due_today: 0, todos: [], ...over })
+    const birthdays = (days: number) => ({ ...base, birthdays: [{ name: 'Anna', date: '2026-10-23', days, turns: null }] })
+
+    expect(yourDayState({}, at(9))).toBe('quiet')
+    expect(yourDayState({ reminders: reminders(true), todos: todos({}), birthdays: birthdays(3) }, at(9))).toBe('quiet')
+    expect(yourDayState({ reminders: reminders(false) }, at(9))).toBe('live')
+    expect(yourDayState({ todos: todos({ overdue: 1 }) }, at(9))).toBe('live')
+    expect(yourDayState({ todos: todos({ due_today: 1 }) }, at(9))).toBe('live')
+    expect(yourDayState({ birthdays: birthdays(0) }, at(9))).toBe('live')
   })
 })
 

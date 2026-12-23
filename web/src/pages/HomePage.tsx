@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { AirCard } from '../components/home/AirCard'
 import { AppleCard } from '../components/home/AppleCard'
 import { BackupCard } from '../components/home/BackupCard'
-import { BirthdaysCard } from '../components/home/BirthdaysCard'
 import { BriefingCard } from '../components/home/BriefingCard'
 import { DnsCard } from '../components/home/DnsCard'
 import { CardSlot } from '../components/home/CardSlot'
@@ -15,11 +14,9 @@ import { NowPlayingCard } from '../components/home/NowPlayingCard'
 import { PhotoCard } from '../components/home/PhotoCard'
 import { RunningCard } from '../components/home/RunningCard'
 import { PortfolioCard } from '../components/home/PortfolioCard'
-import { RemindersCard } from '../components/home/RemindersCard'
-import { TodosCard } from '../components/home/TodosCard'
 import { InboxCard } from '../components/home/InboxCard'
 import { ServicesCard } from '../components/home/ServicesCard'
-import { TodayCard } from '../components/home/TodayCard'
+import { YourDayCard } from '../components/home/YourDayCard'
 import { TrainCard } from '../components/home/TrainCard'
 import { WeatherCard } from '../components/home/WeatherCard'
 import { OutsideServicesCard } from '../components/outside/OutsideServicesCard'
@@ -37,7 +34,6 @@ import { homeOrder, type CardState, type HomeCardId, type HomeOrder } from '../l
 import {
   appleState,
   backupsState,
-  birthdaysState,
   briefingState,
   countdownState,
   laundryState,
@@ -45,18 +41,15 @@ import {
   nowPlayingState,
   outsideState,
   photoState,
-  remindersState,
-  todosState,
   inboxState,
   runningState,
   dnsState,
   servicesState,
-  todayState,
+  yourDayState,
   trainState,
 } from '../lib/homeStates'
 import { coverUrl } from '../lib/musicTypes'
 import type { Countdowns, PhotoOfTheDay } from '../lib/pieceTypes'
-import type { Reminders } from '../lib/reminders'
 import { coveredCards } from '../lib/incidents'
 import { useOpenIncidents } from '../lib/openIncidents'
 import { PATHS } from '../lib/paths'
@@ -80,6 +73,7 @@ import type {
 import { useApi } from '../lib/useApi'
 import { useFlip } from '../lib/useFlip'
 import { useHomeNowPlaying } from '../lib/useHomeNowPlaying'
+import { useReminders } from '../lib/useReminders'
 import { useTodos } from '../lib/useTodos'
 import { useInbox } from '../lib/useInbox'
 
@@ -110,7 +104,7 @@ export function HomePage() {
   const briefing = useApi<Briefing>('/api/briefing', 300_000)
   const countdowns = useApi<Countdowns>('/api/countdown', 300_000)
   const birthdays = useApi<Birthdays>('/api/birthdays', 600_000)
-  const reminders = useApi<Reminders>('/api/reminders', 60_000)
+  const reminders = useReminders()
   const todos = useTodos()
   const inbox = useInbox()
   const photo = useApi<PhotoOfTheDay>('/api/photo', 600_000)
@@ -128,14 +122,11 @@ export function HomePage() {
     briefing: briefingState(briefing.data, now),
     train: trainState(train.data, now),
     nowPlaying: nowPlayingState(music.playing),
-    today: todayState(today.data, now),
+    today: yourDayState({ calendar: today.data, reminders: reminders.data, todos: todos.data, birthdays: birthdays.data }, now),
     laundry: laundryState(laundry.data),
     apple: appleState(apple.data),
     photo: photoState(photo.data, now),
     countdown: countdownState(countdowns.data, now),
-    birthdays: birthdaysState(birthdays.data),
-    reminders: remindersState(reminders.data),
-    todos: todosState(todos.data, todos.ticked),
     inbox: inboxState(inbox.data),
     running: runningState(running.data),
     weather: 'quiet',
@@ -174,14 +165,11 @@ export function HomePage() {
     briefing: <BriefingCard data={briefing.data} />,
     train: <TrainCard data={train.data} />,
     nowPlaying: <NowPlayingCard playing={music.playing} send={music.send} pausedUntil={music.pausedUntil} hero={order.hero === 'nowPlaying'} />,
-    today: <TodayCard data={today.data} />,
+    today: <YourDayCard calendar={today} reminders={reminders} todos={todos} birthdays={birthdays} now={now} />,
     laundry: <LaundryCard data={laundry.data} />,
     apple: <AppleCard data={apple.data} />,
     photo: <PhotoCard data={photo.data} />,
     countdown: <CountdownCard data={countdowns.data} now={now} />,
-    birthdays: <BirthdaysCard data={birthdays.data} error={birthdays.error} />,
-    reminders: <RemindersCard data={reminders.data} error={reminders.error} />,
-    todos: <TodosCard todos={todos} />,
     inbox: <InboxCard inbox={inbox} />,
     running: <RunningCard data={running.data} />,
     weather: <WeatherCard />,
