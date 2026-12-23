@@ -41,7 +41,7 @@ def test_last_night_the_nights_and_the_weeks_average(slept):
     assert view["last"]["day"] == "2026-10-26" and view["last"]["last_night"] is True
     assert view["last"]["score"] == 83 and len(view["last"]["stages"]) == 5
     assert [n["day"] for n in view["nights"]] == ["2026-10-25", "2026-10-26"]
-    assert view["average"] == {"nights": 2, "score": 74, "asleep_min": 342, "hrv_ms": 41}
+    assert view["average"] == {"nights": 2, "score": 74, "asleep_min": 342, "hrv_ms": 40}
 
 
 def test_before_last_night_syncs_the_newest_night_shows(slept):
@@ -74,7 +74,7 @@ def test_the_widget_in_milliseconds_with_the_hypnograms_offsets(slept):
 def test_both_endpoints_are_read_only_and_small(client, slept):
     today = datetime.now(UTC).astimezone(ZONE).date()
     night = coros_sleep.overview(OVERVIEW)["2026-10-26"]
-    coros_sleep.keep(slept, {today.isoformat(): night}, today, coros_sleep.stages(STAGES), 41)
+    coros_sleep.keep(slept, {today.isoformat(): night}, today, coros_sleep.stages(STAGES), {})
 
     page = client.get("/api/sleep")
     widget = client.get("/api/widget/sleep",

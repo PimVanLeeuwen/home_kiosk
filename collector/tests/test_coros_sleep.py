@@ -3,6 +3,7 @@ COROS's MCP answers with (2026-12-18)."""
 
 from __future__ import annotations
 
+import json
 from datetime import date, timedelta
 
 import pytest
@@ -62,13 +63,20 @@ Nap 2026-10-26 13:00:00 – 2026-10-26 13:20:00 (+01:00, 20m)
   13:00:00–13:20:00 light 20m
 """
 
-HRV = """Sleep HRV — 2026-10-26
-HRV Assessment — Last 1 days
+# Two points in the night (23:30 and 00:40 local) and one from the afternoon after it.
+HRV = """Sleep HRV — 2026-10-25 to 2026-10-26
+HRV Assessment — Last 2 days
 2026-10-26:
-  HRV Avg: 41 ms
-Sleep HRV Time Series — Last 1 days
+  HRV Avg: 41 ms — Normal
+  Normal Range: 36 - 48 ms
+  Baseline: 42 ms
+2026-10-25:
+  HRV Avg: 38 ms
+Sleep HRV Time Series — Last 2 days
 2026-10-26:
-  timestamp=1, timezone=4, hrv=99 ms, status=4, confidence=100000
+  timestamp=1792967400, timezone=4, hrv=35 ms, status=4, confidence=100000
+  timestamp=1792971600, timezone=4, hrv=52 ms, status=4, confidence=100000
+  timestamp=1793023200, timezone=4, hrv=99 ms, status=4, confidence=100000
 """
 
 TODAY = date(2026, 10, 26)
@@ -100,19 +108,48 @@ def test_the_main_sleeps_stages_without_the_nap():
 
 
 def test_hrv_is_the_assessments_average_not_a_raw_point():
-    assert coros_sleep.hrv(HRV) == 41
-    assert coros_sleep.hrv("No HRV for this night") is None
+    found = coros_sleep.hrv(HRV)
+    assert {k: v for k, v in found["2026-10-26"].items() if k != "points"} == {
+        "hrv_ms": 41, "hrv_low": 36, "hrv_high": 48, "hrv_base": 42}
+    assert found["2026-10-25"]["hrv_ms"] == 38 and found["2026-10-25"]["hrv_low"] is None
+    assert coros_sleep.hrv(json.dumps(HRV)) == found  # as COROS sends it
+    assert coros_sleep.hrv("No HRV for this night") == {}
+
+
+def test_hrv_through_the_night_leaves_the_days_points_out():
+    points = coros_sleep.hrv(HRV)["2026-10-26"]["points"]
+    assert len(points) == 3
+    kept = coros_sleep.through(points, "2026-10-25 23:30", "2026-10-26 07:05")
+    assert kept == [[0, 35], [70, 52]]
+    assert coros_sleep.through(points, None, None) == []
+
+
+def test_recovery():
+    assert coros_sleep.recovery("Recovery Status\n\nRecovery: 94%\nLevel: Fresh") == 94
+    assert coros_sleep.recovery("No recovery data") is None
 
 
 def test_kept_per_night_and_a_later_read_only_adds(store):
     coros_sleep.keep(store, coros_sleep.overview(OVERVIEW), TODAY,
-                     coros_sleep.stages(STAGES), 41)
-    coros_sleep.keep(store, {}, TODAY, [], None)
+                     coros_sleep.stages(STAGES), coros_sleep.hrv(HRV), 94)
+    coros_sleep.keep(store, {}, TODAY, [], {})
 
     kept = coros_sleep.nights(store, TODAY - timedelta(days=7))
     assert [n["day"] for n in kept] == ["2026-10-25", "2026-10-26"]
     assert kept[1]["score"] == 83 and kept[1]["hrv_ms"] == 41 and len(kept[1]["stages"]) == 5
-    assert kept[0]["stages"] == [] and kept[0]["hrv_ms"] is None
+    assert kept[1]["hrv_low"] == 36 and kept[1]["hrv_high"] == 48 and kept[1]["hrv_base"] == 42
+    assert kept[1]["hrv_points"] == [[0, 35], [70, 52]] and kept[1]["recovery_pct"] == 94
+    assert kept[0]["stages"] == [] and kept[0]["hrv_ms"] == 38
+    assert kept[0]["hrv_low"] is None and kept[0]["recovery_pct"] is None
+
+
+def test_a_table_from_before_gets_the_new_columns(store):
+    with store.connect() as conn:
+        conn.execute(coros_sleep.TABLE)
+        conn.execute("INSERT INTO coros_sleep (day, score, hrv_ms) VALUES ('2026-10-25', 64, 40)")
+    kept = coros_sleep.nights(store, TODAY - timedelta(days=7))
+    assert kept[0]["hrv_ms"] == 40 and kept[0]["hrv_points"] == []
+    assert kept[0]["recovery_pct"] is None
 
 
 @pytest.mark.anyio
@@ -130,6 +167,7 @@ async def test_read_with_the_poll_until_last_nights_score_is_in(store):
     fake.sleep.update(querySleepOverview=OVERVIEW, querySleepStages=STAGES, querySleepHrv=HRV)
     await coros.poll(cfg, store, fake.transport, POLL_NOW + timedelta(minutes=30))
     assert fake.sleep_calls == 6 and coros_sleep.has_score(store, TODAY)
+    assert coros_sleep.nights(store, TODAY)[0]["recovery_pct"] == 94
     await coros.poll(cfg, store, fake.transport, POLL_NOW + timedelta(hours=2))
     assert fake.sleep_calls == 6  # last night is in: not again today
 

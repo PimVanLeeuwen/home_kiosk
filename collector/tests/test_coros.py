@@ -63,6 +63,7 @@ class FakeCoros:
         self.sleep: dict[str, str | None] = {"querySleepOverview": "", "querySleepStages": "",
                                              "querySleepHrv": ""}
         self.sleep_calls = 0
+        self.recovery = "Recovery Status\n\nRecovery: 94%\nLevel: Fresh"  # read with sleep
         # The training schedule and its plans' details, as text; None makes the tool fail.
         self.schedule: str | None = "No training schedule found."
         self.plan_details: str | None = ""
@@ -162,6 +163,8 @@ class FakeCoros:
         return httpx.Response(200, json=answer)
 
     def tool(self, name: str, args: dict) -> dict:
+        if args.get("section") == "recovery":
+            return {"content": [{"type": "text", "text": json.dumps(self.recovery)}]}
         if name in ("queryEvoLab", "queryDailyHealthData"):
             self.daily_calls += 1
             self.daily_args[name] = args

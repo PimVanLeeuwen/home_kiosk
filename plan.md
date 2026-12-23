@@ -1838,6 +1838,14 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
     from COROS for a day the feed has none for. Fixed 2026-12-23: COROS sends its text as one
     JSON string, which this reader did not undo, so it had kept no session at all; and a done
     day turns into a rest day in the plan's details, so its steps stay as read before.
+  - Step 4 (the recovery screens R1 to R3), decided 2026-12-23: R1's ring shows last night's
+    sleep score, as COROS's recovery is about training only and stood at 93 to 100% every day
+    of the first week; recovery becomes a small figure. In three parts: 4a the data, 4b the
+    hub's screens and painters, 4c the panel's firmware.
+  - Step 4a done 2026-12-23: with each night the hub also keeps HRV's normal range and
+    baseline (COROS gives them after some nights), the HRV through the main sleep, and
+    recovery as it stood when the night came in. `querySleepHrv` is read for 7 days, its
+    most, so earlier nights are filled in; R3's two weeks grow from there.
   - Visuals brought closer to the mockup 2026-12-15 (owner's choice): the tiles carry their
     word or six-week change beside the figure in colour; above the laps of a session that
     matched Runna's steps, each rep as a glowing capsule against its target lane (green on it,

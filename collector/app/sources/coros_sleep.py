@@ -1,5 +1,7 @@
 """Sleep from COROS (2026-12-18): each night's sleep score, time asleep, stage shares, sleep
-window and HRV, and last night's stages for the hypnogram.
+window and HRV, and last night's stages for the hypnogram. For the panel's recovery screens
+(2026-12-23) also HRV's normal range, the HRV through each night, and COROS's recovery as it
+stood when the night came in.
 
 COROS's MCP answers as text dated by the wake-up day ("the night of D is D+1"), so a row's
 `day` is the morning it ended. The reader looks for the figures by their names, as
@@ -14,7 +16,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Awaitable, Callable
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from ..store import Store
@@ -41,6 +43,14 @@ CREATE TABLE IF NOT EXISTS coros_sleep (
     stages TEXT NOT NULL DEFAULT '[]'
 )
 """
+# Added 2026-12-23; a night from before has none.
+ADDED = {
+    "hrv_low": "INTEGER",        # the normal range, once COROS has nights enough for one
+    "hrv_high": "INTEGER",
+    "hrv_base": "INTEGER",
+    "hrv_points": "TEXT NOT NULL DEFAULT '[]'",  # [minutes after bed_at, ms] through the night
+    "recovery_pct": "INTEGER",
+}
 
 HEADING = re.compile(r"^\s*(\d{4})-(\d{2})-(\d{2})\s*:?\s*$")
 DURATION = re.compile(r"(?:(\d+)\s*h)?\s*(?:(\d+)\s*min)?", re.IGNORECASE)
@@ -62,12 +72,24 @@ TIMES = {
 STAGE = re.compile(r"(\d{2}:\d{2})(?::\d{2})?\s*[–-]\s*\d{2}:\d{2}(?::\d{2})?\s+"
                    r"(awake|light|deep|rem|off|active|unclear)\s+(?:(\d+)\s*h\s*)?(\d+)\s*m",
                    re.IGNORECASE)
-HRV = re.compile(r"hrv avg\s*:\s*(\d{1,3})\s*ms", re.IGNORECASE)
+HRV = {
+    "hrv_ms": re.compile(r"hrv avg\s*:\s*(\d{1,3})\s*ms", re.IGNORECASE),
+    "hrv_low": re.compile(r"normal range\s*:\s*(\d{1,3})\s*[-–]", re.IGNORECASE),
+    "hrv_high": re.compile(r"normal range\s*:\s*\d{1,3}\s*[-–]\s*(\d{1,3})", re.IGNORECASE),
+    "hrv_base": re.compile(r"baseline\s*:\s*(\d{1,3})\s*ms", re.IGNORECASE),
+}
+# A raw point; its timezone counts quarters of an hour from UTC.
+POINT = re.compile(r"timestamp=(\d+),\s*timezone=(-?\d+),\s*hrv=(\d{1,3})\s*ms", re.IGNORECASE)
+RECOVERY = re.compile(r"^\s*recovery\s*:\s*(\d{1,3})\s*%", re.IGNORECASE | re.MULTILINE)
 
 
 def ensure_tables(store: Store) -> None:
     with store.connect() as conn:
         conn.execute(TABLE)
+        have = {r["name"] for r in conn.execute("PRAGMA table_info(coros_sleep)")}
+        for column, kind in ADDED.items():
+            if column not in have:
+                conn.execute(f"ALTER TABLE coros_sleep ADD COLUMN {column} {kind}")
 
 
 def minutes(text: str) -> int | None:
@@ -129,16 +151,51 @@ def stages(text: str) -> list[dict[str, Any]]:
     return out
 
 
-def hrv(text: str) -> int | None:
-    """The night's average HRV from `querySleepHrv`'s assessment, not from its raw points."""
-    found = HRV.search(coros_fitness.lines(text))
-    return int(found.group(1)) if found else None
+def hrv(text: str) -> dict[str, dict[str, Any]]:
+    """Each night's average HRV, normal range and baseline from `querySleepHrv`'s assessment,
+    and its raw points as (local time, ms), by wake-up day."""
+    out: dict[str, dict[str, Any]] = {}
+    day = None
+    for line in coros_fitness.lines(text).splitlines():
+        if heading := HEADING.match(line):
+            day = "-".join(heading.groups())
+            continue
+        if day is None:
+            continue
+        night = out.setdefault(day, dict.fromkeys(HRV) | {"points": []})
+        if point := POINT.search(line):
+            stamp, quarters, value = (int(g) for g in point.groups())
+            at = datetime.fromtimestamp(stamp, UTC) + timedelta(minutes=15 * quarters)
+            night["points"].append((at.strftime("%Y-%m-%d %H:%M"), value))
+            continue
+        for key, pattern in HRV.items():
+            if found := pattern.search(line):
+                night[key] = int(found.group(1))
+    return out
+
+
+def through(points: list[tuple[str, int]], bed_at: str | None,
+            woke_at: str | None) -> list[list[int]]:
+    """The points within the main sleep, as [minutes after going to bed, ms]: COROS also
+    lists the day's own."""
+    if not bed_at or not woke_at:
+        return []
+    bed = datetime.fromisoformat(bed_at)
+    return [[int((datetime.fromisoformat(at) - bed).total_seconds() // 60), value]
+            for at, value in points if bed_at <= at <= woke_at]
+
+
+def recovery(text: str) -> int | None:
+    """COROS's recovery now, in percent, from `queryEvoLab`'s recovery section."""
+    found = RECOVERY.search(coros_fitness.lines(text))
+    return int(found.group(1)) if found and int(found.group(1)) <= 100 else None
 
 
 def keep(store: Store, nights: dict[str, dict[str, Any]], today: date,
-         today_stages: list[dict[str, Any]], today_hrv: int | None) -> None:
-    """The overview's nights, and last night's stages and HRV; a figure not found leaves
-    what a night already had."""
+         today_stages: list[dict[str, Any]], hrvs: dict[str, dict[str, Any]],
+         recovered: int | None = None) -> None:
+    """The overview's nights, every night's HRV, and last night's stages and recovery; a
+    figure not found leaves what a night already had."""
     ensure_tables(store)
     columns = ("score", "asleep_min", "in_bed_min", "deep_pct", "light_pct", "rem_pct",
                "awake_pct", "awake_min", "naps_min", "bed_at", "woke_at")
@@ -149,13 +206,24 @@ def keep(store: Store, nights: dict[str, dict[str, Any]], today: date,
                 f"VALUES (?, {', '.join('?' for _ in columns)}) ON CONFLICT(day) DO UPDATE SET "
                 + ", ".join(f"{c} = coalesce(excluded.{c}, {c})" for c in columns),
                 (day, *(night[c] for c in columns)))
-        if today_stages or today_hrv is not None:
+        for day, night in hrvs.items():
+            row = conn.execute("SELECT bed_at, woke_at FROM coros_sleep WHERE day = ?",
+                               (day,)).fetchone()
+            points = through(night["points"], *row) if row else []
             conn.execute(
-                "INSERT INTO coros_sleep (day, stages, hrv_ms) VALUES (?, ?, ?) "
+                f"INSERT INTO coros_sleep (day, hrv_points, {', '.join(HRV)}) "
+                "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(day) DO UPDATE SET hrv_points = "
+                "CASE WHEN excluded.hrv_points = '[]' THEN hrv_points "
+                "ELSE excluded.hrv_points END, "
+                + ", ".join(f"{c} = coalesce(excluded.{c}, {c})" for c in HRV),
+                (day, json.dumps(points), *(night[c] for c in HRV)))
+        if today_stages or recovered is not None:
+            conn.execute(
+                "INSERT INTO coros_sleep (day, stages, recovery_pct) VALUES (?, ?, ?) "
                 "ON CONFLICT(day) DO UPDATE SET "
                 "stages = CASE WHEN excluded.stages = '[]' THEN stages ELSE excluded.stages END, "
-                "hrv_ms = coalesce(excluded.hrv_ms, hrv_ms)",
-                (today.isoformat(), json.dumps(today_stages), today_hrv))
+                "recovery_pct = coalesce(excluded.recovery_pct, recovery_pct)",
+                (today.isoformat(), json.dumps(today_stages), recovered))
 
 
 def nights(store: Store, since: date) -> list[dict[str, Any]]:
@@ -164,7 +232,8 @@ def nights(store: Store, since: date) -> list[dict[str, Any]]:
     with store.connect() as conn:
         rows = conn.execute("SELECT * FROM coros_sleep WHERE day >= ? ORDER BY day",
                             (since.isoformat(),)).fetchall()
-    return [dict(r) | {"stages": json.loads(r["stages"])} for r in rows]
+    return [dict(r) | {"stages": json.loads(r["stages"]),
+                       "hrv_points": json.loads(r["hrv_points"])} for r in rows]
 
 
 def has_score(store: Store, day: date) -> bool:
@@ -180,9 +249,9 @@ Call = Callable[[str, dict[str, Any]], Awaitable[str]]
 
 async def read(call: Call, store: Store, state: dict[str, Any], today: date,
                now: datetime) -> dict[str, str]:
-    """Reads the week's sleep and last night's stages and HRV, unless last night is in or the
-    last read was under half an hour ago. `call` runs a COROS tool and gives its text (an
-    empty text for a tool that failed). Returns the state to save."""
+    """Reads the week's sleep and HRV, last night's stages and the recovery now, unless last
+    night is in or the last read was under half an hour ago. `call` runs a COROS tool and gives
+    its text (an empty text for a tool that failed). Returns the state to save."""
     if has_score(store, today):
         return {}
     if state.get("sleep_at") and now < datetime.fromisoformat(state["sleep_at"]) + EVERY:
@@ -190,14 +259,18 @@ async def read(call: Call, store: Store, state: dict[str, Any], today: date,
     texts = {
         "overview": await call("querySleepOverview", {"days": NIGHTS}),
         "stages": await call("querySleepStages", {"days": 1}),
-        "hrv": await call("querySleepHrv", {"days": 1}),
+        "hrv": await call("querySleepHrv", {"days": NIGHTS}),
+        "recovery": await call("queryEvoLab", {"section": "recovery"}),
     }
     found = overview(texts["overview"])
     steps = stages(texts["stages"])
-    average = hrv(texts["hrv"])
+    hrvs = hrv(texts["hrv"])
+    recovered = recovery(texts["recovery"])
     coros_fitness.read_logged("sleep overview", texts["overview"],
                               bool(found) or "not available" in texts["overview"].lower())
     coros_fitness.read_logged("sleep stages", texts["stages"], bool(steps))
-    coros_fitness.read_logged("sleep HRV", texts["hrv"], average is not None)
-    keep(store, found, today, steps, average)
+    coros_fitness.read_logged("sleep HRV", texts["hrv"],
+                              any(n["hrv_ms"] is not None for n in hrvs.values()))
+    coros_fitness.read_logged("recovery", texts["recovery"], recovered is not None)
+    keep(store, found, today, steps, hrvs, recovered)
     return {"sleep_at": now.isoformat()}
