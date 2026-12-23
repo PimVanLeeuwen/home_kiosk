@@ -60,6 +60,25 @@ describe('RunningPage', () => {
     expect(last.querySelector('image')?.getAttribute('href')).toBe(`/api/runs/${base.last!.id}/streets?v=2026-10-26T15%3A00%3A00Z`)
   })
 
+  it('gives a best from another year its year', async () => {
+    const thisYear = new Date().getFullYear()
+    stubApi({
+      '/api/runs/overview': overview({
+        bests: {
+          '5k': { seconds: 1421, start: `${thisYear}-03-12T12:00:00Z`, id: 'a' },
+          '10k': { seconds: 3002, start: `${thisYear - 1}-12-27T12:00:00Z`, id: 'b' },
+          half: null,
+          longest: null,
+        },
+      }),
+    })
+    renderRoute('/now/running')
+
+    const bests = await screen.findByRole('region', { name: 'Best efforts' })
+    expect(within(bests).getByText('12 Mar')).toBeInTheDocument()
+    expect(within(bests).getByText(`27 Dec ${thisYear - 1}`)).toBeInTheDocument()
+  })
+
   it('says where runs and the plan come from before there are any', async () => {
     stubApi({
       '/api/runs/overview': overview({

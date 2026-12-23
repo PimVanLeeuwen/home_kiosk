@@ -51,7 +51,7 @@ function Porthole({ m }: { m: Machine }) {
   }
   return (
     <div className="relative mb-2 aspect-square w-32 md:w-[150px]">
-      <Ring aria-hidden="true" className="block size-full" box={100} r={R} stroke={4} glow={3} color={colour} fraction={filled} />
+      <Ring aria-hidden="true" className={cn('block size-full', m.state === 'idle' && 'opacity-45')} box={100} r={R} stroke={4} glow={3} color={colour} fraction={filled} />
       <div
         style={{ '--wc': MACHINE_COLOUR[m.kind] } as CSSProperties}
         className={cn(
@@ -126,9 +126,9 @@ export function LaundryCard({ data, onPage = false }: { data: Laundry | undefine
         {data.machines.map((m) => {
           const [first, second] = lines(m)
           return (
-            <li key={m.id} data-state={m.state} className={cn('grid content-start justify-items-center gap-0.5 text-center', m.state === 'idle' && 'opacity-45')}>
+            <li key={m.id} data-state={m.state} className="grid content-start justify-items-center gap-0.5 text-center">
               <Porthole m={m} />
-              <p className="text-title font-semibold">{m.name}</p>
+              <p className={cn('text-title font-semibold', m.state === 'idle' && 'text-muted')}>{m.name}</p>
               {first && <p className="text-small text-muted">{first}</p>}
               {second && <p className="text-small font-semibold">{second}</p>}
             </li>

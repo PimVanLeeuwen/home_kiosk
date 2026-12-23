@@ -364,7 +364,12 @@ def countdowns() -> Any:
 @app.get("/api/photo")
 def photo_of_the_day() -> Any:
     """Today's "on this day" picture from Immich: when it was taken and who is in it."""
-    return _serve(photo.CACHE_KEY)
+    payload = app.state.store.get_cache(photo.CACHE_KEY)
+    if payload is None:  # Immich off, or never read since it was set up: no photo, not an error
+        enabled = photo.settings(app.state.config)["enabled"]
+        return photo.Photo(as_of=datetime.now(UTC), stale=enabled,
+                           asset=None, taken=None, years=None)
+    return payload
 
 
 @app.get("/api/photo/picture")

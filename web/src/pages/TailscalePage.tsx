@@ -76,8 +76,8 @@ export function TailscalePage() {
   return (
     <>
       <PageHeader
-        title="Tailscale"
-        subtitle={data ? `${data.name} · ${online} of ${total} online` : 'The tailnet and every device on it'}
+        title="Network"
+        subtitle={data ? `Tailscale · ${data.name} · ${online} of ${total} online` : 'The tailnet and every device on it'}
         status={
           data &&
           (stale ? (

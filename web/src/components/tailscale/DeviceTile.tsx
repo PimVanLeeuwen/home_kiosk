@@ -69,7 +69,6 @@ export function DeviceTile({ device: d, open, onToggle, now }: Props) {
       className={cn(
         'rounded-tile border',
         open ? 'col-span-full border-accent-line/35 bg-accent/10' : 'border-glass-line bg-glass',
-        !d.online && !open && 'opacity-75',
       )}
     >
       <button
@@ -87,13 +86,13 @@ export function DeviceTile({ device: d, open, onToggle, now }: Props) {
           <DeviceIcon device={d} className="size-[18px]" />
         </span>
         <span className="min-w-0">
-          <span className="flex items-center gap-2 text-body font-medium">
+          <span className={cn('flex items-center gap-2 text-body font-medium', !d.online && !open && 'text-muted')}>
             {d.name}
             {d.online && <GlowDot tone="up" label="Online" size="sm" />}
           </span>
           <span className="block truncate font-mono text-label text-faint">{d.dns_name}</span>
         </span>
-        <span className="font-mono text-small">{d.ipv4}</span>
+        <span className={cn('font-mono text-small', !d.online && !open && 'text-muted')}>{d.ipv4}</span>
         <span className="col-start-2 col-end-4 mt-1 flex flex-wrap gap-1.5">
           {d.os && <Chip>{osName(d.os)}</Chip>}
           {d.online ? (

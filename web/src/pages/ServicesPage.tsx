@@ -70,8 +70,8 @@ export function ServicesPage() {
         <StatTiles label="Summary" count={3}>
           <StatTile title="Running" figure={<OutOf n={running} of={onNas.length} />}>
             <p className="mt-2.5 flex flex-wrap gap-1.5" aria-hidden="true">
-              {all.map((s) => (
-                <GlowDot key={s.id} title={s.name} data-status={s.url ? 'link' : s.status} tone={s.url ? 'muted' : STATUS_TONE[s.status]} size="lg" flat />
+              {onNas.map((s) => (
+                <GlowDot key={s.id} title={s.name} data-status={s.status} tone={STATUS_TONE[s.status]} size="lg" flat />
               ))}
             </p>
           </StatTile>

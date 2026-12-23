@@ -107,8 +107,8 @@ function Editor({ template, parentLabel, category, ntfy, onSaved, onClose }: Edi
       const sent = await sendJson<AlertMessage>('POST', `${path}/test`, { text })
       setNote(
         sent.status === 'failed'
-          ? { ok: false, text: `Not sent: ${sent.error ?? 'Telegram refused it'}.` }
-          : { ok: true, text: 'Test sent to Telegram with the sample values.' },
+          ? { ok: false, text: `Not sent: ${sent.error ?? 'it was refused'}.` }
+          : { ok: true, text: `Test sent ${sent.channel === 'ntfy' ? 'to your phone' : 'to Telegram'} with the sample values.` },
       )
     })
 

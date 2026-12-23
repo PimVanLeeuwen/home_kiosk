@@ -131,13 +131,18 @@ describe('MessageTemplates', () => {
     expect(within(editor()).getByRole('button', { name: 'Send test' })).toBeDisabled()
   })
 
-  it('sends a test and says when Telegram refused it', async () => {
+  it('sends a test, says where it went and when it failed', async () => {
     let status = 'sent'
-    await setup({ [`POST ${DISK}/test`]: () => ({ status, error: status === 'failed' ? 'No chat id set for nas' : null }) })
+    let channel = 'ntfy'
+    await setup({ [`POST ${DISK}/test`]: () => ({ status, channel, error: status === 'failed' ? 'No chat id set for nas' : null }) })
     fireEvent.click(await screen.findByRole('button', { name: 'Edit Disk space' }))
 
     fireEvent.click(within(editor()).getByRole('button', { name: 'Send test' }))
-    expect(await within(editor()).findByRole('status')).toHaveTextContent('Test sent to Telegram')
+    expect(await within(editor()).findByRole('status')).toHaveTextContent('Test sent to your phone')
+
+    channel = 'telegram'
+    fireEvent.click(within(editor()).getByRole('button', { name: 'Send test' }))
+    expect(await within(editor()).findByText('Test sent to Telegram with the sample values.')).toBeInTheDocument()
 
     status = 'failed'
     fireEvent.click(within(editor()).getByRole('button', { name: 'Send test' }))

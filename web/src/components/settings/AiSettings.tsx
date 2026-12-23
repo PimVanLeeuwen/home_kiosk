@@ -27,13 +27,13 @@ export function AiSettings() {
     }
   }
 
-  /** The morning digest now, to try it or after a failed morning: it goes to Telegram too. */
+  /** The morning digest now, to try it or after a failed morning: it is sent like any other message. */
   async function writeDigest() {
     setWriting(true)
     setDigest(null)
     try {
       const made = await sendJson<Briefing>('POST', '/api/ai/briefing/now', {})
-      setDigest({ ok: true, text: `Sent to Telegram: ${made.line}` })
+      setDigest({ ok: true, text: `Sent: ${made.line}` })
       reload()
     } catch (err) {
       setDigest({ ok: false, text: err instanceof ApiError ? err.message : 'Writing it failed' })
@@ -64,7 +64,7 @@ export function AiSettings() {
           <p className="mt-2 text-small text-faint">
             {ai.capped
               ? 'The cap is reached: the hub asks Claude again on the 1st.'
-              : 'Counted in dollars, so the hub stops a little before EUR\u00a05. A Telegram note at 80%.'}
+              : 'Counted in dollars, so the hub stops a little before EUR\u00a05. You get a message at 80%.'}
           </p>
         </div>
       )}

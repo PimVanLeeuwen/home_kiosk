@@ -2634,6 +2634,12 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   Delete asks under its own row. On a phone Reminders is today, the list, then the form, with Add
   (`JumpToForm`) and Change leading to it on both pages. Finished reminders fold behind "Finished
   (N)" with the day they were; a day more than half a year off carries its year.
+- Built 2026-12-23 (design review, small fixes): nothing dims its words with opacity any more
+  (past events, a machine that is off, a train that has left, offline devices, later cook steps):
+  they go `text-muted` or `text-faint`, and only dots, rings and icons dim. Service tiles hide a
+  second figure that does not fit instead of cutting it, Running's dots leave out the links, best
+  efforts carry their year, and the Network page is titled Network. `/api/photo` answers an empty
+  day instead of a 503 while no photo was ever read.
 - Built 2026-11-22 (5b): Weather's Now is its own card (`components/weather/NowCard`): the
   temperature large and light, Buienradar's words and the next two hours beside it, feels like,
   wind and humidity as three small figures, and the sun's arc; the dashed ring is gone from the

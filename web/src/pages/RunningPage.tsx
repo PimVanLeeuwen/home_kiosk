@@ -17,6 +17,14 @@ import { useApi } from '../lib/useApi'
 
 const runWhen = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const bestDay = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
+const bestDayYear = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+
+/** "12 Sept", with its year when that is not this one: a best from last December is not one to come. */
+function bestWhen(start: string, now: Date): string {
+  const day = new Date(start)
+  return (day.getFullYear() === now.getFullYear() ? bestDay : bestDayYear).format(day)
+}
+
 function Figure({ value, unit }: { value: string; unit: string }) {
   return (
     <div>
@@ -162,7 +170,7 @@ export function RunningPage() {
                       <dd className="text-right font-semibold tabular-nums">
                         {best ? (best.seconds != null ? clock(best.seconds) : `${km(best.metres ?? 0)} km`) : '·'}
                       </dd>
-                      <dd className="text-right text-faint">{best ? bestDay.format(new Date(best.start)) : ''}</dd>
+                      <dd className="text-right text-faint">{best ? bestWhen(best.start, now) : ''}</dd>
                     </div>
                   ))}
                 </dl>
@@ -170,8 +178,10 @@ export function RunningPage() {
               <LoadCard load={data.load} />
             </div>
           </div>
-          {last && <LapsCard run={last} />}
-          <FitnessCard trend={data.trend} />
+          <div className="mt-3.5 grid grid-cols-1 gap-3.5 empty:hidden lg:mt-5 lg:gap-5">
+            {last && <LapsCard run={last} />}
+            <FitnessCard trend={data.trend} />
+          </div>
           <StreetsCard data={data} />
           {data.stale && <StaleNote>Runna's plan is the last one read.</StaleNote>}
         </>

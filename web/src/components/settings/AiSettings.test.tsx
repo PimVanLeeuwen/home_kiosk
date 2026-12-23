@@ -66,7 +66,7 @@ describe('AiSettings', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Write one now' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Sent to Telegram: A quiet night.')
+    expect(await screen.findByRole('status')).toHaveTextContent('Sent: A quiet night.')
   })
 
   it('says why no digest was written', async () => {

@@ -87,6 +87,18 @@ describe('ServicesPage', () => {
     expect(screen.getByRole('link', { name: /CouchDB/ })).toHaveAccessibleName(/Stopped/)
   })
 
+  it('gives a link no dot under Running: it has no container', async () => {
+    const [media, apps] = SERVICES.groups
+    const link = { ...apps.services[0], id: 'guides', name: 'Guides', url: 'https://guides.example', status: 'up' as const }
+    stubApi({ '/api/services': { ...SERVICES, groups: [media, { ...apps, services: [...apps.services, link] }] }, '/api/hosts': HOSTS })
+    renderRoute('/house/services')
+
+    const running = await screen.findByRole('region', { name: 'Running' })
+    expect(running).toHaveTextContent('1 / 3')
+    expect(running.querySelectorAll('[data-status]')).toHaveLength(3)
+    expect(running.querySelector('[title="Guides"]')).toBeNull()
+  })
+
   it('sums up with a pill, a dot per service, and a tinted count and tile per problem', async () => {
     stubApi({ '/api/services': SERVICES, '/api/hosts': HOSTS })
     renderRoute('/house/services')

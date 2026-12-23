@@ -24,8 +24,8 @@ test('Tailscale shows the tailnet, its health and every device', async ({ page }
   await page.goto('/house/network')
   const shell = new Shell(page)
 
-  await expect(shell.heading()).toHaveText('Tailscale')
-  await expect(page.getByText('tail1234 · 3 of 4 online')).toBeVisible()
+  await expect(shell.heading()).toHaveText('Network')
+  await expect(page.getByText('Tailscale · tail1234 · 3 of 4 online')).toBeVisible()
   await expect(page.getByRole('alert')).toContainText("can't reach the configured DNS servers")
   await expect(page.getByRole('figure', { name: 'The NAS and 3 devices' })).toBeVisible()
   await expect(page.getByRole('region', { name: /Offline/ })).toContainText('last seen 5 hours ago')
@@ -44,5 +44,5 @@ test('Tailscale is reachable from the navigation', async ({ page, isMobile }) =>
   await shell.open('House', 'Network', isMobile)
 
   await expect(page).toHaveURL('/house/network')
-  await expect(page).toHaveTitle('Tailscale · Home hub')
+  await expect(page).toHaveTitle('Network · Home hub')
 })

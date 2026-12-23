@@ -76,7 +76,7 @@ export function UpsCard() {
         </ol>
       )}
       <p className="mt-3 text-small text-faint">
-        At {ups.charge_low ?? 15}% UGOS stops all services. Telegram gets one message per power cut once the internet is
+        At {ups.charge_low ?? 15}% UGOS stops all services. You get one message per power cut, once the internet is
         back.
       </p>
       {ups.stale && <StaleNote />}

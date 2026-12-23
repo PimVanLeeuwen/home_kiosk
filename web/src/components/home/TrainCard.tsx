@@ -108,9 +108,9 @@ export function TrainCard({ data }: { data: Train | undefined }) {
           style={{ '--line': color } as CSSProperties}
           className={cn(
             'relative mt-5 grid grid-cols-1 md:grid-cols-4',
-            'before:absolute before:top-1.5 before:bottom-3.5 before:left-[5px] before:w-0.5 before:bg-linear-to-b before:from-(--line) before:to-white/8',
+            'before:absolute before:top-1.5 before:bottom-3.5 before:left-[5px] before:w-0.5 before:bg-linear-to-b before:to-white/8',
             'md:before:top-[5px] md:before:right-[12%] md:before:bottom-auto md:before:left-1.5 md:before:h-0.5 md:before:w-auto md:before:bg-linear-to-r',
-            gone && 'opacity-40',
+            gone ? 'before:from-white/20' : 'before:from-(--line)',
           )}
         >
           {run.stops.map((stop, i) => {
@@ -124,10 +124,10 @@ export function TrainCard({ data }: { data: Train | undefined }) {
                     i === 0 && !gone ? 'border-(--line) bg-(--line) shadow-[0_0_10px_var(--line)]' : 'border-white/25 bg-card',
                   )}
                 />
-                <span className={cn('text-small', shifted && 'text-warn', (gone || stop.cancelled) && 'line-through')}>
+                <span className={cn('text-small', shifted && 'text-warn', gone && 'text-faint', (gone || stop.cancelled) && 'line-through')}>
                   {formatTime(at)}
                 </span>
-                <span className={cn('truncate text-small text-muted md:block', stop.cancelled && 'line-through')}>{stop.name}</span>
+                <span className={cn('truncate text-small md:block', gone ? 'text-faint' : 'text-muted', stop.cancelled && 'line-through')}>{stop.name}</span>
               </li>
             )
           })}

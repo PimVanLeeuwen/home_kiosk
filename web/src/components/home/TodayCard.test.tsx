@@ -52,6 +52,9 @@ describe('TodayCard', () => {
     expect(within(card).getByText('until 13:30')).toBeInTheDocument()
     const rest = within(within(card).getByRole('list', { name: 'The rest of the day' })).getAllByRole('listitem')
     expect(rest.map((li) => li.dataset.past)).toEqual(['true', 'true'])
+    // Faint words, never a dimmed row: that fell under 4.5:1.
+    expect(rest[0].className).not.toContain('opacity')
+    expect(rest[0].querySelector('.line-through')).toHaveClass('text-faint')
   })
 
   it('draws the day as a ribbon with past blocks dimmed', async () => {

@@ -28,18 +28,18 @@ export function CookStepCard({ step, kind, factor, now, onTick }: { step: Step; 
       onClick={onTick}
       className={cn(
         'pressable grid w-full grid-cols-[1.75rem_minmax(0,1fr)] gap-3.5 rounded-sheet border bg-card p-4 text-left',
-        now ? (kind === 'prep' ? 'border-accent-line/45 bg-accent/10' : 'border-cook/45 bg-cook/8') : 'border-line-soft opacity-55',
+        now ? (kind === 'prep' ? 'border-accent-line/45 bg-accent/10' : 'border-cook/45 bg-cook/8') : 'border-line-soft',
       )}
     >
       <Tick on={false} kind={kind} />
       <span className="flex flex-col gap-3">
-        <span className={cn('leading-snug text-fg', now ? 'text-heading' : 'text-title')}>{step.text}</span>
+        <span className={cn('leading-snug', now ? 'text-heading text-fg' : 'text-title text-muted')}>{step.text}</span>
         {step.ingredients.length > 0 && (
           <span className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-title">
             {step.ingredients.map((ing) => (
               <span key={`${ing.name} ${ing.unit}`} className="contents">
-                <b className={cn('text-right font-semibold whitespace-nowrap', ing.pantry ? 'text-muted' : 'text-fg')}>{amountText(ing.amount, ing.unit, factor)}</b>
-                <span className={ing.pantry ? 'text-faint' : 'text-muted'}>
+                <b className={cn('text-right font-semibold whitespace-nowrap', !now ? 'text-faint' : ing.pantry ? 'text-muted' : 'text-fg')}>{amountText(ing.amount, ing.unit, factor)}</b>
+                <span className={ing.pantry || !now ? 'text-faint' : 'text-muted'}>
                   {ing.name}
                   {ing.note && `, ${ing.note}`}
                 </span>

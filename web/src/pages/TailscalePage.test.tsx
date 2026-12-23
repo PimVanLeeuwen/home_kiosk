@@ -13,7 +13,7 @@ describe('TailscalePage', () => {
     stubApi({ '/api/tailnet': TAILNET, '/api/hosts': HOSTS })
     renderRoute('/house/network')
 
-    expect(await screen.findByText('tail1234 · 5 of 6 online')).toBeInTheDocument()
+    expect(await screen.findByText('Tailscale · tail1234 · 5 of 6 online')).toBeInTheDocument()
     expect(screen.getByText('Healthy')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).toBeNull()
   })
@@ -103,6 +103,6 @@ describe('TailscalePage', () => {
     renderRoute('/house/network')
 
     expect(await screen.findByText('No other devices on the tailnet yet.')).toBeInTheDocument()
-    expect(screen.getByText('tail1234 · 1 of 1 online')).toBeInTheDocument()
+    expect(screen.getByText('Tailscale · tail1234 · 1 of 1 online')).toBeInTheDocument()
   })
 })

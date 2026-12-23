@@ -39,7 +39,11 @@ describe('LaundryCard', () => {
     expect(within(w).getByText('Cotton')).toBeInTheDocument()
     expect(within(w).getByText('Ready at 10:52')).toBeInTheDocument()
     expect(w.querySelector('[data-water]')).toHaveClass('motion-safe:animate-drum')
-    expect(await machine('Tumble dryer')).toHaveClass('opacity-45')
+    // Off: the ring dims, the words stay readable.
+    const d = await machine('Tumble dryer')
+    expect(d).not.toHaveClass('opacity-45')
+    expect(d.querySelector('svg')).toHaveClass('opacity-45')
+    expect(within(d).getByText('Tumble dryer')).toHaveClass('text-muted')
     expect(screen.getByText('Updated 1 min ago · ConnectLife')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Details →' })).toHaveAttribute('href', '/home/laundry')
   })

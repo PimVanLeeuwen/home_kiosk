@@ -104,11 +104,12 @@ export function TodayCard({ data }: { data: Today | undefined }) {
               <li
                 key={`${e.calendar_id}-${i}`}
                 data-past={past || undefined}
-                className={cn('grid grid-cols-[46px_10px_minmax(0,1fr)_auto] items-center gap-2.5 border-glass-line py-1.5 text-small not-first:border-t', past && 'opacity-45')}
+                className="grid grid-cols-[46px_10px_minmax(0,1fr)_auto] items-center gap-2.5 border-glass-line py-1.5 text-small not-first:border-t"
               >
-                <span className="text-small text-muted">{formatTime(e.start!)}</span>
-                <GlowDot color={e.color} />
-                <span className={cn('truncate', past && 'line-through decoration-white/30')}>{e.title}</span>
+                <span className={cn('text-small', past ? 'text-faint' : 'text-muted')}>{formatTime(e.start!)}</span>
+                {/* Past: only the dot dims; the words go faint, which still reads. */}
+                <GlowDot color={e.color} className={cn(past && 'opacity-45')} />
+                <span className={cn('truncate', past && 'text-faint line-through decoration-white/30')}>{e.title}</span>
                 <span className="text-small text-faint">{e.calendar}</span>
               </li>
             )

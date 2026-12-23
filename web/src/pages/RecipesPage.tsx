@@ -116,8 +116,8 @@ export function RecipesPage() {
       {data && data.count > 0 && (
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-            <SearchField label="Search recipes" value={query} onChange={setQuery} placeholder="Search recipes" maxLength={80} className="lg:w-80" />
-            <div role="group" aria-label="Filter" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:pb-0">
+            <SearchField label="Search recipes" value={query} onChange={setQuery} placeholder="Search recipes" maxLength={80} className="lg:w-80 lg:shrink-0" />
+            <div role="group" aria-label="Filter" className="-mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-1 lg:pb-0">
               <FilterPill on={same(filter, ALL)} onClick={() => setFilter(ALL)}>
                 All
               </FilterPill>

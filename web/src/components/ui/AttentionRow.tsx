@@ -61,19 +61,22 @@ export function AttentionRow({ tone, title, detail, action, onDismiss }: Props) 
 /** Everything that is fine, folded into one quiet line under the rows that need a look; what was dismissed is counted at its end. */
 export function HealthyLine({ children, link, dismissed = 0 }: { children: ReactNode; link?: { to: string; label: string }; dismissed?: number }) {
   return (
-    <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-small text-muted">
-      <CircleCheck aria-hidden="true" className="size-4 shrink-0 text-up" strokeWidth={1.9} />
-      <span>{children}</span>
-      {link && (
-        <Link to={link.to} className="hit font-medium text-accent-fg hover:underline">
-          {link.label} →
-        </Link>
-      )}
-      {dismissed > 0 && (
-        <Link to={PATHS.alerts} className="hit font-medium text-accent-fg hover:underline">
-          {dismissed} dismissed →
-        </Link>
-      )}
+    <p className="flex items-start gap-x-2.5 text-small text-muted">
+      <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-up" strokeWidth={1.9} />
+      {/* The text wraps beside the tick, so on a phone the tick never has a line to itself. */}
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1">
+        <span>{children}</span>
+        {link && (
+          <Link to={link.to} className="hit font-medium text-accent-fg hover:underline">
+            {link.label} →
+          </Link>
+        )}
+        {dismissed > 0 && (
+          <Link to={PATHS.alerts} className="hit font-medium text-accent-fg hover:underline">
+            {dismissed} dismissed →
+          </Link>
+        )}
+      </span>
     </p>
   )
 }

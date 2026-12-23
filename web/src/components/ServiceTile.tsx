@@ -40,14 +40,15 @@ export function ServiceTile({ service, href, label, index }: Props) {
       <span className="min-w-0 flex-1">
         <span className="block truncate text-small font-medium">{service.name}</span>
         {stats ? (
-          // Two chips fit; the tooltip has them all. The separators keep the line readable aloud.
-          <span className="mt-0.5 flex min-w-0 gap-1 overflow-hidden" title={fullDetail}>
+          // At most two chips, one line high: a chip that does not fit wraps out of sight whole,
+          // never cut through its figure. The tooltip has them all. The separators keep the line readable aloud.
+          <span className="mt-0.5 flex h-6 min-w-0 flex-wrap gap-1 overflow-hidden" title={fullDetail}>
             {stats.slice(0, 2).map((st, i) => {
               const [figure, word] = statParts(st)
               return (
                 <span key={st.label} className="contents">
                   {i > 0 && <span className="sr-only"> · </span>}
-                  <Tag variant="glass" className="shrink-0">
+                  <Tag variant="glass" className="max-w-full truncate">
                     <b className="font-semibold text-fg">{figure}</b> {word}
                   </Tag>
                 </span>

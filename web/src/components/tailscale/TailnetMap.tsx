@@ -92,10 +92,10 @@ export function TailnetMap({ peers, warn }: Props) {
                 'relative grid place-items-center rounded-[30%] border bg-card',
                 p.online
                   ? 'border-white/15 text-fg shadow-[0_0_16px_-4px_var(--glow,transparent)]'
-                  : 'border-dashed border-white/20 text-faint opacity-50',
+                  : 'border-dashed border-white/20 text-faint',
               )}
             >
-              <DeviceIcon device={p} className="size-[45%]" />
+              <DeviceIcon device={p} className={p.online ? 'size-[45%]' : 'size-[45%] opacity-50'} />
               {p.exit_node && (
                 <b
                   className={cn(
