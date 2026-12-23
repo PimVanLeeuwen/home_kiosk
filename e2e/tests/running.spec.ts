@@ -28,14 +28,15 @@ const OVERVIEW = {
   next: session, today: { ran: false, session }, race: null,
 }
 
-test('Running shows the last run and the next session, and Home has the card on a session day', async ({ page, isMobile }) => {
+test('Running shows the last run and the next session, and Home has the tile on a session day', async ({ page, isMobile }) => {
   await page.route('**/api/runs/overview', (r) => r.fulfill({ json: OVERVIEW }))
   await page.goto('/')
 
-  const card = page.getByRole('region', { name: 'Today: Threshold Intervals' })
-  await expect(card).toContainText('8,3 km · 45m - 50m · 18:00')
+  const card = page.getByRole('region', { name: 'Run today' })
+  await expect(card).toContainText('8,3')
+  await expect(card).toContainText('Threshold Intervals · 18:00')
   if (isMobile) {
-    await card.getByRole('link', { name: /Running/ }).click()
+    await card.getByRole('link', { name: 'Run today' }).click()
   } else {
     await new Shell(page).tabs('Now').getByRole('link', { name: 'Running' }).click()
   }
@@ -63,16 +64,13 @@ test("a COROS run shows its watch, its form and its laps against Runna's steps",
   await expect(card.getByRole('columnheader', { name: 'Power' })).toBeVisible({ visible: !isMobile })
 })
 
-test('the load, COROS fitness and the fitness trend show on Running, and the load on the Home card', async ({ page }) => {
+test('the load, COROS fitness and the fitness trend show on Running', async ({ page }) => {
   const load = { ratio: 1.12, word: 'building', week: 320, weekly: 286, runs: 11, without_hr: 0, resting_hr: 48, max_hr: 189,
     chart: { fitness: Array.from({ length: 42 }, (_, i) => 20 + i / 4), fatigue: Array.from({ length: 42 }, (_, i) => 18 + i / 2), day: Array(42).fill(0) } }
   const fitness = { vo2max: 52.4, vo2max_change: 1.5, race: { name: 'half', seconds: 6450, change_s: -130 } }
   const trend = { since: '2026-06-22', vo2max: [['2026-11-02', 49.6], ['2026-11-30', 51.2], ['2026-12-14', 52.4]], threshold: [['2026-12-14', 268]],
     easy: { bpm: 140, weeks: [['2026-07-06', 348, 2], ['2026-10-05', 340, 1], ['2026-12-14', 331, 2]] } }
   await page.route('**/api/runs/overview', (r) => r.fulfill({ json: { ...OVERVIEW, load, fitness, trend } }))
-  await page.goto('/')
-  await expect(page.getByRole('region', { name: 'Today: Threshold Intervals' })).toContainText('Load this week 1,12, building')
-
   await page.goto('/now/running')
   const tiles = page.getByRole('region', { name: 'Load and fitness' })
   await expect(tiles.getByRole('region', { name: 'Load' })).toContainText('1,12')

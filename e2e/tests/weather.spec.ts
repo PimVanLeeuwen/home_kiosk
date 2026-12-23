@@ -22,7 +22,7 @@ test('Weather opens from the Home card with today, the week and the radar', asyn
   await page.route('**/api/radar/map*', (r) => r.fulfill({ body: PNG, contentType: 'image/png' }))
   await page.goto('/')
 
-  await page.getByRole('region', { name: 'Weather' }).getByRole('link', { name: /Week and radar/ }).click()
+  await page.getByRole('region', { name: 'Weather' }).getByRole('link', { name: 'Weather' }).click()
   await expect(page).toHaveTitle('Weather · Home hub')
   await expect(page.getByText('Rain on the way')).toBeVisible()
   await expect(page.getByRole('region', { name: 'Today' }).getByRole('img', { name: /rain most likely around 18:00/ })).toBeVisible()

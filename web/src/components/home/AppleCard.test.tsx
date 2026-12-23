@@ -1,15 +1,10 @@
-import { render as plain, screen, waitFor, within } from '@testing-library/react'
-import type { ReactNode } from 'react'
-import { MemoryRouter } from 'react-router'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import type { AppleDevices, ApplePlaying } from '../../lib/types'
 import { stubApi } from '../../test/stubApi'
 import { AppleCard } from './AppleCard'
 import { useApi } from '../../lib/useApi'
 
-/** The card links to its page, so it needs a router. */
-const render = (ui: ReactNode) => plain(<MemoryRouter>{ui}</MemoryRouter>)
-
-/** The card as Home gives it its data. */
+/** The card as its page gives it its data. */
 function Fetched() {
   const { data } = useApi<AppleDevices>('/api/apple')
   return <AppleCard data={data} />
@@ -43,7 +38,7 @@ function house(over: { living?: ApplePlaying | null; bath?: ApplePlaying | null;
   }
 }
 
-const card = () => screen.findByRole('region', { name: 'Apple devices' })
+const card = () => screen.findByRole('region', { name: 'The house' })
 
 describe('AppleCard', () => {
   it('draws every device and the Thread network, all online', async () => {
@@ -52,7 +47,6 @@ describe('AppleCard', () => {
 
     const c = await card()
     expect(within(c).getByText('All online')).toBeInTheDocument()
-    expect(within(c).getByRole('link', { name: 'Details →' })).toHaveAttribute('href', '/home/apple')
     expect(c.querySelectorAll('[data-device]')).toHaveLength(6)
     expect(c.querySelectorAll('[data-link="up"]')).toHaveLength(5)
     expect(within(c).getByText('Thread · 5 of 5 border routers')).toBeInTheDocument()
@@ -72,7 +66,7 @@ describe('AppleCard', () => {
     expect(c.querySelectorAll('[data-device="mini1"] .motion-safe\\:animate-ripple')).toHaveLength(0)
     const bar = within(within(c).getByRole('list', { name: 'Playing' })).getByRole('listitem')
     expect(bar).toHaveTextContent('Severance')
-    expect(bar).toHaveTextContent('S2 E7 · Jellyfin · Living room')
+    expect(bar).toHaveTextContent('Living room · S2 E7 · Jellyfin')
   })
 
   it('shows artwork through the hub and a paused item without ripples', async () => {
@@ -84,7 +78,7 @@ describe('AppleCard', () => {
     expect(within(c).getByText('Playing in Living room')).toBeInTheDocument()
     const bars = within(within(c).getByRole('list', { name: 'Playing' })).getAllByRole('listitem')
     expect(bars[1]).toHaveAttribute('data-state', 'paused')
-    expect(bars[1]).toHaveTextContent('Paused · S2 E7')
+    expect(bars[1]).toHaveTextContent('Paused · Bathroom · S2 E7')
     expect(bars[1].querySelector('img')).toHaveAttribute('src', '/api/apple/artwork/bathroom')
     expect(c.querySelectorAll('[data-device="mini2"] .motion-safe\\:animate-ripple')).toHaveLength(0)
   })

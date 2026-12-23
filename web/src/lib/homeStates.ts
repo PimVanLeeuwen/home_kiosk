@@ -10,7 +10,7 @@ import type { RunningOverview } from './running'
 import { troubled } from './outside'
 import { focusOf, todayShows } from './today'
 import { localDate, trainShows } from './train'
-import type { AppleDevices, Birthdays, Briefing, DnsStats, Laundry, Nas, OutsideServices, Service, Today, Train } from './types'
+import type { AppleDevices, ApplePlaying, Birthdays, Briefing, DnsStats, Laundry, Nas, OutsideServices, Service, Today, Train } from './types'
 
 /** An event starting within this many minutes counts as live on Home. */
 export const SOON_MINUTES = 60
@@ -65,9 +65,19 @@ export function laundryState(laundry: Laundry | undefined): CardState {
   return laundry.machines.some((m) => m.state === 'error') ? 'warn' : 'live'
 }
 
+export type PlayingRoom = AppleDevices['rooms'][number] & { playing: ApplePlaying }
+
+/** The rooms where something plays or is paused. */
+export const applePlaying = (apple: AppleDevices): PlayingRoom[] => apple.rooms.filter((r): r is PlayingRoom => r.playing !== null)
+
+export const appleOffline = (apple: AppleDevices) => apple.rooms.flatMap((r) => r.devices).filter((d) => !d.online)
+
+/** The Apple devices show on Today while something plays or is paused, or one is offline. */
 export function appleState(apple: AppleDevices | undefined): CardState {
-  if (!apple?.rooms.length) return 'hidden'
-  return apple.rooms.some((r) => r.playing?.state === 'playing') ? 'live' : 'quiet'
+  if (!apple) return 'hidden'
+  const rooms = applePlaying(apple)
+  if (rooms.some((r) => r.playing.state === 'playing')) return 'live'
+  return rooms.length || appleOffline(apple).length ? 'quiet' : 'hidden'
 }
 
 /** An outside problem is worth a look but not something the house can fix: never more than a warning. */

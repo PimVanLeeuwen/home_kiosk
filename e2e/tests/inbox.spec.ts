@@ -52,7 +52,7 @@ test('Inbox sends a file with a note, removes an item after asking; Home shows w
   await page.goto('/')
   const card = page.getByRole('region', { name: 'Inbox' })
   await expect(card).toContainText('BHV certificate')
-  await expect(card).toContainText('2 files')
+  await expect(card).toContainText('to file')
 })
 
 test('Home has no Inbox card while nothing waits', async ({ page }) => {

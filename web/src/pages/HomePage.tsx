@@ -1,36 +1,35 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { AirCard } from '../components/home/AirCard'
-import { AppleCard } from '../components/home/AppleCard'
+import { AirTile } from '../components/home/AirTile'
+import { PlayingCard } from '../components/home/PlayingCard'
 import { BackupCard } from '../components/home/BackupCard'
 import { BriefingCard } from '../components/home/BriefingCard'
 import { DnsCard } from '../components/home/DnsCard'
 import { CardSlot } from '../components/home/CardSlot'
-import { CountdownCard } from '../components/home/CountdownCard'
+import { CountdownTile } from '../components/home/CountdownTile'
 import { HeroFrame } from '../components/home/HeroFrame'
 import { LaundryCard } from '../components/home/LaundryCard'
 import { NasCard } from '../components/home/NasCard'
 import { NewsCard } from '../components/home/NewsCard'
 import { NowPlayingCard } from '../components/home/NowPlayingCard'
 import { PhotoCard } from '../components/home/PhotoCard'
-import { RunningCard } from '../components/home/RunningCard'
-import { PortfolioCard } from '../components/home/PortfolioCard'
-import { InboxCard } from '../components/home/InboxCard'
+import { RunningTile } from '../components/home/RunningTile'
+import { PortfolioTile } from '../components/home/PortfolioTile'
+import { InboxTile } from '../components/home/InboxTile'
 import { ServicesCard } from '../components/home/ServicesCard'
 import { YourDayCard } from '../components/home/YourDayCard'
 import { TrainCard } from '../components/home/TrainCard'
-import { WeatherCard } from '../components/home/WeatherCard'
+import { WeatherTile } from '../components/home/WeatherTile'
 import { OutsideServicesCard } from '../components/outside/OutsideServicesCard'
 import { AttentionList } from '../components/AttentionList'
 import { HealthyLine } from '../components/ui/AttentionRow'
 import { CellGrid } from '../components/ui/CellGrid'
-import { CELL_SPAN } from '../components/ui/cellContext'
 import { Headline } from '../components/ui/Headline'
 import { TONE_COLOR } from '../components/ui/tones'
 import { cn } from '../lib/cn'
 import { backupDismissed, dnsDismissed, nasLeft, outsideLeft, servicesLeft } from '../lib/dismissed'
 import { greeting } from '../lib/greeting'
 import { healthySummary, homeChips } from '../lib/homeChips'
-import { homeOrder, type CardState, type HomeCardId, type HomeOrder } from '../lib/homeOrder'
+import { homeOrder, type CardState, type HomeCardId, type HomeOrder, type Span } from '../lib/homeOrder'
 import {
   appleState,
   backupsState,
@@ -80,15 +79,27 @@ import { useInbox } from '../lib/useInbox'
 const dateLine = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
 
+/** The tiles' columns when Your day is the hero and they have the full width: always full rows. */
+const WIDE_TILES: Record<number, string> = {
+  3: 'lg:grid-cols-3',
+  4: 'lg:grid-cols-4',
+  5: 'lg:grid-cols-5',
+  6: 'lg:grid-cols-6',
+}
+
 /** How long the page's one staggered reveal takes, after which cards that arrive just appear. */
 const REVEAL_MS = 1_200
 
-const orderKey = (o: HomeOrder) => [o.hero, ...o.cards.map((c) => `${c.id}:${c.column}`), '|', ...o.folded].join(',')
+const orderKey = (o: HomeOrder) =>
+  [o.hero, ...o.lead.map((c) => `${c.id}:${c.span}`), '|', o.day, ...o.tiles, '|', ...o.rest.map((c) => `${c.id}:${c.span}`), '|', ...o.folded].join(',')
+
+/** A card's part of the six columns on a wide screen. */
+const SPAN: Record<Span, string> = { 2: 'lg:col-span-2', 3: 'lg:col-span-3', 4: 'lg:col-span-4', 6: 'lg:col-span-6' }
 
 /**
  * Today (plan.md M38): the greeting, what needs a look (the hub's open incidents), the rest
- * folded into one healthy line, then the cards as cells in the order of what matters now
- * (lib/homeOrder): the hero across the full width, wide cards over two columns.
+ * folded into one healthy line, then the cards as cells (lib/homeOrder): what matters now in
+ * full, Your day beside the calm cards as small tiles, and the news and what plays under them.
  */
 export function HomePage() {
   const nas = useApi<Nas>('/api/nas', 60_000)
@@ -141,7 +152,7 @@ export function HomePage() {
   }
   // A house card whose problem an attention row already says stays folded: the row leads to its page.
   for (const id of coveredCards(incidents.open)) if (states[id] === 'warn' || states[id] === 'down') states[id] = 'quiet'
-  const latest = homeOrder(states, now)
+  const latest = homeOrder(states)
 
   // The order waits while the pointer is over the cards, so nothing moves under a hand.
   const key = orderKey(latest)
@@ -167,15 +178,15 @@ export function HomePage() {
     nowPlaying: <NowPlayingCard playing={music.playing} send={music.send} pausedUntil={music.pausedUntil} hero={order.hero === 'nowPlaying'} />,
     today: <YourDayCard calendar={today} reminders={reminders} todos={todos} birthdays={birthdays} now={now} />,
     laundry: <LaundryCard data={laundry.data} />,
-    apple: <AppleCard data={apple.data} />,
+    apple: <PlayingCard data={apple.data} />,
     photo: <PhotoCard data={photo.data} />,
-    countdown: <CountdownCard data={countdowns.data} now={now} />,
-    inbox: <InboxCard inbox={inbox} />,
-    running: <RunningCard data={running.data} />,
-    weather: <WeatherCard />,
+    countdown: <CountdownTile data={countdowns.data} now={now} />,
+    inbox: <InboxTile data={inbox.data} />,
+    running: <RunningTile data={running.data} />,
+    weather: <WeatherTile />,
     news: <NewsCard />,
-    air: <AirCard />,
-    portfolio: <PortfolioCard />,
+    air: <AirTile />,
+    portfolio: <PortfolioTile />,
     nas: <NasCard nas={nas.data} error={nas.error} />,
     services: <ServicesCard services={all} error={services.error} />,
     backups: <BackupCard nas={nas.data} error={nas.error} history={backups.data} />,
@@ -210,11 +221,11 @@ export function HomePage() {
     revealing ? { className: 'motion-safe:animate-rise', style: { animationDelay: `${step++ * 55}ms` } } : { className: '', style: {} }
 
   /** One card as a cell: it slides with the order; a live one throws a faint light from its corner. */
-  const cell = (id: HomeCardId, span: keyof typeof CELL_SPAN, body: ReactNode) => {
+  const cell = (id: HomeCardId, span: string, body: ReactNode) => {
     const light = id === order.hero ? null : liveLight(id)
     const r = reveal()
     return (
-      <CardSlot key={id} id={id} layer={page} style={r.style} className={cn(CELL_SPAN[span], r.className)}>
+      <CardSlot key={id} id={id} layer={page} style={r.style} className={cn(span, r.className)}>
         {body}
         {light && (
           <span
@@ -263,18 +274,39 @@ export function HomePage() {
           )}
         </div>
         <div ref={page} className="relative" onPointerEnter={(e) => e.pointerType === 'mouse' && setPointerOver(true)} onPointerLeave={() => setPointerOver(false)}>
-          <CellGrid label="The day's cards" columns={3} className="grid-flow-row-dense">
+          <CellGrid label="The day's cards" columns={6}>
             {order.hero &&
               hero &&
               cell(
                 order.hero,
-                'full',
+                SPAN[6],
                 <HeroFrame light={hero.light} light2={hero.light2} backdrop={hero.backdrop}>
                   {cards[order.hero]}
                 </HeroFrame>,
               )}
-            {order.cards.map(({ id, column }) => cell(id, column === 'wide' ? 2 : 1, cards[id]))}
+            {order.lead.map(({ id, span }) => cell(id, SPAN[span], cards[id]))}
+            {order.day && cell('today', SPAN[3], cards.today)}
+            {/* The tiles are one block: two in a row, equally tall and together as tall as Your day; an odd one takes its row. */}
+            <div
+              data-testid="tiles"
+              className={cn(
+                'grid min-w-0 auto-rows-fr grid-cols-2 gap-px',
+                order.day
+                  ? 'lg:col-span-3 [&>:last-child:nth-child(odd)]:col-span-2'
+                  : cn('max-lg:[&>:last-child:nth-child(odd)]:col-span-2 lg:col-span-6', WIDE_TILES[order.tiles.length]),
+              )}
+            >
+              {order.tiles.map((id) => cell(id, '', cards[id]))}
+            </div>
+            {/* On a wide screen what plays stands at the end of its row, beside the news. */}
+            {order.rest.map(({ id, span }) => cell(id, cn(SPAN[span], id === 'apple' && 'lg:order-last'), cards[id]))}
           </CellGrid>
+          <p className="mt-3 text-small text-faint">
+            Weather from{' '}
+            <a href="https://www.buienradar.nl" target="_blank" rel="noreferrer" className="hit text-muted hover:underline">
+              Buienradar
+            </a>
+          </p>
         </div>
       </div>
     </div>

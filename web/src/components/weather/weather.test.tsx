@@ -1,26 +1,21 @@
 import { render, screen } from '@testing-library/react'
-import { RainRing } from './RainRing'
+import { RainBars } from './RainBars'
 import { SunArc } from './SunArc'
 
 const at = (minute: number) => new Date(2026, 9, 12, 10, minute).toISOString()
 
-describe('RainRing', () => {
-  it('draws a segment per five minutes, longer as the rain gets heavier', () => {
+describe('RainBars', () => {
+  it('draws a bar per five minutes, taller as the rain gets heavier', () => {
     const points = [0, 0.05, 0.4, 6].map((mm, i) => ({ at: at(i * 5), mm_per_hour: mm }))
-    const { container } = render(<RainRing points={points} temperature={12.6} />)
+    const { container } = render(<RainBars points={points} />)
 
-    const ring = screen.getByRole('img', { name: 'Rain from 10:10, up to 6,0 mm/h' })
-    expect(ring).toHaveTextContent('13°')
-    const segments = [...container.querySelectorAll('path[d^="M"]')].slice(0, 4)
-    expect(segments.map((s) => s.hasAttribute('data-wet'))).toEqual([false, false, true, true])
-    // Heavier rain reaches further out; anything above 3 mm/h looks the same.
-    const reach = (d: string | null) => Number(d!.split(' A')[2].split(' ')[0])
-    expect(reach(segments[3].getAttribute('d'))).toBeGreaterThan(reach(segments[2].getAttribute('d')))
-  })
-
-  it('says dry, and leaves the middle empty without a temperature', () => {
-    render(<RainRing points={[{ at: at(0), mm_per_hour: 0 }]} temperature={null} />)
-    expect(screen.getByRole('img', { name: 'Dry for the next 2 hours' })).not.toHaveTextContent('°')
+    expect(screen.getByRole('img', { name: 'Rain from 10:10, up to 6,0 mm/h' })).toBeInTheDocument()
+    const bars = [...container.querySelectorAll('rect')]
+    expect(bars.map((b) => b.hasAttribute('data-wet'))).toEqual([false, false, true, true])
+    const height = (b: Element) => Number(b.getAttribute('height'))
+    expect(height(bars[3])).toBeGreaterThan(height(bars[2]))
+    // Anything above 3 mm/h fills the bar.
+    expect(height(bars[3])).toBe(36)
   })
 })
 

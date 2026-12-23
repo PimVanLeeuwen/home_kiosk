@@ -10,7 +10,7 @@ function setup(over: Record<string, unknown> = {}) {
     '/api/nas': nasFixture(),
     '/api/services': SERVICES,
     '/api/portfolio': PORTFOLIO,
-    '/api/news/articles?limit=5': { articles: ARTICLES, total: ARTICLES.length },
+    '/api/news/articles?limit=3': { articles: ARTICLES, total: ARTICLES.length },
     '/api/news/groups': NEWS_GROUPS,
     '/api/alerts/incidents': [],
     ...over,
@@ -122,40 +122,25 @@ describe('HomePage', () => {
     expect(row.closest('li')!.querySelector('a')).toBeNull()
   })
 
-  it('shows portfolio value, day change and the top three holdings', async () => {
+  it('shows the portfolio in percentages only', async () => {
     setup()
 
     const portfolio = await screen.findByRole('region', { name: 'Portfolio' })
-    expect(await within(portfolio).findByText('€ 24.490')).toBeInTheDocument()
-    expect(within(portfolio).getByText(/\+0,91% today/)).toBeInTheDocument()
-    expect(within(portfolio).getAllByRole('row')).toHaveLength(3)
-    expect(within(portfolio).getByRole('img', { name: /last 30 days/ })).toBeInTheDocument()
-    // Today in a pill, the month beside today's amount, and the period's high under the chart.
-    expect(within(portfolio).getByText('+0,91% today')).toHaveClass('text-up')
-    expect(within(portfolio).getByText('· +2,04% in 30 days')).toHaveClass('text-up')
-    expect(within(portfolio).getByText('High € 24.490 · 30 Sept')).toBeInTheDocument()
-    expect(within(portfolio).getByText('VWRL')).toBeInTheDocument()
+    expect(await within(portfolio).findByText('+0,91%')).toHaveClass('text-up')
+    expect(portfolio).toHaveTextContent('+0,91%today+2,04% in 30 days')
+    expect(portfolio).not.toHaveTextContent('€')
+    expect(portfolio).not.toHaveTextContent('VWRL')
+    expect(within(portfolio).getByRole('img', { name: 'Portfolio, last 30 days' })).toBeInTheDocument()
+    expect(within(portfolio).getByRole('link', { name: 'Portfolio' })).toHaveAttribute('href', '/money/portfolio')
   })
 
   it('draws a falling month in red', async () => {
-    setup({
-      '/api/portfolio': {
-        ...PORTFOLIO,
-        history: [
-          { d: '2026-09-28', v: 25714 },
-          { d: '2026-09-29', v: 25000 },
-          { d: '2026-09-30', v: 24490 },
-        ],
-      },
-    })
+    setup({ '/api/portfolio': { ...PORTFOLIO, history: [{ d: '2026-09-28', v: 25714 }, { d: '2026-09-30', v: 24490 }] } })
 
     const portfolio = await screen.findByRole('region', { name: 'Portfolio' })
-    expect(await within(portfolio).findByText('· −4,76% in 30 days')).toHaveClass('text-down')
-    expect(within(portfolio).getByText('High € 25.714 · 28 Sept')).toBeInTheDocument()
-    const line = within(portfolio).getByRole('img', { name: /last 30 days/ }).querySelector('polyline')
-    expect(line).toHaveAttribute('stroke', 'var(--color-down)')
+    expect(await within(portfolio).findByText('−4,76% in 30 days')).toBeInTheDocument()
+    expect(within(portfolio).getByRole('img').querySelector('path[stroke]')).toHaveAttribute('stroke', 'var(--color-down)')
   })
-
 
   it('flags a short runway and a failing disk in the NAS card', async () => {
     setup({
@@ -189,13 +174,10 @@ describe('HomePage', () => {
     expect(links[0]).toHaveAttribute('href', '/read/news?a=a1')
     expect(links[0]).toHaveTextContent('unread')
     expect(links[2]).not.toHaveTextContent('unread')
-    // The group is a chip in its own colour before the source; the newest story leads.
+    // The group is a chip in its own colour, then how old it is.
     const chip = await within(news).findByText('Nederland')
     expect(chip).toHaveStyle({ color: '#b4aaff' })
     expect(within(news).getAllByText('Tech')[0]).toHaveStyle({ color: '#8cc4ff' })
-    expect(within(news).getByText(/^NOS · /)).toBeInTheDocument()
-    expect(within(news).getByText(/Kabinet presenteert Miljoenennota/)).toHaveClass('text-title')
-    expect(within(news).getByText(/Jellyfin 12.1 lands/)).not.toHaveClass('text-title')
     expect(within(news).getByText('2 unread')).toBeInTheDocument()
   })
 
@@ -235,7 +217,7 @@ describe('HomePage', () => {
     expect(screen.getByTestId('sky').style.getPropertyValue('--sky')).toMatch(/^rgb\(/)
   })
 
-  it('shows the weather with a rain summary and chart, and names Buienradar', async () => {
+  it('shows the weather with the next two hours of rain, and names Buienradar', async () => {
     const at = (minute: number) => new Date(2026, 9, 9, 15, minute).toISOString()
     setup({
       '/api/weather': {
@@ -247,17 +229,11 @@ describe('HomePage', () => {
     })
 
     const weather = await screen.findByRole('region', { name: 'Weather' })
-    // The temperature sits inside the rain ring, now at the top.
-    const ring = within(weather).getByRole('img', { name: 'Rain from 15:10, up to 1,4 mm/h' })
-    expect(ring).toHaveTextContent('13°')
-    expect(ring.querySelectorAll('[data-wet]')).toHaveLength(2)
-    expect(within(weather).getByText('Rain from 15:10, up to 1,4 mm/h')).toBeInTheDocument()
-    expect(within(weather).getByText('Zwaar bewolkt')).toBeInTheDocument()
-    expect(within(weather).getByText('Feels like 11 °C · Wind 4 Bft ZW · Humidity 94%')).toBeInTheDocument()
-    expect(within(weather).getByRole('img', { name: 'Rain from 15:10, up to 1,4 mm/h' })).toBeInTheDocument()
-    expect(within(weather).getByRole('link', { name: 'Buienradar' })).toHaveAttribute('href', 'https://www.buienradar.nl')
-    expect(weather).toHaveTextContent('Sunrise 15:00 · Sunset 18:57')
-    expect(weather).toHaveTextContent(', De Bilt')
+    expect(weather).toHaveTextContent('13°Rain from 15:10')
+    const bars = within(weather).getByRole('img', { name: 'Rain from 15:10, up to 1,4 mm/h' })
+    expect(bars.querySelectorAll('[data-wet]')).toHaveLength(2)
+    expect(within(weather).getByRole('link', { name: 'Weather' })).toHaveAttribute('href', '/now/weather')
+    expect(screen.getByRole('link', { name: 'Buienradar' })).toHaveAttribute('href', 'https://www.buienradar.nl')
   })
 
   it('keeps the other cards when one source is down', async () => {
@@ -267,13 +243,15 @@ describe('HomePage', () => {
     expect(await screen.findByText(/^The NAS is healthy/)).toBeInTheDocument()
   })
 
-  it('lays the cards out as cells, the wide ones over two columns', async () => {
+  it('puts your day beside the tiles and the news under them', async () => {
     setup()
 
     const news = await screen.findByRole('region', { name: 'Latest news' })
     expect(news).toHaveAttribute('data-cell', 'true')
-    expect(news.closest('[data-card]')).toHaveClass('sm:col-span-2')
-    expect(screen.getByRole('region', { name: "The day's cards" })).toHaveClass('grid-flow-row-dense')
+    expect(news.closest('[data-card]')).toHaveClass('lg:col-span-6')
+    expect(card('Your day').closest('[data-card]')).toHaveClass('lg:col-span-3')
+    const tiles = [...screen.getByTestId('tiles').querySelectorAll('h2')].map((h) => h.textContent)
+    expect(tiles).toEqual(['Weather→', 'Air→', 'Portfolio→'])
   })
 
   it('puts a failed backup first and running laundry before the calm cards', async () => {
@@ -291,7 +269,7 @@ describe('HomePage', () => {
     expect(regions[0]).toBe('card-backups')
     // The failed backup is the hero, in its own frame and light, across the full width.
     expect(screen.getByRole('region', { name: 'Backups' }).closest('[data-hero]')).not.toBeNull()
-    expect(screen.getByRole('region', { name: 'Backups' }).closest('[data-card]')).toHaveClass('col-span-full')
+    expect(screen.getByRole('region', { name: 'Backups' }).closest('[data-card]')).toHaveClass('lg:col-span-6')
     expect(screen.getByRole('region', { name: 'Laundry' }).parentElement!.querySelector('[data-live="accent"]')).not.toBeNull()
     expect(regions.indexOf('card-laundry')).toBeLessThan(regions.indexOf('card-latest-news'))
   })

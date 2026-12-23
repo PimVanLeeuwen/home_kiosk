@@ -11,9 +11,9 @@ import { Loading, Unavailable } from '../ui/states'
 import { Tag } from '../ui/Tag'
 import { PATHS } from '../../lib/paths'
 
-const SHOWN = 5
+const SHOWN = 3
 
-/** Newest across all groups, the first one leading; each opens in the News reader. */
+/** The three newest across all groups; each opens in the News reader. */
 export function NewsCard() {
   const { data, error } = useApi<ArticleList>(`/api/news/articles?limit=${SHOWN}`, 600_000)
   const groups = useApi<NewsGroup[]>('/api/news/groups', 600_000)
@@ -30,7 +30,7 @@ export function NewsCard() {
       {!data && (error ? <Unavailable what="News" /> : <Loading />)}
       {data && (
         <ul>
-          {data.articles.map((a, i) => {
+          {data.articles.map((a) => {
             const group = byId.get(a.group_id)
             return (
               <li key={a.id} className="border-t border-line-soft py-2.5 first:border-t-0 first:pt-0">
@@ -42,11 +42,7 @@ export function NewsCard() {
                   )}
                   <span className="min-w-0">
                     <span
-                      className={cn(
-                        'group-hover:underline',
-                        i === 0 ? 'text-title leading-snug font-semibold' : 'font-medium',
-                        a.read && 'text-muted',
-                      )}
+                      className={cn('leading-snug font-medium group-hover:underline', a.read && 'text-muted')}
                     >
                       {a.title}
                     </span>
@@ -56,7 +52,7 @@ export function NewsCard() {
                           {group.title}
                         </Tag>
                       )}
-                      <span>{[a.source, formatAgo(a.published)].filter(Boolean).join(' · ')}</span>
+                      <span>{formatAgo(a.published)}</span>
                       {!a.read && <span className="sr-only"> · unread</span>}
                     </span>
                   </span>

@@ -32,8 +32,6 @@ export const MAX_BYTES = 25 * 1024 * 1024
 export const MAX_NOTE = 2000
 /** What the file picker offers. HEIC is left out so an iPhone hands over a JPEG. */
 export const ACCEPT = 'application/pdf,image/jpeg,image/png,image/webp'
-/** How many items the Home card lists before "and N more". */
-export const CARD_ITEMS = 3
 
 export const fileUrl = (item: number, n: number) => `/api/inbox/${item}/files/${n}`
 

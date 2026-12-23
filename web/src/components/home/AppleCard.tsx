@@ -1,13 +1,13 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { curve, H, orbs, threadLinks, W, zones, type Orb } from '../../lib/applePlan'
 import { cn } from '../../lib/cn'
+import { applePlaying, type PlayingRoom } from '../../lib/homeStates'
 import type { AppleDevices, ApplePlaying } from '../../lib/types'
 import { Pill } from '../ui/Pill'
 import { Card } from '../ui/Card'
 import { StaleNote } from '../ui/states'
 import { GlowDot } from '../ui/GlowDot'
 import { SvgLabel } from '../ui/SvgLabel'
-import { PATHS } from '../../lib/paths'
 
 const VIDEO = 'var(--color-data-deep-blue)'
 const MUSIC = 'var(--color-accent-fg)'
@@ -200,10 +200,11 @@ function planLabel(rooms: Room[]): string {
     .join('; ')
 }
 
-function NowPlaying({ room }: { room: Room & { playing: ApplePlaying } }) {
+/** What one room plays: its picture, title and where, with a small equaliser. */
+export function PlayingRow({ room }: { room: PlayingRoom }) {
   const p = room.playing
   const colour = colourOf(p)
-  const details = [p.state === 'paused' ? 'Paused' : null, p.subtitle, p.app, room.name].filter(Boolean).join(' · ')
+  const details = [p.state === 'paused' ? 'Paused' : null, room.name, p.subtitle, p.app].filter(Boolean).join(' · ')
   return (
     <li
       data-state={p.state}
@@ -239,19 +240,17 @@ function NowPlaying({ room }: { room: Room & { playing: ApplePlaying } }) {
 }
 
 /**
- * The Home panel's Apple devices screen in the hub: the house as lit rooms,
- * each Apple TV and HomePod an orb, the Thread border routers as one network,
- * and what plays per room below. On the Apple devices page (`onPage`) it is "The house",
- * without its link.
+ * The house on the Apple devices page, as lit rooms: each Apple TV and HomePod an orb, the
+ * Thread border routers as one network, and what plays per room below.
  */
-export function AppleCard({ data, onPage = false }: { data: AppleDevices | undefined; onPage?: boolean }) {
+export function AppleCard({ data }: { data: AppleDevices | undefined }) {
   if (!data?.rooms.length) return null
   const devices = data.rooms.flatMap((r) => r.devices)
   const offline = devices.filter((d) => !d.online).length
   const routers = devices.filter((d) => d.thread !== null)
   const threadUp = routers.filter((d) => d.online && d.thread).length
   const playingRooms = data.rooms.filter((r) => r.playing?.state === 'playing')
-  const nowPlaying = data.rooms.filter((r): r is Room & { playing: ApplePlaying } => r.playing !== null)
+  const nowPlaying = applePlaying(data)
 
   let pill: ReactNode
   if (offline) pill = <Pill tone="warn">{offline} offline</Pill>
@@ -260,11 +259,7 @@ export function AppleCard({ data, onPage = false }: { data: AppleDevices | undef
   else pill = <Pill tone="up">All online</Pill>
 
   return (
-    <Card
-      title={onPage ? 'The house' : 'Apple devices'}
-      link={onPage ? undefined : { to: PATHS.apple, label: 'Details' }}
-      actions={pill}
-    >
+    <Card title="The house" actions={pill}>
       <Plan rooms={data.rooms} />
       <div className="mt-2 flex flex-wrap justify-between gap-2.5 text-small text-muted">
         <span>
@@ -280,7 +275,7 @@ export function AppleCard({ data, onPage = false }: { data: AppleDevices | undef
       {nowPlaying.length > 0 && (
         <ul aria-label="Playing" className="mt-3 grid gap-2.5">
           {nowPlaying.map((r) => (
-            <NowPlaying key={r.id} room={r} />
+            <PlayingRow key={r.id} room={r} />
           ))}
         </ul>
       )}

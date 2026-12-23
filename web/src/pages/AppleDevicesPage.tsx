@@ -44,7 +44,7 @@ export function AppleDevicesPage() {
       {data && data.rooms.length === 0 && <p className="text-muted">No Apple devices found yet.</p>}
       {data && data.rooms.length > 0 && (
         <div className="grid gap-5">
-          <AppleCard data={data} onPage />
+          <AppleCard data={data} />
           <CellGrid label="Rooms" columns={3}>
             {data.rooms.map((room) => (
               <Cell key={room.id} title={room.name}>

@@ -21,3 +21,13 @@ export function rainSummary(points: RainPoint[]): string {
   }
   return `Rain from ${formatTime(points.find(wet)!.at)}, up to ${mm(peak)} mm/h`
 }
+
+/** The same in a few words, for Today's tile: "Rain from 21:30". */
+export function rainShort(points: RainPoint[]): string {
+  if (points.length === 0) return 'No rain forecast'
+  const wet = (p: RainPoint) => p.mm_per_hour >= WET_MM
+  if (!points.some(wet)) return 'Dry for 2 hours'
+  if (!wet(points[0])) return `Rain from ${formatTime(points.find(wet)!.at)}`
+  const dry = points.find((p) => !wet(p))
+  return dry ? `Rain until ${formatTime(dry.at)}` : 'Rain for 2 hours'
+}

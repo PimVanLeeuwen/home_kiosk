@@ -8,6 +8,7 @@ const COLUMNS = {
   2: 'sm:grid-cols-2',
   3: 'sm:grid-cols-2 xl:grid-cols-3',
   4: 'grid-cols-2 xl:grid-cols-4',
+  6: 'lg:grid-cols-6',
 } as const
 
 interface GridProps {

@@ -70,6 +70,21 @@ export function Co2Ring({ ppm, level }: { ppm: number; level: AirLevel }) {
   )
 }
 
+/** CO2 in miniature, for Today's tile: the same scale laid flat, a dot at now. */
+export function Co2Line({ ppm, level }: { ppm: number; level: AirLevel }) {
+  const { word, colour } = LEVEL[level]
+  const at = `${(share(ppm) * 100).toFixed(1)}%`
+  return (
+    <div role="img" aria-label={`CO₂ ${ppm} ppm, ${word.toLowerCase()}`} className="relative mx-1.5 my-3.5 h-1.5 rounded-full bg-track">
+      <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: at, background: colour }} />
+      {[STUFFY_FROM, OPEN_FROM].map((t) => (
+        <span key={t} className="absolute inset-y-0 w-0.5 bg-card" style={{ left: `${share(t) * 100}%` }} />
+      ))}
+      <span className="absolute top-1/2 size-3 -translate-1/2 rounded-full bg-white" style={{ left: at }} />
+    </div>
+  )
+}
+
 const CURVE_LOW = 350
 const CURVE_HIGH = 1600
 

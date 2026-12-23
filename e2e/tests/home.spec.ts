@@ -82,10 +82,10 @@ test('Home shows the weather with the rain in the next two hours', async ({ page
   await page.goto('/')
 
   const card = page.getByRole('region', { name: 'Weather' })
-  const ring = card.getByRole('img', { name: 'Dry for the next 2 hours' })
-  await expect(ring).toBeVisible()
-  await expect(ring).toContainText('13°')
-  await expect(card.getByRole('link', { name: 'Buienradar' })).toBeVisible()
+  await expect(card.getByRole('img', { name: 'Dry for the next 2 hours' })).toBeVisible()
+  await expect(card).toContainText('13°')
+  await expect(card).toContainText('Dry for 2 hours')
+  await expect(page.getByRole('link', { name: 'Buienradar' })).toBeVisible()
 })
 
 // A weekday morning: the train card sits at the top of Home until the train leaves.
@@ -173,7 +173,7 @@ test('Home shows the laundry while a machine runs or is done', async ({ page }) 
   await expect(page.getByRole('region', { name: 'Laundry' })).toHaveCount(0)
 })
 
-test('Home shows the Apple devices with what plays per room', async ({ page }) => {
+test('Home shows what plays on the Apple devices, and which are offline; the house is on their page', async ({ page }) => {
   const dev = (id: string, kind: string, thread: boolean | null, online = true) => ({ id, name: id, kind, online, offline_since: null, thread })
   await page.route('**/api/apple', (route) => route.fulfill({ json: {
     as_of: new Date().toISOString(), stale: false,
@@ -186,10 +186,14 @@ test('Home shows the Apple devices with what plays per room', async ({ page }) =
   await page.goto('/')
 
   const card = page.getByRole('region', { name: 'Apple devices' })
-  await expect(card.getByText('1 offline')).toBeVisible()
-  await expect(card.getByRole('img')).toHaveAccessibleName(/Bathroom: 1 device, Badkamer offline/)
   await expect(card.getByRole('list', { name: 'Playing' })).toContainText('Nightcall')
-  await expect(card).toContainText('Thread · 2 of 3 border routers')
+  await expect(card).toContainText('Offline: Badkamer')
+
+  // The whole tile leads to the page, where the map is.
+  await card.click()
+  const house = page.getByRole('region', { name: 'The house' })
+  await expect(house.getByRole('img')).toHaveAccessibleName(/Bathroom: 1 device, Badkamer offline/)
+  await expect(house).toContainText('Thread · 2 of 3 border routers')
 })
 
 const AIR_AT = (h: number, m: number) => new Date(2026, 9, 21, h, m).toISOString()
@@ -208,7 +212,6 @@ test('Home shows the living room air with its CO2 word', async ({ page }) => {
   await expect(card).toContainText('23,6°')
   await expect(card).toContainText('Getting stuffy')
   await expect(card.getByRole('img', { name: 'CO₂ 980 ppm, getting stuffy' })).toBeVisible()
-  await expect(card.getByRole('img', { name: 'CO₂ over the last 8 hours' })).toBeVisible()
 })
 
 
@@ -280,7 +283,20 @@ test('Home shows the photo of the day and the nearest countdown', async ({ page 
   const countdown = page.getByRole('region', { name: 'Countdown' })
   await expect(countdown).toContainText('19')
   await expect(countdown).toContainText('Lisbon')
-  await expect(countdown).toContainText("Then Anna's birthday in 128 days")
+})
+
+test('the calm cards are small tiles, two in a row, beside Your day on a wide screen', async ({ page, isMobile }) => {
+  await page.route('**/api/air', (route) => route.fulfill({ json: AIR }))
+  await page.goto('/')
+
+  const box = async (name: string) => (await page.getByRole('region', { name, exact: true }).boundingBox())!
+  const [day, weather, air, portfolio] = [await box('Your day'), await box('Weather'), await box('Air'), await box('Portfolio')]
+  expect(Math.abs(weather.y - air.y)).toBeLessThan(2)
+  expect(air.x).toBeGreaterThan(weather.x + weather.width - 2)
+  // Three tiles: the last one takes its whole row, so no cell is empty.
+  expect(portfolio.width).toBeGreaterThan(weather.width * 1.9)
+  if (isMobile) expect(weather.y).toBeGreaterThan(day.y + day.height - 2)
+  else expect(Math.abs(portfolio.y + portfolio.height - day.y - day.height)).toBeLessThan(3)
 })
 
 test("Home names today's birthday and the next one", async ({ page }) => {

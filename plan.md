@@ -2645,8 +2645,15 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   Today, Reminders, Todos and Birthdays cards: the ribbon, what is still to come today (late todos
   first, then without a time, then by the clock; past events only counted), then the next birthday
   and the todos due this week or High. An event under way or within the hour keeps its countdown.
-  Reminders and todos are ticked off in it. It leads the calm cards in the evening too. Next
-  (step 2): the calm cards as small tiles.
+  Reminders and todos are ticked off in it. It leads the calm cards in the evening too. Built
+  2026-12-23 (step 2): the calm cards are small tiles (`CalmTile`), one figure, one line and a small
+  picture, each leading to its page: weather, air, running, portfolio (percentages only), the
+  countdown and the inbox, always in that order, so the order per part of the day is gone. On a
+  wide screen they stand two in a row beside Your day, together as tall; an odd one takes its row,
+  and `rows` in `lib/homeOrder.ts` keeps every other row full too. Problems and live cards (train,
+  briefing, music, laundry) stay in full above them. Under them three headlines, and what plays on
+  the Apple devices, only while something does or a device is offline (no alert says that); the
+  map of the house is on the Apple devices page. The photo of the day comes last.
 - Built 2026-11-22 (5b): Weather's Now is its own card (`components/weather/NowCard`): the
   temperature large and light, Buienradar's words and the next two hours beside it, feels like,
   wind and humidity as three small figures, and the sun's arc; the dashed ring is gone from the

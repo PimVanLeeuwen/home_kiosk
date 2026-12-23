@@ -9,26 +9,22 @@ interface Props {
   items: InboxItem[]
   /** Drops an item (after a second tap); without it the list only shows. */
   onDrop?: (id: number) => void
-  /** Show this many, then "and N more". */
-  limit?: number
   busy?: boolean
 }
 
 /** The waiting items, newest first: the note, the files (a thumbnail for a picture), when. */
-export function InboxList({ items, onDrop, limit, busy }: Props) {
+export function InboxList({ items, onDrop, busy }: Props) {
   const [confirming, setConfirming] = useState<number>()
   if (items.length === 0) return <p className="text-muted">Nothing waiting. Everything is filed.</p>
-  const shown = limit ? items.slice(0, limit) : items
-  const more = items.length - shown.length
   return (
     <>
       <ul className="grid grid-cols-1 gap-1.5">
-        {shown.map((item) => (
+        {items.map((item) => (
           <li key={item.id} className="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-control bg-raised/60 px-3 py-2">
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-title">{itemTitle(item)}</p>
-                {!limit && item.note?.includes('\n') && (
+                {item.note?.includes('\n') && (
                   <p className="text-small whitespace-pre-line text-muted">{item.note.slice(item.note.indexOf('\n') + 1)}</p>
                 )}
               </div>
@@ -45,7 +41,7 @@ export function InboxList({ items, onDrop, limit, busy }: Props) {
                 </button>
               )}
             </div>
-            {item.files.length > 0 && !limit && (
+            {item.files.length > 0 && (
               <ul aria-label={`Files of ${itemTitle(item)}`} className="flex flex-wrap gap-2">
                 {item.files.map((f) => (
                   <li key={f.n}>
@@ -69,11 +65,6 @@ export function InboxList({ items, onDrop, limit, busy }: Props) {
                 ))}
               </ul>
             )}
-            {limit && item.files.length > 0 && (
-              <p className="text-small text-faint">
-                {item.files.length === 1 ? '1 file' : `${item.files.length} files`}
-              </p>
-            )}
             {onDrop && confirming === item.id && (
               <div role="group" aria-label="Remove for good?" className="flex flex-wrap items-center gap-2">
                 <span className="text-small text-muted">Remove it and its files for good?</span>
@@ -88,7 +79,6 @@ export function InboxList({ items, onDrop, limit, busy }: Props) {
           </li>
         ))}
       </ul>
-      {more > 0 && <p className="mt-2 text-small text-faint">and {more} more</p>}
     </>
   )
 }
