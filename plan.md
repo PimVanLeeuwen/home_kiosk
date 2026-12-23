@@ -2607,7 +2607,9 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   owner: until it resolves (a reopened incident shows again), everywhere a person is shown it.
   The collector's `rules.active_incidents` (open, not dismissed) feeds the briefing's House lines,
   the bot's /status and the panels' NAS and Backups counts; the rules keep `open_incidents`, so
-  nothing is resent or resolved by a dismissal; the panels' Alerts screen still lists every open
+  nothing is resent or resolved by a dismissal (since 2026-12-23 an open warning that becomes an
+  error under the same key, a disk going from SMART warnings to failing, is sent again and shows
+  again); the panels' Alerts screen still lists every open
   one, as the hub's Alerts page does. `POST /api/alerts/incidents/dismiss` and `/undismiss`
   (same-origin JSON) set `dismissed_at`, the column the panels' takeover dismissal already used.
   In the hub: a Dismiss on each attention row (Undo under the rows) and on the Alerts page's open

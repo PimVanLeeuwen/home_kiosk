@@ -627,3 +627,32 @@ def test_an_incoming_backup_is_missing_after_its_own_days_or_when_unreadable():
         "Last arrived: Sun 27 Sep 10:00")
     (unreadable,) = judge(source("family", None, present=False, error="PermissionError 13"))
     assert unreadable.body == "Last arrived: none recorded\nPermissionError 13"
+
+
+def test_a_worse_problem_is_sent_again_and_undoes_the_dismissal(store):
+    """A disk with SMART warnings that goes on to fail keeps its key, but is news."""
+    def disk(smart):
+        return {"smart": rules.smart({"disks": [{"name": "sdb", "smart": smart}]}, {})}
+
+    def step(smart, minutes):
+        return asyncio.run(rules.apply(store, {}, disk(smart), start + timedelta(minutes=minutes)))
+
+    start = datetime(2026, 12, 23, 12, 0, tzinfo=UTC)
+    assert step("warn", 0) == ["smart:sdb"]
+    assert rules.set_dismissed(store, "smart:sdb", start)
+    assert step("warn", 1) == []
+    assert rules.active_incidents(store) == {}
+
+    assert step("fail", 2) == ["smart:sdb"]
+    incident = rules.active_incidents(store)["smart:sdb"]
+    assert incident["severity"] == "error"
+    assert "failing" in incident["title"]
+
+    # Said once; dismissed again it stays away, also when the verdict drops back and returns.
+    assert step("fail", 3) == []
+    assert rules.set_dismissed(store, "smart:sdb", start)
+    assert step("warn", 4) == step("fail", 5) == []
+    assert rules.active_incidents(store) == {}
+    with store.connect() as conn:
+        rows = conn.execute("SELECT severity FROM alert_message ORDER BY id").fetchall()
+    assert [r["severity"] for r in rows] == ["warning", "error"]

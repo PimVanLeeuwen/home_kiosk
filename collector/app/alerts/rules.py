@@ -627,7 +627,9 @@ async def apply(
     now: datetime, telegram: Any = None,
 ) -> list[str]:
     """Open incidents for new problems and resolve the ones that are gone, for
-    every rule that could judge (not None). Returns the keys that changed."""
+    every rule that could judge (not None). An open one that turned from a
+    warning into an error counts as new: it is sent, and a dismissal of the
+    warning ends. Returns the keys that changed."""
     open_now = open_incidents(store)
     settings = rule_settings(store)
     changed: list[str] = []
@@ -636,7 +638,8 @@ async def apply(
             continue
         active = {p.key: p for p in problems}
         for key, problem in active.items():
-            if key in open_now:
+            was = open_now.get(key)
+            if was and not (problem.severity == "error" and was["severity"] != "error"):
                 with store.connect() as conn:
                     conn.execute("UPDATE alert_incident SET last_seen_at = ? WHERE key = ?",
                                  (now.isoformat(), key))
