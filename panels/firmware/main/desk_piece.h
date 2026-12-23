@@ -14,11 +14,12 @@
 enum {
     PIECE_NIGHT, PIECE_RADAR, PIECE_COUNTDOWN, PIECE_PHOTO,
     PIECE_RUN, PIECE_RUNWEEK, PIECE_STREETS, /* plan.md M28: A, B and D */
+    PIECE_RECOVERY, PIECE_SLEPT, PIECE_HRV,  /* plan.md M28: R1 to R3, in the morning */
     PIECES
 };
 
 #define PIECE_LABELS 32
-#define PIECE_PATH 64   /* a run's route, for the light that runs it (A, and D on a run day) */
+#define PIECE_PATH 64   /* a run's route, for the light that runs it (A, and D on a run day); a night's (R2) */
 
 enum { PIECE_LEFT, PIECE_CENTRE, PIECE_RIGHT };
 
@@ -40,7 +41,8 @@ typedef struct {
     piece_label_t labels[PIECE_LABELS];
     bool has_clock;      /* the panel's own time, "17:44", at `clock` */
     piece_label_t clock;
-    int path_count;      /* points along a route, on the screen, in order */
+    int path_count;      /* points along a route, on the screen, in order; for a night, where
+                            each stage starts and its height, and the night's end last */
     int16_t path[PIECE_PATH][2];
 } desk_piece_t;
 

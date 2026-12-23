@@ -14,13 +14,11 @@ from typing import Any
 from PIL import Image, ImageChops, ImageDraw
 
 from . import paint
-from .desk_recovery import MIN_POINTS, nights_of_hrv
+from .desk_recovery import CHART, LANES, MIN_POINTS, nights_of_hrv
 from .paint import SIZE, SS, Colour, hex_colour, mix
 from .sources import coros_sleep
 
 RING = (360, 304, 178)  # centre and radius
-CHART = (36, 684)       # R2's and R3's left and right edge
-LANES = {"awake": 296, "rem": 366, "light": 438, "deep": 510}  # R2: each stage's height
 LAYERS: dict[str, Colour] = {"awake": (255, 208, 138), "rem": (176, 124, 255),
                              "light": (90, 108, 216), "deep": (61, 123, 255)}
 HRV_LINE = (232, 274)

@@ -1853,6 +1853,10 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
     in, on the range's glass band, with a sentence tied to today's session: a session with a
     pace to hold is a hard one). A night the watch was off shows none of them. The boards
     skip them until 4c adds the kinds to the firmware.
+  - Step 4c built 2026-12-23: the firmware's pieces `recovery`, `slept` and `hrv`, turning
+    after the briefing. On the night a small light walks through the stages in 13 seconds,
+    from the hub's `path` (where each stage starts and its height), as the last run's light
+    does along its route. Still to be seen on a board.
   - Visuals brought closer to the mockup 2026-12-15 (owner's choice): the tiles carry their
     word or six-week change beside the figure in colour; above the laps of a session that
     matched Runna's steps, each rep as a glowing capsule against its target lane (green on it,

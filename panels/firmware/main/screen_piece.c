@@ -7,7 +7,10 @@
  *
  * The last run (plan.md M28, A), and your streets (D) on a run day, have a light running the
  * route, from the hub's `path`: a lap of six seconds with a short tail, then a breath, 25 steps
- * a second. */
+ * a second.
+ *
+ * The night (plan.md M28, R2) has the same light walk through its stages from falling asleep to
+ * waking, slowly: down into deep sleep, up into REM. */
 
 #include "screen_piece.h"
 
@@ -45,6 +48,9 @@ typedef struct {
 #define RUN_LAP_MS 6000
 #define RUN_PAUSE 0.25f /* a quarter of a lap at rest between laps */
 #define RUN_TAIL_GAP 0.012f
+#define NIGHT_LAP_MS 13000 /* a night in most of the screen's 15 s turn */
+#define NIGHT_TAIL_GAP 0.008f
+#define NIGHT_EASE 12 /* pixels over which the light moves to the next stage's height */
 
 typedef struct {
     int which;
@@ -194,24 +200,43 @@ static void along(const desk_piece_t *piece, float share, int *x, int *y)
     *y = (int)(piece->path[i][1] + f * (piece->path[i + 1][1] - piece->path[i][1]));
 }
 
+/* The point `share` of the way through the night: across at one speed, at the height of the
+ * stage it is in, easing over to the next one's. */
+static void through_night(const desk_piece_t *piece, float share, int *x, int *y)
+{
+    int last = piece->path_count - 1, i = 0;
+    float at = piece->path[0][0] + share * (piece->path[last][0] - piece->path[0][0]);
+    while (i < last - 1 && at >= piece->path[i + 1][0]) {
+        i++;
+    }
+    float height = piece->path[i][1], t = (at - piece->path[i][0]) / NIGHT_EASE;
+    if (i > 0 && t < 1) {
+        t = t * t * (3 - 2 * t);
+        height = piece->path[i - 1][1] + t * (height - piece->path[i - 1][1]);
+    }
+    *x = (int)at;
+    *y = (int)height;
+}
+
 static void run_light(lv_timer_t *timer)
 {
     piece_screen_t *p = lv_timer_get_user_data(timer);
+    bool night = p->which == PIECE_SLEPT;
     if (lv_screen_active() != lv_obj_get_screen(p->runner[0])) {
         return;
     }
     bool route = p->shown.path_count >= 2;
-    p->lap += (float)RUN_STEP_MS / RUN_LAP_MS;
+    p->lap += (float)RUN_STEP_MS / (night ? NIGHT_LAP_MS : RUN_LAP_MS);
     if (p->lap > 1 + RUN_PAUSE) {
         p->lap = 0;
     }
     for (int k = 0; k <= RUN_TAIL; k++) {
-        float share = p->lap - k * RUN_TAIL_GAP;
+        float share = p->lap - k * (night ? NIGHT_TAIL_GAP : RUN_TAIL_GAP);
         bool on = route && share >= 0 && share <= 1;
         lv_obj_set_flag(p->runner[k], LV_OBJ_FLAG_HIDDEN, !on);
         if (on) {
             int x, y, size = lv_obj_get_width(p->runner[k]);
-            along(&p->shown, share, &x, &y);
+            (night ? through_night : along)(&p->shown, share, &x, &y);
             lv_obj_set_pos(p->runner[k], x - size / 2, y - size / 2);
         }
     }
@@ -230,9 +255,11 @@ void screen_piece_create(lv_obj_t *screen, int which)
         }
         lv_timer_create(sparks, SPARK_MS, p);
     }
-    if (which == PIECE_RUN || which == PIECE_STREETS) { /* under the words, as the sparks */
+    if (which == PIECE_RUN || which == PIECE_STREETS || which == PIECE_SLEPT) { /* under the words, as the sparks */
+        bool night = which == PIECE_SLEPT; /* moonlight, where a run's is warm */
         for (int k = RUN_TAIL; k >= 0; k--) {
-            p->runner[k] = k ? body(screen, 9 - k, 0xffd2a0, 0) : body(screen, 14, 0xfff4de, 200);
+            p->runner[k] = k ? body(screen, 9 - k, night ? 0xd4ccff : 0xffd2a0, 0)
+                             : body(screen, 14, night ? 0xf4f1ff : 0xfff4de, 200);
             if (k) {
                 lv_obj_set_style_bg_opa(p->runner[k], (lv_opa_t)(220 - k * 36), 0);
             }

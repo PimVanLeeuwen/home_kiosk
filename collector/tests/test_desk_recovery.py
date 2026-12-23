@@ -50,6 +50,23 @@ def test_the_night_with_its_window_and_stages(slept):
                              "0:30", "REM", "41", "HRV MS", "94%", "RECOVERED"]
 
 
+def test_the_lights_way_through_the_night(slept):
+    path = desk_recovery.slept_screen(slept, ZONE, MORNING)["path"]
+    lanes = desk_recovery.LANES
+    # Awake, light, deep, REM, light, and the end at the right edge.
+    assert [y for _, y in path] == [lanes[s] for s in ("awake", "light", "deep", "rem", "light",
+                                                       "light")]
+    assert path[0][0] == 36 and path[-1][0] == 684
+    assert [x for x, _ in path] == sorted(x for x, _ in path)
+
+    off = [{"stage": "deep", "minutes": 9}, {"stage": "off", "minutes": 9},
+           {"stage": "light", "minutes": 9}]
+    assert desk_recovery.course(off) == [[36, 510], [468, 438], [684, 438]]
+    restless = [{"stage": s, "minutes": 1} for s in ("light", "awake")] * 60
+    assert len(desk_recovery.course(restless)) == desk_recovery.PATH_POINTS
+    assert desk_recovery.course([]) == []
+
+
 def test_only_from_five_to_ten_after_a_night_with_a_score(slept, store):
     for make in SCREENS:
         assert make(slept, ZONE, MORNING)["present"]
@@ -136,5 +153,5 @@ def test_on_the_now_panel_and_small(slept):
     shown = {s["kind"]: s for s in answer["screens"] if s.get("present")}
     for kind in ("recovery", "slept", "hrv"):
         assert shown[kind]["background"].startswith(desk_backgrounds.PATH)
-        assert len(str(shown[kind])) < 2600
+        assert len(str(shown[kind])) < 2900
         assert kind in desk.DROP_FIRST

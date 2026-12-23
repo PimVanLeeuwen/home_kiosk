@@ -24,6 +24,9 @@ from .store import Store
 FROM_HOUR, UNTIL_HOUR = 5, 10
 NIGHTS = 14       # R3's window
 SHORT_NIGHTS = 7  # its shortest, while the watch is new
+CHART = (36, 684)  # R2's and R3's left and right edge (the painter and the light share it)
+LANES = {"awake": 296, "rem": 366, "light": 438, "deep": 510}  # R2: each stage's height
+PATH_POINTS = 64   # as many as a panel keeps (panels/firmware/main/desk_piece.h)
 MIN_POINTS = 5    # R2: fewer readings of HRV in the night are no line
 MIN_NIGHTS = 3    # fewer nights of HRV are no picture yet
 GREEN, AMBER, BLUE, QUIET = "9ff0c4", "ffb547", "8fb8ff", "9a9fb8"
@@ -90,6 +93,22 @@ def _stage(night: dict[str, Any], stage: str) -> str | None:
     return hours(minutes) if minutes else None
 
 
+def course(stages: list[dict[str, Any]]) -> list[list[int]]:
+    """Where each stage starts and its height, and the night's end: the way the panel's light
+    walks. A time without a stage (the watch off) stays at the height before it."""
+    left, right = CHART
+    total = sum(s["minutes"] for s in stages) or 1
+    points: list[list[int]] = []
+    at = 0
+    for s in stages:
+        lane = LANES.get(s["stage"]) or (points[-1][1] if points else LANES["light"])
+        if not points or points[-1][1] != lane:
+            points.append([round(left + at / total * (right - left)), lane])
+        at += s["minutes"]
+    points = points[:PATH_POINTS - 1]
+    return [*points, [right, points[-1][1]]] if points else []
+
+
 def slept_screen(store: Store, zone: ZoneInfo, now: datetime) -> dict[str, Any]:
     """R2: the night's stages as layers of light, HRV through the night above them."""
     night = _last_night(store, zone, now)
@@ -108,7 +127,8 @@ def slept_screen(store: Store, zone: ZoneInfo, now: datetime) -> dict[str, Any]:
     ]
     if len(night["hrv_points"]) >= MIN_POINTS:
         labels.append(caps("HRV", 684, 190, width=100, align="right", colour="6f9c86"))
-    return _screen(store, "slept", night, [night["stages"], night["hrv_points"]], labels)
+    return _screen(store, "slept", night, [night["stages"], night["hrv_points"]],
+                   labels) | {"path": course(night["stages"])}
 
 
 def nights_of_hrv(store: Store, today: date) -> tuple[int, list[dict[str, Any]]]:

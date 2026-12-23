@@ -12,7 +12,7 @@
 #include "freertos/semphr.h"
 
 static const char *NAMES[PIECES] = {"night", "radar", "countdown", "photo", "run", "runweek",
-                                     "streets"};
+                                     "streets", "recovery", "slept", "hrv"};
 static const char *FONTS[] = {"24", "28", "40", "52", "clock", "digits"};
 
 EXT_RAM_BSS_ATTR static desk_piece_t state[PIECES], next[PIECES];

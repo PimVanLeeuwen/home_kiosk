@@ -74,14 +74,15 @@ LV_FONT_DECLARE(instrument_24);
 #define DARKEN 165 /* how much the dark layer takes away, of 255 */
 
 /* In the order they turn; the pieces (plan.md M27) where they belong among the others. */
-enum { CLOCK, NIGHT, BRIEFING, TRAIN, AGENDA, TODOS, COUNTDOWN, RUN, RUNWEEK, STREETS, DAY, RADAR, HEADLINES, PLAYING, AIR,
-       LAUNDRY, APPLE, PHOTO, MUSIC, PIPELINE, PIPELINES, NAS, CODE, SITES, SERVICES, TAILNET, MONEY,
+enum { CLOCK, NIGHT, BRIEFING, RECOVERY, SLEPT, HRV, TRAIN, AGENDA, TODOS, COUNTDOWN, RUN, RUNWEEK, STREETS, DAY, RADAR,
+       HEADLINES, PLAYING, AIR, LAUNDRY, APPLE, PHOTO, MUSIC, PIPELINE, PIPELINES, NAS, CODE, SITES, SERVICES, TAILNET, MONEY,
        STOCK, BACKUPS, ALERTS, DOOR, BOARD, START, COUNT };
 
 /* Each piece's screen, by its place in desk_piece.h. */
 static const int PIECE_SCREEN[PIECES] = {
     [PIECE_NIGHT] = NIGHT, [PIECE_RADAR] = RADAR, [PIECE_COUNTDOWN] = COUNTDOWN, [PIECE_PHOTO] = PHOTO,
     [PIECE_RUN] = RUN, [PIECE_RUNWEEK] = RUNWEEK, [PIECE_STREETS] = STREETS,
+    [PIECE_RECOVERY] = RECOVERY, [PIECE_SLEPT] = SLEPT, [PIECE_HRV] = HRV,
 };
 
 static lv_obj_t *screens[COUNT];
@@ -157,6 +158,9 @@ static bool ready(int which)
     case RUN:
     case RUNWEEK:
     case STREETS:
+    case RECOVERY:
+    case SLEPT:
+    case HRV:
         for (int p = 0; p < PIECES; p++) {
             if (PIECE_SCREEN[p] == which) {
                 return desk_has_piece(p);
