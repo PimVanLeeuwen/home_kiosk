@@ -85,10 +85,11 @@ def test_the_plans_courses_as_runnas_sessions():
 
 @pytest.mark.anyio
 async def test_read_with_the_poll_every_hour(store):
+    # As COROS really sends them: the whole text as one JSON string.
     fake = FakeCoros()
     cfg = {"timezone": "Europe/Amsterdam"}
     await signed_in(store, fake)
-    fake.schedule, fake.plan_details = SCHEDULE, DETAILS
+    fake.schedule, fake.plan_details = json.dumps(SCHEDULE), json.dumps(DETAILS)
     await coros.poll(cfg, store, fake.transport, POLL_NOW)
     asked = dict(fake.plan_args)
     assert asked["queryTrainingSchedule"] == {"startDate": "20261019", "endDate": "20261102"}
@@ -97,6 +98,7 @@ async def test_read_with_the_poll_every_hour(store):
     kept = store.get_cache(coros_plan.CACHE_KEY)
     assert [s["name"] for s in kept["sessions"]] == ["8km Easy Run", "Hill Sprints",
                                                     "Tempo 3-2-1"]
+    assert [len(s["blocks"]) for s in kept["sessions"]] == [1, 0, 6]
     calls = len(fake.plan_args)
     await coros.poll(cfg, store, fake.transport, POLL_NOW + timedelta(minutes=15))
     assert len(fake.plan_args) == calls  # not again within the hour
@@ -109,12 +111,27 @@ async def test_a_failing_schedule_keeps_the_sessions_read_before(store, caplog):
     fake = FakeCoros()
     cfg = {"timezone": "Europe/Amsterdam"}
     await signed_in(store, fake)
-    fake.schedule, fake.plan_details = SCHEDULE, DETAILS
+    fake.schedule, fake.plan_details = json.dumps(SCHEDULE), json.dumps(DETAILS)
     await coros.poll(cfg, store, fake.transport, POLL_NOW)
     fake.schedule = None
     await coros.poll(cfg, store, fake.transport, POLL_NOW + timedelta(hours=1))
     assert coros.status(store)["error"] is None
     assert len(store.get_cache(coros_plan.CACHE_KEY)["sessions"]) == 3
+
+
+@pytest.mark.anyio
+async def test_a_done_session_keeps_its_steps_when_the_details_drop_them(store):
+    fake = FakeCoros()
+    cfg = {"timezone": "Europe/Amsterdam"}
+    await signed_in(store, fake)
+    fake.schedule, fake.plan_details = json.dumps(SCHEDULE), json.dumps(DETAILS)
+    await coros.poll(cfg, store, fake.transport, POLL_NOW)
+    first = store.get_cache(coros_plan.CACHE_KEY)["sessions"]
+    # As after Runna's next sync: the schedule still names the day, the details call it rest.
+    fake.plan_details = json.dumps("Training Plan Detail\nDay 5 - 2026-10-27\nRest day")
+    await coros.poll(cfg, store, fake.transport, POLL_NOW + timedelta(hours=1))
+    again = store.get_cache(coros_plan.CACHE_KEY)["sessions"]
+    assert again == first and len(again[2]["blocks"]) == 6
 
 
 @pytest.mark.anyio

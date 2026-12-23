@@ -1835,7 +1835,9 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
     description. The COROS poll reads `queryTrainingSchedule` and `queryTrainingPlanDetails`
     hourly, a week back to a week ahead (`sources/coros_plan.py`, the `coros_plan` cache);
     the overview takes a day's sessions from Runna's feed, leaving its non-plan runs out, and
-    from COROS for a day the feed has none for.
+    from COROS for a day the feed has none for. Fixed 2026-12-23: COROS sends its text as one
+    JSON string, which this reader did not undo, so it had kept no session at all; and a done
+    day turns into a rest day in the plan's details, so its steps stay as read before.
   - Visuals brought closer to the mockup 2026-12-15 (owner's choice): the tiles carry their
     word or six-week change beside the figure in colour; above the laps of a session that
     matched Runna's steps, each rep as a glowing capsule against its target lane (green on it,
