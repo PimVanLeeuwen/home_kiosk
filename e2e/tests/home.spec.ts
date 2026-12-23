@@ -286,17 +286,22 @@ test('Home shows the photo of the day and the nearest countdown', async ({ page 
 })
 
 test('the calm cards are small tiles, two in a row, beside Your day on a wide screen', async ({ page, isMobile }) => {
+  // The cards slide in one after another: without motion, and once the page has settled, they are where they stay.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.route('**/api/air', (route) => route.fulfill({ json: AIR }))
   await page.goto('/')
+  await expect(page.getByRole('region', { name: 'Air' })).toContainText('Getting stuffy')
 
   const box = async (name: string) => (await page.getByRole('region', { name, exact: true }).boundingBox())!
-  const [day, weather, air, portfolio] = [await box('Your day'), await box('Weather'), await box('Air'), await box('Portfolio')]
-  expect(Math.abs(weather.y - air.y)).toBeLessThan(2)
-  expect(air.x).toBeGreaterThan(weather.x + weather.width - 2)
-  // Three tiles: the last one takes its whole row, so no cell is empty.
-  expect(portfolio.width).toBeGreaterThan(weather.width * 1.9)
-  if (isMobile) expect(weather.y).toBeGreaterThan(day.y + day.height - 2)
-  else expect(Math.abs(portfolio.y + portfolio.height - day.y - day.height)).toBeLessThan(3)
+  await expect(async () => {
+    const [day, weather, air, portfolio] = [await box('Your day'), await box('Weather'), await box('Air'), await box('Portfolio')]
+    expect(Math.abs(weather.y - air.y)).toBeLessThan(2)
+    expect(air.x).toBeGreaterThan(weather.x + weather.width - 2)
+    // Three tiles: the last one takes its whole row, so no cell is empty.
+    expect(portfolio.width).toBeGreaterThan(weather.width * 1.9)
+    if (isMobile) expect(weather.y).toBeGreaterThan(day.y + day.height - 2)
+    else expect(Math.abs(portfolio.y + portfolio.height - day.y - day.height)).toBeLessThan(3)
+  }).toPass({ timeout: 5_000 })
 })
 
 test("Home names today's birthday and the next one", async ({ page }) => {
