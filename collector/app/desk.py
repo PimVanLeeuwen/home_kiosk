@@ -38,6 +38,7 @@ from .desk_pieces import (
     radar_screen,
 )
 from .desk_pipelines import house_pipelines
+from .desk_recovery import hrv_screen, recovery_screen, slept_screen
 from .desk_running import run_screen, runweek_screen, streets_screen
 from .desk_services import services_screen
 from .desk_sites import sites_screen
@@ -126,7 +127,9 @@ def _headlines(store: Store, zone: ZoneInfo, now: datetime) -> dict[str, Any]:
 
 # Decided 2026-11-04 (plan.md M32): the sky, the week, the year and the session are gone.
 # Decided 2026-11-18 (plan.md M37): the open todos after the calendar.
-NOW = (clock_screen, night_screen, briefing_screen, train_screen, agenda_screen, todos_screen,
+# Decided 2026-12-14 (plan.md M28): the night's recovery in the morning, after the briefing.
+NOW = (clock_screen, night_screen, briefing_screen, recovery_screen, slept_screen, hrv_screen,
+       train_screen, agenda_screen, todos_screen,
        countdown_screen, run_screen, runweek_screen, streets_screen, day_screen,
        radar_screen, _headlines)
 # Decided 2026-10-22: NAS first and Backups before Alerts, as in the mockup.
@@ -151,9 +154,10 @@ TAKEOVER = {"now", "house", "test"}
 # read 8 kB), and the screens left out first when an answer is too big for a board:
 # the pieces (plan.md M27) first, then the newest, the alerts last.
 ROOM = 8192
-DROP_FIRST = ("night", "countdown", "radar", "photo", "streets", "runweek", "run",
-              "money", "backups", "stock", "tailnet", "services", "sites", "code",
-              "nas", "pipelines", "headlines", "todos", "agenda", "day", "apple", "laundry", "air")
+DROP_FIRST = ("night", "countdown", "radar", "photo", "hrv", "slept", "recovery",
+              "streets", "runweek", "run", "money", "backups", "stock", "tailnet", "services",
+              "sites", "code", "nas", "pipelines", "headlines", "todos", "agenda", "day",
+              "apple", "laundry", "air")
 
 
 def size(answer: dict[str, Any]) -> int:

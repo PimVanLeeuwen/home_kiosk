@@ -1846,6 +1846,13 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
     baseline (COROS gives them after some nights), the HRV through the main sleep, and
     recovery as it stood when the night came in. `querySleepHrv` is read for 7 days, its
     most, so earlier nights are filled in; R3's two weeks grow from there.
+  - Step 4b done 2026-12-23: the hub makes the three screens for the Now panel, after the
+    briefing, from 05:00 to 10:00 once the night's score is in (`app/desk_recovery.py`,
+    painted by `app/paint_recovery.py`): `recovery` (R1), `slept` (R2: stages as layers of
+    light, wake moments as sparks, HRV above) and `hrv` (R3: one to two weeks, as nights come
+    in, on the range's glass band, with a sentence tied to today's session: a session with a
+    pace to hold is a hard one). A night the watch was off shows none of them. The boards
+    skip them until 4c adds the kinds to the firmware.
   - Visuals brought closer to the mockup 2026-12-15 (owner's choice): the tiles carry their
     word or six-week change beside the figure in colour; above the laps of a session that
     matched Runna's steps, each rep as a glowing capsule against its target lane (green on it,

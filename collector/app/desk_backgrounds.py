@@ -37,6 +37,7 @@ from . import (
     paint_photo,
     paint_playing,
     paint_radar,
+    paint_recovery,
     paint_run,
     paint_runweek,
     paint_streets,
@@ -80,6 +81,9 @@ PAINTERS: dict[str, tuple[Inputs, Painter]] = {
     "code": (paint_code.inputs, paint_code.paint_code),
     "countdown": (paint_countdown.inputs, paint_countdown.paint_countdown),
     "radar": (paint_radar.inputs, paint_radar.paint_radar),
+    "recovery": (paint_recovery.inputs, paint_recovery.paint_recovery),
+    "slept": (paint_recovery.inputs, paint_recovery.paint_slept),
+    "hrv": (paint_recovery.inputs, paint_recovery.paint_hrv),
     "photo": (paint_photo.inputs, paint_photo.paint_photo),
     **{kind: (paint_house.inputs_for(kind), paint_house.paint_house)
        for kind in paint_house.SCREENS if kind != "code"},
