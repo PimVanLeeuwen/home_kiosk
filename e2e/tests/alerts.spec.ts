@@ -24,6 +24,9 @@ test('Alerts lists messages and sends one', async ({ page }) => {
 
   await expect(page.getByRole('region', { name: 'Messages' })).toContainText('NAS backup OK')
   await expect(page.getByRole('region', { name: 'Open alerts' })).toContainText('All quiet')
+  await page.getByRole('button', { name: /NAS backup OK/ }).click()
+  await expect(page.getByText('Sent to NAS alerts')).toBeVisible()
+  await page.getByRole('radio', { name: 'Settings' }).click()
   const form = page.getByRole('form', { name: 'Send a message' })
   await form.getByLabel('Message', { exact: true }).fill('Hello')
   await form.getByRole('button', { name: 'Send' }).click()
@@ -46,8 +49,10 @@ test('Alerts shows ntfy delivery and switches it off', async ({ page }) => {
   await page.goto('/house/alerts')
 
   const log = page.getByRole('region', { name: 'Messages' })
+  await log.getByRole('button', { name: /volume2 is 91% full/ }).click()
   await expect(log).toContainText('Sent to your phone (ntfy)')
   await expect(log).toContainText('Sent to NAS alerts on Telegram; ntfy failed: ntfy not reachable')
+  await page.getByRole('radio', { name: 'Settings' }).click()
   const delivery = page.getByRole('region', { name: 'Delivery' })
   const toggle = delivery.getByRole('switch', { name: 'Send through ntfy' })
   await expect(toggle).toHaveAttribute('aria-checked', 'true')

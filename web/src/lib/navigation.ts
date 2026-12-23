@@ -103,7 +103,7 @@ export const SPACES: Space[] = [
       item(PATHS.media, 'Media', Clapperboard, 'What is downloading, missing and airing next', 'M20'),
       item(PATHS.network, 'Network', Network, 'The tailnet and every device on it', 'Backlog', 'tailscale tailnet'),
       item(PATHS.repos, 'Repos', FolderGit2, 'GitHub repos: yours, Hubble and GEWIS', 'M9', 'github code'),
-      item(PATHS.alerts, 'Alerts', Bell, 'Telegram messages, rules and the bot', 'M5', 'ntfy telegram'),
+      item(PATHS.alerts, 'Alerts', Bell, 'What is open, what the hub sent, and its rules', 'M5', 'ntfy telegram'),
     ],
   },
   {

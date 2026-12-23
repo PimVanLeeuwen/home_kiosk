@@ -50,24 +50,55 @@ function setup(over: Record<string, unknown> = {}) {
 }
 
 describe('AlertsPage', () => {
-  it('shows the log with what happened to each message', async () => {
+  it('folds each message to its title and first line, and unfolds what happened to it', async () => {
     setup()
     renderRoute('/house/alerts')
 
     const log = await screen.findByRole('region', { name: 'Messages' })
-    expect(await within(log).findByText('volume2 is 92% full')).toBeInTheDocument()
+    const held = await within(log).findByRole('button', { name: /volume2 is 92% full/ })
+    expect(held).toHaveAttribute('aria-expanded', 'false')
+    expect(held).toHaveTextContent('500 GB left')
+    expect(held.querySelector('[data-tone="warn"]')).not.toBeNull()
+    // What did not simply arrive says so while folded; what did stays quiet until opened.
     expect(within(log).getByText('Held for the morning digest')).toBeInTheDocument()
-    expect(within(log).getByText(/Hub rule/)).toBeInTheDocument()
-    expect(within(log).getByText('Sent to NAS alerts')).toBeInTheDocument()
-    expect(within(log).getByText('Not sent: Telegram answered 403')).toBeInTheDocument()
-    // A timeline: a dot in each message's severity colour, a source chip and a delivery mark.
-    const items = within(log).getAllByRole('listitem')
-    const dot = (li: HTMLElement) => li.querySelector('span[aria-hidden="true"]')!
-    expect(items.some((li) => dot(li).getAttribute('data-tone') === 'warn')).toBe(true)
-    const failed = within(log).getByText('Not sent: Telegram answered 403').previousElementSibling!
-    expect(failed).toHaveTextContent('!')
+    const failed = within(log).getByText('Not sent: Telegram answered 403')
     expect(failed).toHaveClass('text-down')
+    expect(failed.previousElementSibling).toHaveTextContent('!')
+    expect(within(log).queryByText('Sent to NAS alerts')).not.toBeInTheDocument()
+
+    fireEvent.click(within(log).getByRole('button', { name: /status from Pim/ }))
     expect(within(log).getByText('Sent to NAS alerts').previousElementSibling).toHaveTextContent('✓')
+    fireEvent.click(held)
+    expect(held).toHaveAttribute('aria-expanded', 'true')
+    expect(within(log).getByText('Hub rule')).toBeInTheDocument()
+    expect(within(log).getByText('Warning')).toBeInTheDocument()
+  })
+
+  it('groups messages by day and keeps the older ones behind a button', async () => {
+    const at = (days: number) => new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() - days, 0, 1).toISOString()
+    setup({
+      '/api/alerts/messages?limit=100': Array.from({ length: 30 }, (_, i) => msg(100 - i, { title: `Message ${i}`, ts: at(i < 20 ? 0 : 1) })),
+    })
+    renderRoute('/house/alerts')
+
+    const log = await screen.findByRole('region', { name: 'Messages' })
+    expect(within(await within(log).findByRole('list', { name: 'Today' })).getAllByRole('listitem')).toHaveLength(20)
+    expect(within(within(log).getByRole('list', { name: 'Yesterday' })).getAllByRole('listitem')).toHaveLength(5)
+    fireEvent.click(within(log).getByRole('button', { name: 'Show the other 5' }))
+    expect(within(within(log).getByRole('list', { name: 'Yesterday' })).getAllByRole('listitem')).toHaveLength(10)
+    expect(within(log).queryByRole('button', { name: /^Show the other/ })).not.toBeInTheDocument()
+  })
+
+  it('keeps the rules, delivery and sending a message under Settings', async () => {
+    setup()
+    const { router } = renderRoute('/house/alerts')
+
+    expect(await screen.findByRole('region', { name: 'Messages' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Hub rules' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'Settings' }))
+    for (const name of ['Hub rules', 'Delivery', 'Send a message', 'Bot commands']) expect(screen.getByRole('region', { name })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Messages' })).not.toBeInTheDocument()
+    expect(router.state.location.search).toBe('?view=settings')
   })
 
   it('filters the log by category', async () => {
@@ -84,7 +115,7 @@ describe('AlertsPage', () => {
 
   it('sends a message to the chosen chat', async () => {
     const fetchMock = setup({ 'POST /api/alerts/send': msg(9, { source: 'hub', category: 'manual', title: 'Hi' }) })
-    renderRoute('/house/alerts')
+    renderRoute('/house/alerts?view=settings')
 
     const form = await screen.findByRole('form', { name: 'Send a message' })
     fireEvent.change(within(form).getByLabelText('Message'), { target: { value: 'Hi\nfrom the hub' } })
@@ -95,11 +126,12 @@ describe('AlertsPage', () => {
       expect(sentBody(fetchMock, 'POST', '/api/alerts/send')).toEqual({ chat: 'portfolio', text: 'Hi\nfrom the hub' }),
     )
     await vi.waitFor(() => expect(within(form).getByLabelText('Message')).toHaveValue(''))
+    expect(within(form).getByRole('status')).toHaveTextContent('Sent')
   })
 
   it('reports a message Telegram refused', async () => {
     setup({ 'POST /api/alerts/send': msg(9, { status: 'failed', error: 'No chat id set for nas' }) })
-    renderRoute('/house/alerts')
+    renderRoute('/house/alerts?view=settings')
 
     const form = await screen.findByRole('form', { name: 'Send a message' })
     fireEvent.change(within(form).getByLabelText('Message'), { target: { value: 'Hi' } })
@@ -179,7 +211,7 @@ describe('AlertsPage', () => {
 
   it('edits and saves rules', async () => {
     const fetchMock = setup({ 'PUT /api/alerts/rules': RULES })
-    renderRoute('/house/alerts')
+    renderRoute('/house/alerts?view=settings')
 
     const rules = await screen.findByRole('region', { name: 'Hub rules' })
     const save = await within(rules).findByRole('button', { name: 'Save rules' })
@@ -206,7 +238,7 @@ describe('AlertsPage', () => {
         labels: { train: 'Your train' },
       },
     })
-    renderRoute('/house/alerts')
+    renderRoute('/house/alerts?view=settings')
 
     const rules = await screen.findByRole('region', { name: 'Hub rules' })
     expect(await within(rules).findByLabelText(/The morning train late by/)).toHaveValue(3)
@@ -221,7 +253,7 @@ describe('AlertsPage', () => {
       },
       'PUT /api/alerts/rules': RULES,
     })
-    renderRoute('/house/alerts')
+    renderRoute('/house/alerts?view=settings')
 
     const rules = await screen.findByRole('region', { name: 'Hub rules' })
     const minutes = await within(rules).findByLabelText(/An Apple TV or HomePod offline for/)
@@ -241,7 +273,7 @@ describe('AlertsPage', () => {
         labels: { desk_panels: 'Desk panels' },
       },
     })
-    renderRoute('/house/alerts')
+    renderRoute('/house/alerts?view=settings')
 
     const rules = await screen.findByRole('region', { name: 'Hub rules' })
     expect(await within(rules).findByLabelText(/A desk panel that has not asked the hub for/)).toHaveValue(10)
@@ -249,7 +281,7 @@ describe('AlertsPage', () => {
 
   it('changes quiet hours and routing', async () => {
     const fetchMock = setup({ 'PUT /api/alerts/settings': SETTINGS })
-    renderRoute('/house/alerts')
+    renderRoute('/house/alerts?view=settings')
 
     const delivery = await screen.findByRole('region', { name: 'Delivery' })
     fireEvent.change(within(delivery).getByLabelText('From'), { target: { value: '22:30' } })
@@ -276,10 +308,14 @@ describe('AlertsPage', () => {
     renderRoute('/house/alerts')
 
     const log = await screen.findByRole('region', { name: 'Messages' })
-    expect(await within(log).findByText('Sent to your phone (ntfy)')).toBeInTheDocument()
-    expect(within(log).getByText('Sent silently to your phone (ntfy, quiet hours)')).toBeInTheDocument()
-    const fallback = within(log).getByText('Sent to NAS alerts on Telegram; ntfy failed: ntfy not reachable')
+    const fallback = await within(log).findByText('Sent to NAS alerts on Telegram; ntfy failed: ntfy not reachable')
     expect(fallback).toHaveClass('text-warn')
+    fireEvent.click(within(log).getByRole('button', { name: /Disk warm/ }))
+    fireEvent.click(within(log).getByRole('button', { name: /Overnight note/ }))
+    expect(within(log).getByText('Sent to your phone (ntfy)')).toBeInTheDocument()
+    expect(within(log).getByText('Sent silently to your phone (ntfy, quiet hours)')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Settings' }))
     const delivery = screen.getByRole('region', { name: 'Delivery' })
     expect(within(delivery).getByText(/the rest arrives silently/)).toBeInTheDocument()
     expect(within(delivery).getByText('Which chat gets what when ntfy fails')).toBeInTheDocument()
@@ -295,14 +331,18 @@ describe('AlertsPage', () => {
     renderRoute('/house/alerts')
 
     const log = await screen.findByRole('region', { name: 'Messages' })
-    expect(await within(log).findByRole('link', { name: 'Fresh one' })).toHaveAttribute('href', '/house/alerts/9')
-    expect(within(log).getByText('Old one').closest('a')).toBeNull()
+    fireEvent.click(await within(log).findByRole('button', { name: /Fresh one/ }))
+    fireEvent.click(within(log).getByRole('button', { name: /Old one/ }))
+    const links = within(log).getAllByRole('link')
+    expect(links).toHaveLength(1)
+    expect(links[0]).toHaveAccessibleName('Open message: Fresh one →')
+    expect(links[0]).toHaveAttribute('href', '/house/alerts/9')
   })
 
   it('switches ntfy off', async () => {
     const on = { ...SETTINGS, ntfy: { configured: true, enabled: true } }
     const fetchMock = setup({ '/api/alerts/settings': on, 'PUT /api/alerts/settings': on })
-    renderRoute('/house/alerts')
+    renderRoute('/house/alerts?view=settings')
 
     const delivery = await screen.findByRole('region', { name: 'Delivery' })
     const toggle = within(delivery).getByRole('switch', { name: 'Send through ntfy' })
@@ -316,7 +356,7 @@ describe('AlertsPage', () => {
 
   it('cannot switch ntfy on without a token', async () => {
     setup({ '/api/alerts/settings': { ...SETTINGS, ntfy: { configured: false, enabled: true } } })
-    renderRoute('/house/alerts')
+    renderRoute('/house/alerts?view=settings')
 
     const delivery = await screen.findByRole('region', { name: 'Delivery' })
     const toggle = within(delivery).getByRole('switch', { name: 'Send through ntfy' })

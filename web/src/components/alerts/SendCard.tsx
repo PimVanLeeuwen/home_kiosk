@@ -7,22 +7,26 @@ import { Card } from '../ui/Card'
 import { buttonClass } from '../ui/buttonStyles'
 import { inputClass } from '../ui/fieldStyles'
 
-/** A message of your own to a chat, beside the history (M38: the history leads, the composer follows). */
-export function SendCard({ settings, onSent }: { settings: AlertSettings; onSent: () => void }) {
+/** A message of your own to a chat, on the Alerts page's Settings side; it then shows up under Messages. */
+export function SendCard({ settings }: { settings: AlertSettings }) {
   const [text, setText] = useState('')
   const [chat, setChat] = useState(settings.chats[0]?.key ?? 'nas')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string>()
+  const [sent, setSent] = useState(false)
 
   async function send(event: FormEvent) {
     event.preventDefault()
     setSending(true)
     setError(undefined)
+    setSent(false)
     try {
-      const sent = await sendJson<AlertMessage>('POST', '/api/alerts/send', { chat, text })
-      if (sent.status === 'failed') setError(`Not sent: ${sent.error}`)
-      else setText('')
-      onSent()
+      const message = await sendJson<AlertMessage>('POST', '/api/alerts/send', { chat, text })
+      if (message.status === 'failed') setError(`Not sent: ${message.error}`)
+      else {
+        setText('')
+        setSent(true)
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Sending failed.')
     } finally {
@@ -59,6 +63,9 @@ export function SendCard({ settings, onSent }: { settings: AlertSettings; onSent
           <Send aria-hidden="true" className="size-4" />
           {sending ? 'Sending…' : 'Send'}
         </button>
+        <p role="status" className="w-full text-small text-up empty:hidden">
+          {sent && 'Sent'}
+        </p>
         {error && (
           <p role="alert" className="w-full text-small text-down">
             {error}
