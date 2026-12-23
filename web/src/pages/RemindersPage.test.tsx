@@ -85,6 +85,7 @@ describe('RemindersPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Change Bins out' }))
     const form = screen.getByRole('form', { name: 'Change the reminder' })
     expect(within(form).getByLabelText('Title')).toHaveValue('Bins out')
+    expect(within(form).getByLabelText('Title')).toHaveFocus()
     fireEvent.click(within(form).getByRole('button', { name: 'Save changes' }))
     expect(await screen.findByText('an hour before needs a time')).toBeInTheDocument()
     expect(sentBody(fetchMock, 'PUT', '/api/reminders/1')).toMatchObject({ title: 'Bins out', repeat: { every: 2 } })
@@ -93,6 +94,30 @@ describe('RemindersPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete for good' }))
     expect(await screen.findByText(/No reminders yet/)).toBeInTheDocument()
     expect(screen.getByText('Nothing to remember today.')).toBeInTheDocument()
+  })
+
+  it('folds finished reminders away, with the day they were', async () => {
+    const past = { ...BINS, id: 2, title: 'Buy tickets', start: '2026-10-30', at: null, next: null, repeat: { ...BINS.repeat, kind: 'none' as const } }
+    stubApi({ '/api/reminders': { ...DATA, reminders: [BINS, past] } })
+    renderRoute('/now/reminders')
+
+    const all = await screen.findByRole('region', { name: 'All reminders' })
+    const folded = within(all).getByText('Finished (1)').closest('details')!
+    expect(folded).not.toHaveAttribute('open')
+    expect(folded).toHaveTextContent('Buy ticketsWas Fri 30 Oct')
+    expect(folded).not.toHaveTextContent('Bins out')
+    expect(within(all).queryByText('No more')).not.toBeInTheDocument()
+  })
+
+  it('puts the list before the form, with Add leading to it', async () => {
+    stubApi({ '/api/reminders': DATA })
+    renderRoute('/now/reminders')
+
+    const all = await screen.findByRole('region', { name: 'All reminders' })
+    const form = screen.getByRole('form', { name: 'Add a reminder' })
+    expect(all.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.click(within(all).getByRole('button', { name: 'Add a reminder' }))
+    expect(within(form).getByLabelText('Title')).toHaveFocus()
   })
 
   it('says when the reminders are not available', async () => {

@@ -1,21 +1,18 @@
-import { Pencil, Trash2 } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { PageHeader } from '../components/PageHeader'
 import { ReminderForm } from '../components/reminders/ReminderForm'
+import { ReminderRow } from '../components/reminders/ReminderRow'
 import { TodayReminders } from '../components/reminders/TodayReminders'
-import { Button } from '../components/ui/Button'
-import { iconButtonClass } from '../components/ui/buttonStyles'
-import { Card, Surface } from '../components/ui/Card'
+import { Card } from '../components/ui/Card'
+import { JumpToForm } from '../components/ui/JumpToForm'
 import { Pill } from '../components/ui/Pill'
 import { Loading, StaleNote, Unavailable } from '../components/ui/states'
 import { ApiError, sendJson } from '../lib/api'
 import { cn } from '../lib/cn'
 import {
   isoDay,
-  nextText,
   NO_REPEAT,
-  notifyText,
-  repeatText,
   type DueReminder,
   type Reminder,
   type ReminderDraft,
@@ -27,12 +24,13 @@ const blank = (): ReminderDraft => ({ title: '', start: isoDay(new Date()), at: 
 
 const draftOf = ({ title, start, at, repeat, notify }: Reminder): ReminderDraft => ({ title, start, at, repeat, notify })
 
+const LIST = 'grid grid-cols-1 divide-y divide-line-soft'
+
 /** Reminders (plan.md M32): set what to remember on a day, see today's, tick them off. */
 export function RemindersPage() {
   const loaded = useApi<Reminders>('/api/reminders', 60_000)
   const [fresh, setFresh] = useState<Reminders>()
   const [editing, setEditing] = useState<Reminder>()
-  const [deleting, setDeleting] = useState<Reminder>()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<string>()
   const [formKey, setFormKey] = useState(0)
@@ -65,10 +63,15 @@ export function RemindersPage() {
 
   async function remove(r: Reminder) {
     if (await write('DELETE', `/api/reminders/${r.id}`)) {
-      setDeleting(undefined)
       if (editing?.id === r.id) setEditing(undefined)
     }
   }
+
+  const coming = data?.reminders.filter((r) => r.next) ?? []
+  const finished = data?.reminders.filter((r) => !r.next) ?? []
+  const row = (r: Reminder) => (
+    <ReminderRow key={r.id} reminder={r} today={data!.today} busy={busy} onEdit={() => setEditing(r)} onDelete={() => remove(r)} />
+  )
 
   const open = data?.due.filter((r) => !r.done).length ?? 0
 
@@ -86,63 +89,38 @@ export function RemindersPage() {
       )}
       {!data && (loaded.error ? <Unavailable what="Reminders" plural /> : <Loading what="reminders" />)}
       {data && (
-        <div className="grid gap-5 lg:grid-cols-[1fr_1.15fr]">
-          <div className="grid content-start gap-5">
-            <Card title="Today">
-              <TodayReminders due={data.due} onToggle={toggle} busy={busy} />
-            </Card>
-            <Card title={editing ? 'Change the reminder' : 'Add a reminder'}>
-              <ReminderForm
-                key={editing ? `edit-${editing.id}` : `new-${formKey}`}
-                initial={editing ? draftOf(editing) : blank()}
-                editing={!!editing}
-                busy={busy}
-                onSave={save}
-                onCancel={editing ? () => setEditing(undefined) : undefined}
-              />
-            </Card>
-          </div>
-          <Card title="All reminders">
-            {deleting && (
-              <Surface padding="compact" look="down" role="alert" className="mb-4 flex flex-wrap items-center gap-3">
-                <p className="basis-full sm:basis-0 sm:flex-1">Delete &quot;{deleting.title}&quot; and every day it falls? There is no undo.</p>
-                <Button variant="danger" onClick={() => remove(deleting)} disabled={busy}>
-                  <Trash2 aria-hidden="true" className="size-4" />
-                  Delete for good
-                </Button>
-                <Button onClick={() => setDeleting(undefined)} disabled={busy}>
-                  Keep it
-                </Button>
-              </Surface>
+        <div className="grid gap-5 items-start lg:grid-cols-[1fr_1.15fr] lg:grid-rows-[auto_1fr]">
+          {/* On a phone: today, every reminder, then the form; on a wide screen the form is under today. */}
+          <Card title="Today" className="lg:col-start-1">
+            <TodayReminders due={data.due} onToggle={toggle} busy={busy} />
+          </Card>
+          <Card
+            title="All reminders"
+            actions={<JumpToForm field="reminder-title" label="Add a reminder" />}
+            className="lg:col-start-2 lg:row-span-2 lg:row-start-1"
+          >
+            {data.reminders.length === 0 && <p className="text-muted">No reminders yet. Add the first one with the form.</p>}
+            {data.reminders.length > 0 && coming.length === 0 && <p className="text-muted">Nothing coming up.</p>}
+            {coming.length > 0 && <ul className={LIST}>{coming.map(row)}</ul>}
+            {finished.length > 0 && (
+              <details className="group mt-3 border-t border-line-soft pt-3">
+                <summary className="hit inline-flex cursor-pointer list-none items-center gap-1 text-small font-medium text-muted hover:text-fg [&::-webkit-details-marker]:hidden">
+                  Finished ({finished.length})
+                  <ChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+                </summary>
+                <ul className={cn(LIST, 'mt-1')}>{finished.map(row)}</ul>
+              </details>
             )}
-            {data.reminders.length === 0 ? (
-              <p className="text-muted">No reminders yet. Add the first one with the form.</p>
-            ) : (
-              <ul className="grid grid-cols-1 divide-y divide-line-soft">
-                {data.reminders.map((r) => (
-                  <li key={r.id} className={cn('flex items-center gap-3 py-2.5', !r.next && 'opacity-60')}>
-                    <div className="w-20 shrink-0 text-small">
-                      <span className={cn('block font-medium', nextText(r.next, data.today) === 'Today' ? 'text-accent-fg' : 'text-fg')}>
-                        {nextText(r.next, data.today)}
-                      </span>
-                      {r.at && <span className="text-faint">{r.at}</span>}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-title font-medium">{r.title}</p>
-                      <p className="text-small text-muted">
-                        {repeatText(r)} · {notifyText(r)}
-                      </p>
-                    </div>
-                    <button type="button" aria-label={`Change ${r.title}`} className={iconButtonClass} onClick={() => setEditing(r)}>
-                      <Pencil aria-hidden="true" className="size-4" />
-                    </button>
-                    <button type="button" aria-label={`Delete ${r.title}`} className={iconButtonClass} onClick={() => setDeleting(r)}>
-                      <Trash2 aria-hidden="true" className="size-4" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+          </Card>
+          <Card title={editing ? 'Change the reminder' : 'Add a reminder'} className="lg:col-start-1">
+            <ReminderForm
+              key={editing ? `edit-${editing.id}` : `new-${formKey}`}
+              initial={editing ? draftOf(editing) : blank()}
+              editing={!!editing}
+              busy={busy}
+              onSave={save}
+              onCancel={editing ? () => setEditing(undefined) : undefined}
+            />
           </Card>
         </div>
       )}

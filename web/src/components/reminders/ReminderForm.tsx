@@ -53,13 +53,15 @@ export function ReminderForm({ initial, editing, busy, onSave, onCancel }: Props
     setRepeat({ weekdays: rep.weekdays.includes(d) ? rep.weekdays.filter((x) => x !== d) : [...rep.weekdays, d].sort() })
 
   return (
-    <form onSubmit={submit} className="grid gap-4" aria-label={editing ? 'Change the reminder' : 'Add a reminder'}>
+    <form onSubmit={submit} className="grid grid-cols-1 gap-4" aria-label={editing ? 'Change the reminder' : 'Add a reminder'}>
       <div>
         <label htmlFor="reminder-title" className={label}>
           Title
         </label>
         <input
           id="reminder-title"
+          // Change was pressed in the list: go to the form, which on a phone is under it.
+          autoFocus={editing}
           className={inputClass}
           value={draft.title}
           maxLength={120}
@@ -91,7 +93,7 @@ export function ReminderForm({ initial, editing, busy, onSave, onCancel }: Props
 
       <div>
         <span className={label}>Repeats</span>
-        <Segmented label="Repeats" options={KINDS} value={rep.kind} onChange={(kind) => set({ repeat: { ...NO_REPEAT, ...rep, kind } })} stretch />
+        <Segmented label="Repeats" options={KINDS} value={rep.kind} onChange={(kind) => set({ repeat: { ...NO_REPEAT, ...rep, kind } })} stretch className="flex-wrap" />
         {rep.kind === 'every' && (
           <div className="mt-3 flex flex-wrap items-center gap-2 text-small">
             Every
@@ -163,6 +165,7 @@ export function ReminderForm({ initial, editing, busy, onSave, onCancel }: Props
           options={NOTIFY.filter(([n]) => n !== 'hour' || draft.at)}
           value={draft.notify}
           onChange={(notify) => set({ notify })}
+          className="max-w-full flex-wrap"
         />
         <p className="mt-1.5 text-small text-faint">
           {draft.notify === 'at' && !draft.at && 'Without a time it comes at 08:00.'}

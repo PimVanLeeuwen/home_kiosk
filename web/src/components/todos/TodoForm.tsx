@@ -36,6 +36,8 @@ export function TodoForm({ initial, editing, busy, onSave, onCancel }: Props) {
         </label>
         <input
           id="todo-title"
+          // Change was pressed in the list: go to the form, which on a phone is under it.
+          autoFocus={editing}
           className={inputClass}
           value={draft.title}
           maxLength={120}

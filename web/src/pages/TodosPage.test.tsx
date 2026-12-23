@@ -16,7 +16,7 @@ describe('TodosPage', () => {
 
     expect(await screen.findByText('2 open, 1 overdue')).toBeInTheDocument()
     const open = screen.getByRole('region', { name: 'Open' })
-    expect(open).toHaveTextContent('Tax returnHighthe box 3 part2 days late')
+    expect(open).toHaveTextContent('Tax returnHigh2 days latethe box 3 part')
     expect(within(open).getByText('2 days late')).toHaveClass('text-down')
     expect(within(open).getByRole('checkbox', { name: 'Fix the shed done' })).toHaveAttribute('aria-checked', 'false')
   })
@@ -65,6 +65,7 @@ describe('TodosPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Change Tax return' }))
     const form = screen.getByRole('form', { name: 'Change the todo' })
     expect(within(form).getByLabelText('Title')).toHaveValue('Tax return')
+    expect(within(form).getByLabelText('Title')).toHaveFocus()
     fireEvent.click(within(form).getByRole('switch', { name: 'High' }))
     fireEvent.click(within(form).getByRole('button', { name: 'Save' }))
 

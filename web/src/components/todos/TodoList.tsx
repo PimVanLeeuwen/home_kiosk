@@ -43,26 +43,29 @@ export function TodoList({ todos, today, onTick, onEdit, notes, limit, busy }: P
               <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full border border-line-strong" />
             )}
             <div className="min-w-0 flex-1 py-0.5">
-              <p className="flex items-center gap-2">
-                <span className="min-w-0 truncate text-title">{t.title}</span>
-                {t.high && (
-                  <Tag tone="warn" size="micro" caps>
-                    High
-                  </Tag>
+              {/* The day sits at the right, or under a title that needs the whole row. */}
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <p className="min-w-0 break-words">
+                  <span className="text-title">{t.title}</span>
+                  {t.high && (
+                    <Tag tone="warn" size="micro" caps className="ml-2 align-[2px]">
+                      High
+                    </Tag>
+                  )}
+                </p>
+                {t.due && (
+                  <span
+                    className={cn(
+                      'shrink-0 text-small',
+                      t.state === 'overdue' ? 'font-medium text-down' : t.state === 'today' ? 'font-medium text-accent-fg' : 'text-muted',
+                    )}
+                  >
+                    {dueText(t.due, today)}
+                  </span>
                 )}
-              </p>
+              </div>
               {notes && t.note && <p className="text-small whitespace-pre-line text-muted">{t.note}</p>}
             </div>
-            {t.due && (
-              <span
-                className={cn(
-                  'shrink-0 py-0.5 text-small',
-                  t.state === 'overdue' ? 'font-medium text-down' : t.state === 'today' ? 'font-medium text-accent-fg' : 'text-muted',
-                )}
-              >
-                {dueText(t.due, today)}
-              </span>
-            )}
             {onEdit && (
               <button type="button" aria-label={`Change ${t.title}`} className={iconButtonClass} onClick={() => onEdit(t)}>
                 <Pencil aria-hidden="true" className="size-4" />

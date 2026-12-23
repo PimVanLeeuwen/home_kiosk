@@ -57,3 +57,27 @@ test('a long reminder keeps its buttons on the phone screen', async ({ page, isM
     if (box) expect(box.x + box.width, await button.getAttribute('aria-label') ?? '').toBeLessThanOrEqual(width)
   }
 })
+
+test('Reminders shows whole titles on the phone, finished ones folded, and Change leads to the form', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'the phone layout')
+  const long = { ...BINS, title: 'Renew the first aid certificate before it runs out at the end of March' }
+  const past = { ...BINS, id: 2, title: 'Buy tickets', next: null }
+  await page.route('**/api/reminders', (route) => route.fulfill({ json: answer([long, past]) }))
+  await page.goto('/now/reminders')
+
+  const title = page.getByRole('region', { name: 'All reminders' }).getByText(long.title)
+  await expect(title).toBeVisible()
+  expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth && getComputedStyle(el).whiteSpace)).toBe('normal')
+  await expect(page.getByText('Buy tickets')).toBeHidden()
+  await page.getByText('Finished (1)').click()
+  await expect(page.getByText('Buy tickets')).toBeVisible()
+
+  await page.getByRole('button', { name: `Actions for ${long.title}` }).click()
+  await page.getByRole('menuitem', { name: `Change ${long.title}` }).click()
+  const field = page.getByRole('form', { name: 'Change the reminder' }).getByLabel('Title')
+  await expect(field).toBeFocused()
+  await expect(field).toBeInViewport()
+  // The form fits its card, so going to the field never shifts it sideways.
+  const card = page.getByRole('region', { name: 'Change the reminder' })
+  expect(await card.evaluate((el) => [el.scrollWidth - el.clientWidth, el.scrollLeft])).toEqual([0, 0])
+})

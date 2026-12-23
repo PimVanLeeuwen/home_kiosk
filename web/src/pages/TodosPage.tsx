@@ -4,6 +4,7 @@ import { TodoForm } from '../components/todos/TodoForm'
 import { TodoList } from '../components/todos/TodoList'
 import { UndoBar } from '../components/todos/UndoBar'
 import { Card } from '../components/ui/Card'
+import { JumpToForm } from '../components/ui/JumpToForm'
 import { Pill } from '../components/ui/Pill'
 import { Loading, StaleNote, Unavailable } from '../components/ui/states'
 import { BLANK_TODO, openText, type Todo, type TodoDraft } from '../lib/todos'
@@ -47,7 +48,7 @@ export function TodosPage() {
       {!data && (todos.error ? <Unavailable what="Todos" plural /> : <Loading what="todos" />)}
       {data && (
         <div className="grid gap-5 lg:grid-cols-[1.15fr_1fr]">
-          <Card title="Open">
+          <Card title="Open" actions={<JumpToForm field="todo-title" label="Add a todo" />}>
             <TodoList todos={data.todos} today={data.today} onTick={tick} onEdit={setEditing} notes busy={todos.busy} />
             <UndoBar ticked={todos.ticked} onUndo={todos.undo} busy={todos.busy} />
           </Card>

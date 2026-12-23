@@ -2629,6 +2629,11 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   state for the same reason, into one download with its episodes behind it (`groupDownloads`); a
   season pack's size counts once, as Sonarr repeats it on every episode's row. The counts on the
   page follow.
+- Built 2026-12-23 (phone lists, step 3): Reminders and Todos show whole titles; a todo's day goes
+  under a title that needs the row, a reminder's actions are one menu on a phone (`RowActions`) and
+  Delete asks under its own row. On a phone Reminders is today, the list, then the form, with Add
+  (`JumpToForm`) and Change leading to it on both pages. Finished reminders fold behind "Finished
+  (N)" with the day they were; a day more than half a year off carries its year.
 - Built 2026-11-22 (5b): Weather's Now is its own card (`components/weather/NowCard`): the
   temperature large and light, Buienradar's words and the next two hours beside it, feels like,
   wind and humidity as three small figures, and the sun's arc; the dashed ring is gone from the

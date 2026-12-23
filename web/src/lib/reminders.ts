@@ -116,11 +116,12 @@ export function notifyText(r: Pick<ReminderDraft, 'at' | 'notify'>): string {
   }
 }
 
-/** "Today", "Tomorrow", "Wed 12 Nov", or "No more" for one that has passed. */
+/** "Today", "Tomorrow", "Wed 12 Nov", with the year when it is more than half a year off; "No more" for one that has passed. */
 export function nextText(next: string | null, today: string): string {
   if (!next) return 'No more'
   const days = Math.round((localDay(next).getTime() - localDay(today).getTime()) / 86_400_000)
   if (days === 0) return 'Today'
   if (days === 1) return 'Tomorrow'
+  if (Math.abs(days) > 182) return `${dayLine.format(localDay(next))} ${next.slice(0, 4)}`
   return dayLine.format(localDay(next))
 }

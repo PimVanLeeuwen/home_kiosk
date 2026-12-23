@@ -23,6 +23,9 @@ describe('reminders wording', () => {
     expect(nextText('2026-11-04', '2026-11-04')).toBe('Today')
     expect(nextText('2026-11-05', '2026-11-04')).toBe('Tomorrow')
     expect(nextText('2026-11-11', '2026-11-04')).toBe('Wed 11 Nov')
+    // Nearly a year off, or as long ago, without its year reads as the coming days.
+    expect(nextText('2027-11-08', '2026-11-04')).toBe('Mon 8 Nov 2027')
+    expect(nextText('2027-02-08', '2026-11-04')).toBe('Mon 8 Feb')
     expect(nextText(null, '2026-11-04')).toBe('No more')
   })
 })
