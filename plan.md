@@ -2625,6 +2625,10 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   fell back to Telegram says so while folded), the first 25 with the rest behind a button. The
   rules, delivery, the composer and the bot's commands moved to the page's Settings side
   (`/house/alerts?view=settings`).
+- Built 2026-12-23 (phone lists, step 2): Media folds the queue's rows for one season, in the same
+  state for the same reason, into one download with its episodes behind it (`groupDownloads`); a
+  season pack's size counts once, as Sonarr repeats it on every episode's row. The counts on the
+  page follow.
 - Built 2026-11-22 (5b): Weather's Now is its own card (`components/weather/NowCard`): the
   temperature large and light, Buienradar's words and the next two hours beside it, feels like,
   wind and humidity as three small figures, and the sun's arc; the dashed ring is gone from the

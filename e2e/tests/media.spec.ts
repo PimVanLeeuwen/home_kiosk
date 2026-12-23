@@ -26,6 +26,22 @@ test('Media shows downloads, what needs a look, and missing episodes', async ({ 
   await expect(page.getByRole('region', { name: 'Next to air' })).toContainText('Nothing airs in the coming week.')
 })
 
+test('Media folds a stuck season pack into one download with its episodes behind it', async ({ page }) => {
+  const stuck = [1, 2, 3].map((n) => ({
+    id: `sonarr:9${n}`, kind: 'tv', title: 'Fieldwork', detail: `S2 E${n} · Part ${n}`, size_bytes: 4e10, left_bytes: 0, progress_pct: 100,
+    time_left_seconds: null, client: 'Transmission', state: 'warning', message: 'Not every episode was imported', poster: null,
+  }))
+  await page.route('**/api/media', (route) => route.fulfill({ json: { ...MEDIA, downloads: stuck } }))
+  await page.goto('/house/media')
+
+  await expect(page.getByText('1 needs a look')).toBeVisible()
+  const downloads = page.getByRole('region', { name: 'Downloading', exact: true })
+  await expect(downloads.getByText('Not every episode was imported')).toHaveCount(1)
+  await expect(downloads.getByText('S2 E3 · Part 3')).toBeHidden()
+  await downloads.getByText('Episodes', { exact: true }).click()
+  await expect(downloads.getByText('S2 E3 · Part 3')).toBeVisible()
+})
+
 test('Media is reachable from the navigation', async ({ page, isMobile }) => {
   await page.route('**/api/media', (route) => route.fulfill({ json: MEDIA }))
   const shell = new Shell(page)

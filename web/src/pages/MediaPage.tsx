@@ -12,7 +12,7 @@ import { StatTile, StatTiles } from '../components/ui/StatTile'
 import { GlowDot } from '../components/ui/GlowDot'
 import { Pill } from '../components/ui/Pill'
 import { formatAgo, formatTime } from '../lib/format'
-import { byDay, episodeCode } from '../lib/media'
+import { byDay, episodeCode, groupDownloads } from '../lib/media'
 import { isOpen, type LibraryView, type ReplacementsView } from '../lib/mediaLibrary'
 import type { Media, MediaEpisode, MediaOverview } from '../lib/types'
 import { useApi } from '../lib/useApi'
@@ -56,7 +56,8 @@ export function MediaPage() {
     library.reload()
   }
   const now = new Date()
-  const needLook = data?.downloads.filter((d) => d.state === 'failed' || d.state === 'warning').length ?? 0
+  const downloads = groupDownloads(data?.downloads ?? [])
+  const needLook = downloads.filter(({ item }) => item.state === 'failed' || item.state === 'warning').length
 
   return (
     <>
@@ -69,8 +70,8 @@ export function MediaPage() {
             <Pill tone="warn">
               {needLook} need{needLook === 1 ? 's' : ''} a look
             </Pill>
-          ) : data.downloads.length ? (
-            <Pill tone="accent">{data.downloads.length} downloading</Pill>
+          ) : downloads.length ? (
+            <Pill tone="accent">{downloads.length} downloading</Pill>
           ) : (
             <Pill tone="up">All quiet</Pill>
           ))
@@ -88,7 +89,7 @@ export function MediaPage() {
           ))}
 
           <StatTiles label="Summary" count={3}>
-            <StatTile title="Downloads" figure={data.downloads.length} sub="in progress" />
+            <StatTile title="Downloads" figure={downloads.length} sub="in the queue" />
             <StatTile
               title="Episodes missing"
               figure={data.missing_total}
@@ -103,10 +104,10 @@ export function MediaPage() {
             <div className="grid gap-3.5 md:gap-5">
               {!!replacements.data?.replacements.length && <ReplacingCard replacements={replacements.data.replacements} />}
               <Card title="Downloading" note="Sonarr · Radarr">
-                {data.downloads.length ? (
+                {downloads.length ? (
                   <ul className="space-y-2.5">
-                    {data.downloads.map((d) => (
-                      <DownloadTile key={d.id} item={d} />
+                    {downloads.map((group) => (
+                      <DownloadTile key={group.id} group={group} />
                     ))}
                   </ul>
                 ) : (

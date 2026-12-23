@@ -70,6 +70,22 @@ describe('MediaPage', () => {
     expect(within(items[2]).getByText('Movie · 2025')).toBeInTheDocument()
   })
 
+  it('shows a season stuck for one reason as one tile, its size counted once', async () => {
+    const stuck = (n: number) =>
+      download({ id: `sonarr:${n}`, title: 'Scorpion', detail: `S2 E${n} · Part ${n}`, size_bytes: 40_000_000_000, left_bytes: 0, progress_pct: 100, state: 'warning', message: 'Not imported' })
+    show({ ...MEDIA, downloads: [stuck(1), stuck(2), stuck(3), download({ id: 'sonarr:9' })] })
+
+    expect(await screen.findByText('1 needs a look')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Downloads' })).toHaveTextContent('2')
+    const card = screen.getByRole('region', { name: 'Downloading' })
+    expect(within(card).getAllByText('Not imported')).toHaveLength(1)
+    expect(within(card).getByText('S2 E1 to E3 · 3 episodes')).toBeInTheDocument()
+    expect(within(card).getByText('40 GB · SABnzbd')).toBeInTheDocument()
+    const episodes = within(card).getByRole('list', { name: 'Scorpion, S2 E1 to E3 · 3 episodes', hidden: true })
+    expect(episodes.querySelectorAll('li')).toHaveLength(3)
+    expect(episodes.closest('details')).not.toHaveAttribute('open')
+  })
+
   it('shows posters through the hub and letters when there is none or it fails', async () => {
     show(MEDIA)
 

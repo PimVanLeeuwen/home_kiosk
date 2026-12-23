@@ -1,5 +1,7 @@
+import { ChevronDown } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { formatBytes, formatDuration } from '../../lib/format'
+import type { DownloadGroup } from '../../lib/media'
 import type { MediaDownload } from '../../lib/types'
 import { Poster } from './Poster'
 import { Tag } from '../ui/Tag'
@@ -12,8 +14,9 @@ const CHIP: Partial<Record<MediaDownload['state'], string>> = {
   queued: 'Queued',
 }
 
-/** One download: poster, title, what it is, a progress bar with light running along it. */
-export function DownloadTile({ item }: { item: MediaDownload }) {
+/** One download (or a season's episodes as one): poster, title, what it is, a progress bar with light running along it. */
+export function DownloadTile({ group }: { group: DownloadGroup }) {
+  const { item, items, detail, size_bytes, progress_pct } = group
   const bad = item.state === 'failed'
   const warn = item.state === 'warning'
   const running = item.state === 'downloading'
@@ -21,7 +24,9 @@ export function DownloadTile({ item }: { item: MediaDownload }) {
     <li
       data-state={item.state}
       className={cn(
-        'grid grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-3.5 rounded-tile border p-3',
+        'grid grid-cols-[52px_minmax(0,1fr)_auto] gap-3.5 rounded-tile border p-3',
+        // With its episodes unfolded the poster and the figure stay at the top.
+        items.length > 1 ? 'items-start' : 'items-center',
         bad
           ? 'border-down/40 bg-linear-to-br from-down/11 to-down/2'
           : warn
@@ -39,22 +44,22 @@ export function DownloadTile({ item }: { item: MediaDownload }) {
             </Tag>
           )}
         </p>
-        <p className="text-small text-muted">{item.detail}</p>
+        <p className="text-small text-muted">{detail}</p>
         <p className="text-small text-muted">
-          {formatBytes(item.size_bytes)}
+          {formatBytes(size_bytes)}
           {item.client && ` · ${item.client}`}
         </p>
         {item.message && <p className={cn('text-small', bad ? 'text-down' : 'text-warn')}>{item.message}</p>}
         <div
           role="progressbar"
-          aria-label={`${item.title} ${item.detail}`}
-          aria-valuenow={Math.round(item.progress_pct)}
+          aria-label={`${item.title} ${detail}`}
+          aria-valuenow={Math.round(progress_pct)}
           aria-valuemin={0}
           aria-valuemax={100}
           className="relative mt-2 h-1.5 overflow-hidden rounded-full bg-white/7"
         >
           <i
-            style={{ width: `${item.progress_pct}%` }}
+            style={{ width: `${progress_pct}%` }}
             className={cn(
               'absolute inset-y-0 left-0 block rounded-full',
               bad
@@ -69,9 +74,22 @@ export function DownloadTile({ item }: { item: MediaDownload }) {
             )}
           </i>
         </div>
+        {items.length > 1 && (
+          <details className="group mt-2 text-small">
+            <summary className="hit inline-flex cursor-pointer list-none items-center gap-1 font-medium text-accent-fg hover:underline [&::-webkit-details-marker]:hidden">
+              Episodes
+              <ChevronDown aria-hidden="true" className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+            </summary>
+            <ul aria-label={`${item.title}, ${detail}`} className="mt-1 space-y-0.5 text-muted">
+              {items.map((d) => (
+                <li key={d.id}>{d.detail}</li>
+              ))}
+            </ul>
+          </details>
+        )}
       </div>
       <div className="text-right">
-        <b className="block text-heading font-semibold">{Math.round(item.progress_pct)}%</b>
+        <b className="block text-heading font-semibold">{Math.round(progress_pct)}%</b>
         {item.time_left_seconds != null && running && (
           <span className="text-small whitespace-nowrap text-muted">{formatDuration(item.time_left_seconds)} left</span>
         )}
