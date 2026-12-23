@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router'
+import { dismissedOnes } from '../lib/dismissed'
 import { needsLook } from '../lib/incidents'
 import { OpenIncidents } from '../lib/openIncidents'
 import { isPaletteKey } from '../lib/palette'
@@ -18,6 +19,7 @@ export function Layout() {
   const [searching, setSearching] = useState(false)
   const incidents = useApi<Incident[]>('/api/alerts/incidents', 60_000)
   const open = needsLook(incidents.data)
+  const dismissed = dismissedOnes(incidents.data)
   const loaded = Array.isArray(incidents.data)
 
   useEffect(() => {
@@ -32,7 +34,7 @@ export function Layout() {
 
   return (
     // On paper the page is one long column: no chrome, and no scroll area that cuts it off.
-    <OpenIncidents.Provider value={{ open, loaded, reload: incidents.reload }}>
+    <OpenIncidents.Provider value={{ open, dismissed, loaded, reload: incidents.reload }}>
       <div className="isolate flex h-dvh flex-col bg-canvas print:block print:h-auto print:bg-transparent">
         <div aria-hidden="true" className="grain fixed inset-0 -z-10 print:hidden" />
         {/* One violet glow at the top, behind the bar and the page; it stays as the page scrolls. */}

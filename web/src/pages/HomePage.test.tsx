@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { renderRoute } from '../test/renderRoute'
 import { PORTFOLIO, SERVICES, nasFixture } from '../test/fixtures'
 import { ARTICLES, NEWS_GROUPS } from '../test/newsFixtures'
@@ -97,6 +97,22 @@ describe('HomePage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(await screen.findByRole('list', { name: 'Needs a look' })).toHaveTextContent('TransIP')
+  })
+
+  it('keeps the card of a dismissed problem folded, counts it, and still unfolds for another one', async () => {
+    const pool = (name: string, used_pct: number) => ({ name, used_bytes: used_pct, total_bytes: 100, free_bytes: 100 - used_pct, used_pct })
+    const full = nasFixture({ storage: { used_pct: 80, pools: [pool('volume2', 91)] } })
+    const dismissed = { ...incident('disk_space', 'warning', 'volume2 is 90% full'), key: 'disk_space:volume2', dismissed_at: '2026-11-22T09:00:00Z' }
+    setup({ '/api/nas': full, '/api/alerts/incidents': [dismissed] })
+
+    expect(await screen.findByText(/The house is quiet\./)).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: '1 dismissed →' })).toHaveAttribute('href', '/house/alerts')
+    expect(screen.queryByRole('region', { name: 'NAS' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/the NAS is healthy/i)).not.toBeInTheDocument()
+    cleanup()
+
+    setup({ '/api/nas': { ...full, disks: [{ name: 'sda', temp_c: 35, smart: 'fail' }] }, '/api/alerts/incidents': [dismissed] })
+    expect(await screen.findByRole('region', { name: 'NAS' })).toBeInTheDocument()
   })
 
   it('leaves the link out of a row about Today itself', async () => {

@@ -52,6 +52,25 @@ test('Today leads with what needs a look, folds the healthy rest into a line, th
   await expect(page).toHaveURL('/house/nas')
 })
 
+test('a dismissed problem stays folded on Today and reads as dismissed on House and the NAS page', async ({ page }) => {
+  await page.route('**/api/nas', (route) => route.fulfill({ json: NAS }))
+  await page.route('**/api/services', (route) => route.fulfill({ json: SERVICES }))
+  await page.route('**/api/alerts/incidents', (route) =>
+    route.fulfill({ json: [{ ...INCIDENT, dismissed_at: new Date().toISOString() }] }))
+
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('The house is quiet.')
+  await expect(page.getByText(/1 of 1 services up/)).toBeVisible()
+  await expect(page.getByRole('link', { name: '1 dismissed →' })).toHaveAttribute('href', '/house/alerts')
+  await expect(page.getByRole('region', { name: 'NAS' })).toHaveCount(0)
+
+  for (const path of ['/house', '/house/nas']) {
+    await page.goto(path)
+    await expect(page.getByText('1 dismissed', { exact: true })).toBeVisible()
+    await expect(page.getByRole('main').getByText('Needs a look')).toHaveCount(0)
+  }
+})
+
 test('Home shows the weather with the rain in the next two hours', async ({ page }) => {
   const at = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString()
   await page.route('**/api/weather', (route) => route.fulfill({ json: {

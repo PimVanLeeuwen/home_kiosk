@@ -7,7 +7,11 @@ import { UpsCard } from '../components/nas/UpsCard'
 import { PageHeader } from '../components/PageHeader'
 import { Pill } from '../components/ui/Pill'
 import { formatBytes, formatMbit } from '../lib/format'
+import { nasLeft } from '../lib/dismissed'
+import { incidentPath } from '../lib/incidents'
 import { HOT_CPU_C, nasNeedsLook, WARM_CPU_C } from '../lib/nasHealth'
+import { useOpenIncidents } from '../lib/openIncidents'
+import { PATHS } from '../lib/paths'
 import type { Nas, NasPoint } from '../lib/types'
 import { useApi } from '../lib/useApi'
 import { AnimatedNumber } from '../components/ui/AnimatedNumber'
@@ -40,6 +44,9 @@ export function NasPage() {
   const history = useApi<NasPoint[]>('/api/nas/history', 300_000)
   const points = history.data ?? []
   const n = nas.data
+  const { open, dismissed } = useOpenIncidents()
+  const putAway = dismissed.filter((i) => incidentPath(i) === PATHS.nas)
+  const look = !!n && (open.some((i) => incidentPath(i) === PATHS.nas) || nasNeedsLook(nasLeft(n, putAway)))
 
   const days = n?.uptime_seconds ? Math.floor(n.uptime_seconds / 86_400) : null
   const memUsed = n?.mem_total_bytes ? (n.ram_pct / 100) * n.mem_total_bytes : null
@@ -49,7 +56,7 @@ export function NasPage() {
       <PageHeader
         title="NAS"
         subtitle={n ? `${n.host}${days != null ? ` · up ${days} day${days === 1 ? '' : 's'}` : ''}` : 'CPU, memory, storage and disk health'}
-        status={n && (nasNeedsLook(n) ? <Pill tone="warn">Needs a look</Pill> : <Pill tone="up">Healthy</Pill>)}
+        status={n && (look ? <Pill tone="warn">Needs a look</Pill> : putAway.length ? <Pill tone="muted">{putAway.length} dismissed</Pill> : <Pill tone="up">Healthy</Pill>)}
       />
 
       {!n && (nas.error ? <Unavailable what="NAS data" /> : <Loading />)}

@@ -30,6 +30,7 @@ import { CELL_SPAN } from '../components/ui/cellContext'
 import { Headline } from '../components/ui/Headline'
 import { TONE_COLOR } from '../components/ui/tones'
 import { cn } from '../lib/cn'
+import { backupDismissed, dnsDismissed, nasLeft, outsideLeft, servicesLeft } from '../lib/dismissed'
 import { greeting } from '../lib/greeting'
 import { healthySummary, homeChips } from '../lib/homeChips'
 import { homeOrder, type CardState, type HomeCardId, type HomeOrder } from '../lib/homeOrder'
@@ -120,7 +121,9 @@ export function HomePage() {
   const [revealing, setRevealing] = useState(true)
   const page = useRef<HTMLDivElement>(null)
   const now = new Date()
+  const { dismissed } = incidents
 
+  // A dismissed problem no longer counts: its card stays folded, and the healthy line says how many there are.
   const states: Record<HomeCardId, CardState> = {
     briefing: briefingState(briefing.data, now),
     train: trainState(train.data, now),
@@ -139,11 +142,11 @@ export function HomePage() {
     news: 'quiet',
     air: 'quiet',
     portfolio: 'quiet',
-    nas: nasState(nas.data),
-    services: servicesState(all),
-    backups: backupsState(nas.data, now),
-    outside: outsideState(outside.data),
-    dns: dnsState(dns.data),
+    nas: nasState(nas.data && nasLeft(nas.data, dismissed)),
+    services: servicesState(all && servicesLeft(all, dismissed)),
+    backups: backupDismissed(backups.data, dismissed, now) ? 'quiet' : backupsState(nas.data, now),
+    outside: outsideState(outside.data && outsideLeft(outside.data, dismissed)),
+    dns: dns.data && dnsDismissed(dns.data, dismissed) ? 'quiet' : dnsState(dns.data),
   }
   // A house card whose problem an attention row already says stays folded: the row leads to its page.
   for (const id of coveredCards(incidents.open)) if (states[id] === 'warn' || states[id] === 'down') states[id] = 'quiet'
@@ -267,7 +270,7 @@ export function HomePage() {
           <AttentionList incidents={open} here={PATHS.today} now={now} />
           {healthy && (
             <div className="mb-6">
-              <HealthyLine link={{ to: PATHS.house, label: 'House' }}>{healthy}</HealthyLine>
+              <HealthyLine link={{ to: PATHS.house, label: 'House' }} dismissed={dismissed.length}>{healthy}</HealthyLine>
             </div>
           )}
         </div>

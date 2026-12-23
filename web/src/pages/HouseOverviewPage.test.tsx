@@ -58,6 +58,20 @@ describe('HouseOverviewPage', () => {
     expect(await screen.findByText(/^The rest is fine: /)).toBeInTheDocument()
   })
 
+  it('says what was dismissed instead of all quiet', async () => {
+    setup({
+      '/api/alerts/incidents': [{
+        key: 'disk_space:volume2', rule: 'disk_space', severity: 'warning', title: 'volume2 is 90% full', body: '',
+        opened_at: '2026-11-20T09:00:00Z', last_seen_at: '', resolved_at: null, dismissed_at: '2026-11-21T09:00:00Z',
+      }],
+    })
+
+    expect(await screen.findByText('1 dismissed')).toBeInTheDocument()
+    expect(await screen.findByText(/^The rest is fine: /)).toBeInTheDocument()
+    expect(screen.queryByText('All running')).toBeNull()
+    expect(screen.queryByRole('list', { name: 'Needs a look' })).toBeNull()
+  })
+
   it('says how long the NAS has been up, in whole days', async () => {
     setup({ '/api/nas': nasFixture({ uptime_seconds: 86 * 86_400 + 500 }) })
 

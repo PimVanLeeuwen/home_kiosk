@@ -46,6 +46,22 @@ describe('NasPage', () => {
     expect(within(screen.getByRole('region', { name: 'CPU temperature' })).getByText('Peak 66 °C in 24 hours')).toBeInTheDocument()
   })
 
+  it('calls a dismissed problem dismissed, and still needs a look for any other', async () => {
+    const dismissed = (key: string, rule: string, severity: string) => ({
+      key, rule, severity, title: key, body: '', opened_at: '2026-11-20T09:00:00Z', last_seen_at: '', resolved_at: null, dismissed_at: '2026-11-21T09:00:00Z',
+    })
+    const disk = dismissed('disk_space:volume2', 'disk_space', 'warning')
+    stubApi({ '/api/nas': { ...NAS, disks: [] }, '/api/nas/history': [], '/api/alerts/incidents': [disk] })
+    const { unmount } = renderRoute('/house/nas')
+    expect(await screen.findByText('1 dismissed')).toBeInTheDocument()
+    expect(screen.queryByText('Needs a look')).toBeNull()
+    unmount()
+
+    stubApi({ '/api/nas': NAS, '/api/nas/history': [], '/api/alerts/incidents': [disk] })
+    renderRoute('/house/nas')
+    expect(await screen.findByText('Needs a look')).toBeInTheDocument()
+  })
+
   it('draws each instrument edge to edge with its peak, upload under download', async () => {
     setup()
 

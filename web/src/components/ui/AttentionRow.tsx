@@ -2,6 +2,7 @@ import { ChevronRight, CircleAlert, CircleCheck, TriangleAlert, X } from 'lucide
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { cn } from '../../lib/cn'
+import { PATHS } from '../../lib/paths'
 import { iconButtonClass } from './buttonStyles'
 
 const TONE = {
@@ -57,8 +58,8 @@ export function AttentionRow({ tone, title, detail, action, onDismiss }: Props) 
   )
 }
 
-/** Everything that is fine, folded into one quiet line under the rows that need a look. */
-export function HealthyLine({ children, link }: { children: ReactNode; link?: { to: string; label: string } }) {
+/** Everything that is fine, folded into one quiet line under the rows that need a look; what was dismissed is counted at its end. */
+export function HealthyLine({ children, link, dismissed = 0 }: { children: ReactNode; link?: { to: string; label: string }; dismissed?: number }) {
   return (
     <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-small text-muted">
       <CircleCheck aria-hidden="true" className="size-4 shrink-0 text-up" strokeWidth={1.9} />
@@ -66,6 +67,11 @@ export function HealthyLine({ children, link }: { children: ReactNode; link?: { 
       {link && (
         <Link to={link.to} className="hit font-medium text-accent-fg hover:underline">
           {link.label} →
+        </Link>
+      )}
+      {dismissed > 0 && (
+        <Link to={PATHS.alerts} className="hit font-medium text-accent-fg hover:underline">
+          {dismissed} dismissed →
         </Link>
       )}
     </p>

@@ -42,11 +42,12 @@ export function HouseOverviewPage() {
   const nas = useApi<Nas>('/api/nas', 60_000)
   const history = useApi<NasPoint[]>('/api/nas/history', 300_000)
   const messages = useApi<AlertMessage[]>('/api/alerts/messages?limit=40', 60_000)
-  const { open } = useOpenIncidents()
+  const { open, dismissed } = useOpenIncidents()
   const now = new Date()
   const n = nas.data
   const points = history.data ?? []
   const here = open.filter((i) => incidentPath(i).startsWith(`${PATHS.house}/`))
+  const putAway = dismissed.filter((i) => incidentPath(i).startsWith(`${PATHS.house}/`)).length
   const days = n?.uptime_seconds ? Math.floor((n.uptime_seconds * 1000) / DAY_MS) : null
   const recent = (messages.data ?? [])
     .filter((m) => !PERSONAL.includes(m.category) && now.getTime() - new Date(m.ts).getTime() < DAY_MS)
@@ -67,13 +68,13 @@ export function HouseOverviewPage() {
       <PageHeader
         title="House"
         subtitle={n ? `${n.host}${days != null ? ` · up ${days} day${days === 1 ? '' : 's'}` : ''}` : 'The NAS, its apps and backups'}
-        status={here.length ? <Pill tone={here.some((i) => i.severity === 'error') ? 'down' : 'warn'}>{here.length} to look at</Pill> : <Pill tone="up">All running</Pill>}
+        status={here.length ? <Pill tone={here.some((i) => i.severity === 'error') ? 'down' : 'warn'}>{here.length} to look at</Pill> : putAway ? <Pill tone="muted">{putAway} dismissed</Pill> : <Pill tone="up">All running</Pill>}
       />
 
       <AttentionList incidents={here} here={PATHS.house} now={now} />
       {healthy && (
         <div className="mb-6">
-          <HealthyLine>{`${here.length ? 'The rest is fine' : 'All quiet'}: ${healthy}.`}</HealthyLine>
+          <HealthyLine>{`${here.length || putAway ? 'The rest is fine' : 'All quiet'}: ${healthy}.`}</HealthyLine>
         </div>
       )}
 

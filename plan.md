@@ -2613,6 +2613,11 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   In the hub: a Dismiss on each attention row (Undo under the rows) and on the Alerts page's open
   alerts, which lists the dismissed ones below with Undo; `needsLook` leaves them out of the rows,
   dots and counts.
+- Built 2026-12-23: a dismissed alert no longer unfolds its card on Today (it became the hero
+  under "The house is quiet."). `lib/dismissed` leaves exactly the dismissed problem out of what
+  the cards judge, so another one on the same card still shows; Today's healthy line ends with
+  "1 dismissed", and House and the NAS page say it in their pill instead of "All running" and
+  "Needs a look".
 - Built 2026-11-22 (5b): Weather's Now is its own card (`components/weather/NowCard`): the
   temperature large and light, Buienradar's words and the next two hours beside it, feels like,
   wind and humidity as three small figures, and the sun's arc; the dashed ring is gone from the
