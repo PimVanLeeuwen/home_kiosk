@@ -6,6 +6,7 @@ import {
   Clapperboard,
   CloudSun,
   CookingPot,
+  Dices,
   CloudUpload,
   FolderGit2,
   Globe,
@@ -86,6 +87,7 @@ export const SPACES: Space[] = [
       item(PATHS.air, 'Air', Wind, "The living room's temperature, humidity, CO₂ and fine dust", 'M38', 'co2 temperature humidity'),
       item(PATHS.laundry, 'Laundry', WashingMachine, 'The washer and dryer through ConnectLife', 'M38', 'washer dryer'),
       item(PATHS.apple, 'Apple devices', Speaker, 'Apple TVs and HomePods per room, the Thread network and what plays', 'M38', 'homepod apple tv thread'),
+      item(PATHS.games, 'Games', Dices, 'Your card, dice and board games with their manuals', 'M42', 'manual rules spel board card dice'),
     ],
   },
   {

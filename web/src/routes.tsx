@@ -12,6 +12,7 @@ import { AskPage } from './pages/AskPage'
 import { BackupsPage } from './pages/BackupsPage'
 import { CookPage } from './pages/CookPage'
 import { DockerPage } from './pages/DockerPage'
+import { GamesPage } from './pages/GamesPage'
 import { HomePage } from './pages/HomePage'
 import { HouseOverviewPage } from './pages/HouseOverviewPage'
 import { LaundryPage } from './pages/LaundryPage'
@@ -49,6 +50,7 @@ const PAGES: Record<string, ReactElement> = {
   [PATHS.air]: <AirPage />,
   [PATHS.laundry]: <LaundryPage />,
   [PATHS.apple]: <AppleDevicesPage />,
+  [PATHS.games]: <GamesPage />,
   [PATHS.outside]: <OutsidePage />,
   [PATHS.weather]: <WeatherPage />,
   [PATHS.running]: <RunningPage />,

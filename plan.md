@@ -3071,6 +3071,10 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   25 MB and 200 pages; one that is damaged or needs a password is refused. An upload draws only
   the first page, as the check; every other page is drawn when first asked for and kept, two at
   a time. Each manual has a version in its addresses, so a phone may keep the pages for good.
+- Built 2027-01-01 (step 2): the Games tab under Home (`/home/games`, in the palette too): every
+  game as a case front (`components/games/CaseFront.tsx`), one under another on the phone and
+  three across on a wide screen, with search and "Players" (any, 2 to 5, 6 or more). The eight
+  colours are in `web/src/lib/games.ts`, each checked for contrast on the card.
 
 Order: M1, M2, M3 + M4, M5, M6, M7, M8. M9 slotted in after M2, M10 after M8, then M11. Then
 M12, M13, M14, M15, M16, M17, M18, M20 (M19 parked), M21, M22, M23, M24, M25, M26, M27, M28,

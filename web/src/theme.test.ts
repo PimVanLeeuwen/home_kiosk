@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
+import { GAME_COLOURS } from './lib/games'
 import { EASE } from './lib/useFlip'
 
 // Read from disk: the tests run with CSS processing off, so a `?raw` import comes back empty.
@@ -34,6 +35,10 @@ describe('theme contrast (WCAG AA)', () => {
 
   it('faint stays dimmer than muted, so the two still read as two steps', () => {
     expect(luminance(token('faint'))).toBeLessThan(luminance(token('muted')))
+  })
+
+  it.each(Object.entries(GAME_COLOURS))('a game in %s is readable on its card', (_, colour) => {
+    expect(contrast(colour, token('card'))).toBeGreaterThanOrEqual(4.5)
   })
 
   it('a field edge stands out more than an ordinary line', () => {

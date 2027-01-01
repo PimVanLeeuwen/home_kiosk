@@ -14,6 +14,7 @@ export const PATHS = {
   air: '/home/air',
   laundry: '/home/laundry',
   apple: '/home/apple',
+  games: '/home/games',
   house: '/house',
   nas: '/house/nas',
   proxmox: '/house/proxmox',
