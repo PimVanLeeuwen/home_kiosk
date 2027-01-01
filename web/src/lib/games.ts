@@ -47,6 +47,15 @@ export interface GameList {
   games: Game[]
 }
 
+const manualPath = (game: Pick<Game, 'id'>) => `/api/games/${encodeURIComponent(game.id)}`
+
+/** The PDF itself. */
+export const pdfUrl = (game: Pick<Game, 'id'>, manual: GameManual) => `${manualPath(game)}/manual.pdf?v=${manual.version}`
+
+/** Page `n` (from 1) as a picture: one for the page's column, or a large one to zoom into. */
+export const pageUrl = (game: Pick<Game, 'id'>, manual: GameManual, n: number, size: 'page' | 'zoom' = 'page') =>
+  `${manualPath(game)}/pages/${n}/${size}?v=${manual.version}`
+
 type Players = Pick<Game, 'min_players' | 'max_players'>
 
 /** As on the case: "2-6", or "2" for a game for exactly two. */

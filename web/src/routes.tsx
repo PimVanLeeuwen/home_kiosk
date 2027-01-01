@@ -13,6 +13,7 @@ import { BackupsPage } from './pages/BackupsPage'
 import { CookPage } from './pages/CookPage'
 import { DockerPage } from './pages/DockerPage'
 import { EditGamePage, NewGamePage } from './pages/GameFormPage'
+import { GamePage } from './pages/GamePage'
 import { GamesPage } from './pages/GamesPage'
 import { HomePage } from './pages/HomePage'
 import { HouseOverviewPage } from './pages/HouseOverviewPage'
@@ -96,6 +97,7 @@ export const routes: RouteObject[] = [
           { path: `${PATHS.recipes}/:id`, element: <RecipePage /> },
           { path: `${PATHS.recipes}/:id/cook`, element: <CookPage /> },
           { path: newGamePath, element: <NewGamePage /> },
+          { path: `${PATHS.games}/:id`, element: <GamePage /> },
           { path: `${PATHS.games}/:id/edit`, element: <EditGamePage /> },
           { path: MORE_ROUTE, element: <MorePage /> },
           // A space's own address opens its first tab (/now is Today, at /).

@@ -4,27 +4,28 @@ import { PageHeader } from '../components/PageHeader'
 import { Loading, PageUnavailable } from '../components/ui/states'
 import { ApiError, sendJson } from '../lib/api'
 import type { Game } from '../lib/games'
-import { PATHS } from '../lib/paths'
+import { gamePath, PATHS } from '../lib/paths'
 import { useApi } from '../lib/useApi'
 
-/** Back to the list, which says what happened. */
-function useBackToList() {
+/** To the list or a game's page, which says what happened. The form leaves the history. */
+function useLeave() {
   const navigate = useNavigate()
-  return (notice?: string) => navigate(PATHS.games, { state: notice ? { notice } : undefined, viewTransition: true })
+  return (to: string, notice?: string) =>
+    navigate(to, { replace: true, state: notice ? { notice } : undefined, viewTransition: true })
 }
 
 /** Add a game with its manual (plan.md M42). */
 export function NewGamePage() {
-  const back = useBackToList()
+  const leave = useLeave()
   return (
     <>
       <PageHeader title="Add a game" />
       <GameForm
         onSave={async (body) => {
           const saved = await sendJson<Game>('POST', '/api/games', body)
-          back(`Added "${saved.name}".`)
+          leave(gamePath(saved.id), `Added "${saved.name}".`)
         }}
-        onCancel={() => back()}
+        onCancel={() => leave(PATHS.games)}
       />
     </>
   )
@@ -34,7 +35,7 @@ export function NewGamePage() {
 export function EditGamePage() {
   const api = `/api/games/${encodeURIComponent(useParams().id ?? '')}`
   const { data, error, loading, reload } = useApi<{ game: Game }>(api)
-  const back = useBackToList()
+  const leave = useLeave()
   const missing = error instanceof ApiError && error.status === 404
   return (
     <>
@@ -52,13 +53,13 @@ export function EditGamePage() {
           game={data.game}
           onSave={async (body) => {
             const saved = await sendJson<Game>('PUT', api, body)
-            back(`Saved "${saved.name}".`)
+            leave(gamePath(saved.id), `Saved "${saved.name}".`)
           }}
           onDelete={async () => {
             await sendJson('DELETE', api)
-            back(`Deleted "${data.game.name}".`)
+            leave(PATHS.games, `Deleted "${data.game.name}".`)
           }}
-          onCancel={() => back()}
+          onCancel={() => leave(gamePath(data.game.id))}
         />
       )}
     </>

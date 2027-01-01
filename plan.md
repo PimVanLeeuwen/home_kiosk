@@ -3079,8 +3079,15 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   (`components/games/GameForm.tsx`): name, players from and to, minutes (may stay empty), colour
   and the PDF, with the case front on top following along; the page checks the obvious first and
   shows the hub's own words when it refuses a PDF. Without a new PDF the old manual stays. Delete
-  sits under the edit form, behind a second tap. Until the game's page is there (step 4) a game
-  in the list opens its edit form. No game gets the id "new", as that is the form's address.
+  sits under the edit form, behind a second tap. No game gets the id "new", as that is the form's
+  address.
+- Built 2027-01-01 (step 4): a game's page at `/home/games/<id>` (`pages/GamePage.tsx`), opened
+  from the list and after adding or saving: the case front, Share PDF (only where the browser can
+  share files, so over HTTPS), Open PDF, and the manual's pages one under another, with small
+  pages to jump to beside them on a wide screen. Edit is a button instead of the mockup's dots
+  menu, as it is the only thing in it. A tap zooms a page full screen
+  (`components/games/PageZoom.tsx`) on the place tapped: pinch, drag, double tap, or the buttons.
+  The zoomed page is in the address (`?page=n`), so the phone's Back closes it.
 
 Order: M1, M2, M3 + M4, M5, M6, M7, M8. M9 slotted in after M2, M10 after M8, then M11. Then
 M12, M13, M14, M15, M16, M17, M18, M20 (M19 parked), M21, M22, M23, M24, M25, M26, M27, M28,

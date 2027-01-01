@@ -11,7 +11,7 @@ import { SearchField } from '../components/ui/SearchField'
 import { Loading, PageUnavailable, StaleNote } from '../components/ui/states'
 import { cn } from '../lib/cn'
 import { filterGames, PLAYER_FILTERS, SIX_UP, type GameList, type PlayerFilter } from '../lib/games'
-import { editGamePath, newGamePath } from '../lib/paths'
+import { gamePath, newGamePath } from '../lib/paths'
 import { plural } from '../lib/recipes'
 import { useApi } from '../lib/useApi'
 
@@ -84,7 +84,7 @@ export function GamesPage() {
             <ul aria-label="Games" className="grid gap-[7px] sm:grid-cols-2 lg:grid-cols-3 lg:gap-2.5">
               {shown.map((game) => (
                 <li key={game.id} className="min-w-0">
-                  <Link to={editGamePath(game.id)} viewTransition className="pressable block h-full rounded-tile">
+                  <Link to={gamePath(game.id)} viewTransition className="pressable block h-full rounded-tile">
                     <CaseFront game={{ ...game, hasManual: !!game.manual }} className="h-full" />
                   </Link>
                 </li>

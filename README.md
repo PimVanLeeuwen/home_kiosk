@@ -31,7 +31,7 @@ The pages sit in six spaces in the top bar (Now, Home, House, Read, Money, Kitch
 | Air | The living room's temperature, humidity, CO₂ and fine dust (IKEA ALPSTUGA), with CO₂ over the last 8 hours |
 | Laundry | The washer and dryer through ConnectLife, also while they are off: program, time left, door and connection |
 | Apple devices | The Apple TVs and HomePods per room, the Thread network between them, and what plays |
-| Games | Our card, dice and board games with their number of players and playing time |
+| Games | Our card, dice and board games with their number of players, playing time and manual: add one with its PDF, read it page by page, zoom in, and share or open the PDF |
 | Tailscale | The tailnet as a map around the NAS and every device on it: MagicDNS name, addresses, direct, relay or idle, exit node, last seen, and tailscaled's own health warnings (read-only, from the NAS's tailscaled) |
 | Repos | GitHub repos: mine, Hubble and GEWIS, with the backup status of each mirrored repo and when each token expires |
 | Alerts | Every message the hub sends and where it went (ntfy or Telegram), ntfy on or off, quiet hours, routing for Telegram, and the hub's own alert rules; an open alert can be dismissed until it resolves (off the hub's pages, the dots, the briefing and /status, with Undo). Messages are listed by day, folded to their title; the rules, delivery and sending a message of your own sit under Settings on the same page. Each message has its own page for 7 days (`/house/alerts/<id>`, where a tap on a notification leads): the full text, its picture, whether the problem is still open, an explanation on request, links onward and earlier messages |

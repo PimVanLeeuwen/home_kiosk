@@ -9,8 +9,8 @@ const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 const pick = (file: File) => fireEvent.change(screen.getByLabelText(/^Manual/), { target: { files: [file] } })
 
 describe('adding a game', () => {
-  it('sends the details and the PDF, then says so on the list', async () => {
-    const fetchMock = stubApi({ '/api/games': GAMES, 'POST /api/games': game({ name: 'Tile game' }) })
+  it('sends the details and the PDF, then opens the game', async () => {
+    const fetchMock = stubApi({ '/api/games': GAMES, 'POST /api/games': game({ name: 'Tile game' }), '/api/games/risk-express': one })
     const { router } = renderRoute('/home/games')
     fireEvent.click(await screen.findByRole('link', { name: 'Add a game' }))
 
@@ -29,7 +29,7 @@ describe('adding a game', () => {
     save()
 
     expect(await screen.findByText('Added "Tile game".')).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/home/games')
+    expect(router.state.location.pathname).toBe('/home/games/risk-express')
     expect(sentBody(fetchMock, 'POST', '/api/games')).toEqual({
       name: 'Tile game', min_players: 3, max_players: 5, minutes: 45, colour: 'yellow', manual: btoa('%PDF'),
     })
