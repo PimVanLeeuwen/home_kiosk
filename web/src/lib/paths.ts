@@ -36,6 +36,8 @@ export const PATHS = {
 } as const
 
 export const alertPath = (id: number | string) => `${PATHS.alerts}/${id}`
+export const newGamePath = `${PATHS.games}/new`
+export const editGamePath = (id: string) => `${PATHS.games}/${encodeURIComponent(id)}/edit`
 export const recipePath = (id: string) => `${PATHS.recipes}/${encodeURIComponent(id)}`
 export const cookPath = (id: string) => `${recipePath(id)}/cook`
 

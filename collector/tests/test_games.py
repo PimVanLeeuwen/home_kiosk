@@ -64,8 +64,8 @@ def test_an_id_is_a_slug_that_is_never_shared_and_survives_a_new_name(client):
     def add(name):
         return client.post("/api/games", json=RISK | {"name": name}).json()["id"]
 
-    assert [add("Café Éclair!"), add("Cafe eclair"), add("../..")] == [
-        "cafe-eclair", "cafe-eclair-2", "game"]
+    assert [add("Café Éclair!"), add("Cafe eclair"), add("../.."), add("New!")] == [
+        "cafe-eclair", "cafe-eclair-2", "game", "new-2"]
     renamed = client.put("/api/games/cafe-eclair", json=RISK | {"name": "Other"}).json()
     assert (renamed["id"], renamed["name"]) == ("cafe-eclair", "Other")
 

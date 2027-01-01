@@ -20,7 +20,7 @@ describe('GamesPage', () => {
     expect(duel).toHaveTextContent(/^Card duel22 players$/)
     expect(risk).toHaveTextContent(/^Risk Express20 min2-62 to 6 players$/)
     expect(word).toHaveTextContent('1 h 30 min · no manual yet')
-    expect(risk.firstElementChild).toHaveStyle({ color: '#f08a2c' })
+    expect(within(risk).getByRole('link').firstElementChild).toHaveStyle({ color: '#f08a2c' })
   })
 
   it('filters on the players at the table and searches', async () => {
@@ -42,6 +42,7 @@ describe('GamesPage', () => {
 
     expect(await screen.findByText('No games yet')).toBeInTheDocument()
     expect(screen.queryByRole('searchbox')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Add a game' })).toHaveAttribute('href', '/home/games/new')
   })
 
   it('says it is loading', () => {

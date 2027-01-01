@@ -3,7 +3,7 @@ import { Navigate, type RouteObject } from 'react-router'
 import { Layout } from './components/Layout'
 import { Moved } from './components/Moved'
 import { MORE_ROUTE, NAV_ITEMS, SPACES, spacePath } from './lib/navigation'
-import { MOVED, PATHS } from './lib/paths'
+import { MOVED, newGamePath, PATHS } from './lib/paths'
 import { AlertMessagePage } from './pages/AlertMessagePage'
 import { AirPage } from './pages/AirPage'
 import { AlertsPage } from './pages/AlertsPage'
@@ -12,6 +12,7 @@ import { AskPage } from './pages/AskPage'
 import { BackupsPage } from './pages/BackupsPage'
 import { CookPage } from './pages/CookPage'
 import { DockerPage } from './pages/DockerPage'
+import { EditGamePage, NewGamePage } from './pages/GameFormPage'
 import { GamesPage } from './pages/GamesPage'
 import { HomePage } from './pages/HomePage'
 import { HouseOverviewPage } from './pages/HouseOverviewPage'
@@ -94,6 +95,8 @@ export const routes: RouteObject[] = [
           { path: `${PATHS.alerts}/:id`, element: <AlertMessagePage /> },
           { path: `${PATHS.recipes}/:id`, element: <RecipePage /> },
           { path: `${PATHS.recipes}/:id/cook`, element: <CookPage /> },
+          { path: newGamePath, element: <NewGamePage /> },
+          { path: `${PATHS.games}/:id/edit`, element: <EditGamePage /> },
           { path: MORE_ROUTE, element: <MorePage /> },
           // A space's own address opens its first tab (/now is Today, at /).
           ...SPACES.filter((space) => spacePath(space) !== `/${space.id}`).map((space) => ({

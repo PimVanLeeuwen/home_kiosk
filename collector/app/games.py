@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS game (
 """
 
 MAX_GAMES = 500
+RESERVED = {"new"}  # /home/games/new is the form that adds a game
 MAX_PLAYERS = 99
 
 # The names of the accent colours; the page knows what each looks like (web/src/lib/games.ts).
@@ -90,7 +91,8 @@ def slug(name: str) -> str:
 def _free_id(conn: Any, name: str) -> str:
     base, n = slug(name), 1
     found = base
-    while conn.execute("SELECT 1 FROM game WHERE id = ?", (found,)).fetchone():
+    while found in RESERVED or conn.execute("SELECT 1 FROM game WHERE id = ?",
+                                            (found,)).fetchone():
         n += 1
         found = f"{base}-{n}"
     return found

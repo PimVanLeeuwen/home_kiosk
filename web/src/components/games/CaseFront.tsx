@@ -3,7 +3,7 @@ import { GAME_COLOURS, playersLabel, playersText, type Game } from '../../lib/ga
 import { duration } from '../../lib/recipes'
 
 interface Props {
-  game: Pick<Game, 'name' | 'min_players' | 'max_players' | 'minutes' | 'colour' | 'manual'>
+  game: Pick<Game, 'name' | 'min_players' | 'max_players' | 'minutes' | 'colour'> & { hasManual: boolean }
   className?: string
 }
 
@@ -13,7 +13,7 @@ interface Props {
  */
 export function CaseFront({ game, className }: Props) {
   const colour = GAME_COLOURS[game.colour]
-  const facts = [game.minutes && duration(game.minutes), !game.manual && 'no manual yet'].filter(Boolean).join(' · ')
+  const facts = [game.minutes && duration(game.minutes), !game.hasManual && 'no manual yet'].filter(Boolean).join(' · ')
   return (
     <span
       style={{ color: colour }}
