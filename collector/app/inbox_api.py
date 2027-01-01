@@ -53,14 +53,14 @@ async def submit(request: Request) -> dict[str, Any]:
         sent = inbox.Submit.model_validate_json(body)
         uploads = inbox.read_files(sent.files)
     except ValidationError as e:
-        raise HTTPException(422, _first_problem(e)) from None
+        raise HTTPException(422, first_problem(e)) from None
     except inbox.Refused as e:
         raise HTTPException(422, str(e)) from None
     item_id = await run_in_threadpool(inbox.add, store, sent.note, uploads)
     return inbox.overview(store) | {"added": item_id}
 
 
-def _first_problem(e: ValidationError) -> str:
+def first_problem(e: ValidationError) -> str:
     """The first thing wrong, in words for the page (without the bytes it was sent)."""
     first = e.errors(include_input=False)[0]
     where = ".".join(str(p) for p in first["loc"])

@@ -172,10 +172,32 @@ switch on in Settings, AI. It shares the monthly cap (`ai.cap_eur`, EUR 10 by de
 `cap_eur` in the NAS's config wins). The conversation lives in the browser only; the hub keeps
 the token usage, never the text.
 
-An Apple Shortcut can ask too: *Get contents of URL*, `https://<nas>.<tailnet>.ts.net/api/ask`,
-method POST, request body JSON with `messages` = a list of one dictionary (`role` user, `text`
-the dictated question), then *Get dictionary value* `text`. A change it proposes comes back in
-`proposals` and is never made: open the Ask page for that.
+An Apple Shortcut can ask too ("Ask Hub", under Apple Shortcuts below). A change it proposes
+comes back in `proposals` and is never made: open the Ask page for that.
+
+## Apple Shortcuts
+
+Shortcuts reach the hub on `https://<nas>.<tailnet>.ts.net`, so the phone needs Tailscale on.
+They need no key (see The share sheet under Inbox, which has the two inbox shortcuts). Each one
+sends its *Dictionary* with *Get Contents of URL*: method POST, header
+`Content-Type: application/json`, request body File set to the dictionary. It then puts the
+answer in a *Text* and checks that for a word only a good answer has; otherwise it shows the
+answer in an alert.
+
+- **Hub Todo**, in the share sheet for URLs, Safari web pages and text, or run on its own:
+  1. *Ask for Input*, Text, "What needs doing?" (at most 120 characters).
+  2. *Dictionary* with `title` = Provided Input and `note` = Shortcut Input (at most 500
+     characters; empty is fine).
+  3. *Choose from Menu*: Today, Tomorrow, No date. For the first two, *Format Date* (Custom,
+     `yyyy-MM-dd`) of the current date, after *Adjust Date* by 1 day for Tomorrow, and *Set
+     Dictionary Value* `due`. No date leaves `due` out: the hub refuses an empty one.
+  4. Post it to `/api/todos`; a good answer contains `"todos"`.
+- **Ask Hub**, also by voice ("Hey Siri, Ask Hub"):
+  1. *Ask for Input*, Text, "What do you want to know?".
+  2. *Dictionary* with `messages` = an Array of one Dictionary: `role` = `user`, `text` =
+     Provided Input.
+  3. Post it to `/api/ask`; a good answer contains `"text"`. *Get Dictionary Value* `text` and
+     *Show Result*.
 
 ## Inbox
 

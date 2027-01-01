@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Home hub: games</title>
+<!-- Design mockup of Games in the hub (2027-01-01): the list, a game's page with its manual, a
+     page full screen, and the form. A game looks like the front of its printed case: a coloured
+     line with the thumb notch, the name and the players in the same colour. The games besides
+     Risk Express, the playing times and the manual's pages are made up. The light versions are
+     only for comparing: the hub has no light theme. Not served by the hub. -->
+<style>
+  @font-face { font-family: 'Instrument Sans'; src: url('../web/src/assets/fonts/instrument-sans-latin.woff2') format('woff2'); font-weight: 400 700; }
+  .dark { --canvas:#050506; --card:#09090b; --raised:#1b1c21; --line:#24262c; --soft:#1c1e23; --strong:#4a4d55; --fg:#ecedef; --muted:#9a9ea7; --faint:#868a93; --accent:#6d5ce8; --accent-fg:#b4aaff; --glass:rgb(255 255 255 / .035); --gline:rgb(255 255 255 / .07); --glow:rgb(124 108 242 / .2); --warn:#e0a23b; --paper:#f4f2ec; --fade:rgb(255 255 255 / .5);
+    --orange:#f08a2c; --red:#f0684a; --yellow:#e3b94a; --blue:#a5c8d4; --green:#7fb56a; --violet:#b4aaff; --pink:#ec8fb6; --white:#d9dade; }
+  .light { --canvas:#f6f6f8; --card:#fff; --raised:#ededf1; --line:#d3d5db; --soft:#e1e2e7; --strong:#9a9da5; --fg:#15161a; --muted:#45484f; --faint:#5f626a; --accent:#6d5ce8; --accent-fg:#5240c9; --glass:rgb(0 0 0 / .03); --gline:rgb(0 0 0 / .09); --glow:rgb(124 108 242 / .16); --warn:#8a5a06; --paper:#fffefa; --fade:rgb(21 22 26 / .7);
+    --orange:#a85208; --red:#b5361a; --yellow:#7d5f08; --blue:#2f6678; --green:#3f6f2c; --violet:#5240c9; --pink:#a83a6c; --white:#45484f; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:#000; color:#ecedef; font:15px/1.5 'Instrument Sans',system-ui,sans-serif; font-variant-numeric:tabular-nums; padding:36px; -webkit-font-smoothing:antialiased; }
+  body > h1 { font-size:28px; } body > p { color:#9a9ea7; max-width:80ch; margin:6px 0 0; }
+  body > h2 { font-size:20px; margin:52px 0 2px; } body > h2 + p { margin-bottom:18px; }
+  .row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+  .scr { position:relative; overflow:hidden; color:var(--fg); background:radial-gradient(60% 260px at 50% -60px,var(--glow),transparent),var(--canvas); border:1px solid #2c2e35; }
+  .phone { width:390px; height:844px; border-radius:40px; } .desk { width:1280px; height:860px; border-radius:14px; }
+  svg.i { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  /* chrome */
+  .top { display:flex; align-items:center; gap:10px; padding:14px 16px 12px; border-bottom:1px solid var(--soft); font-size:13px; }
+  .phone .top { padding-top:46px; }
+  .logo { width:18px; height:18px; border-radius:6px; background:linear-gradient(135deg,var(--accent-fg),var(--accent)); } .brand { font-weight:600; font-size:15px; margin-right:18px; }
+  .sp { padding:5px 12px; border-radius:10px; color:var(--muted); } .sp.on { background:var(--glass); box-shadow:0 0 0 1px var(--gline); color:var(--fg); }
+  .r { margin-left:auto; display:flex; gap:8px; } .box { border:1px solid var(--line); border-radius:10px; height:36px; min-width:36px; display:flex; align-items:center; justify-content:center; gap:8px; padding:0 9px; color:var(--muted); } .ask { color:var(--accent-fg); background:rgb(124 108 242 / .14); border-color:transparent; }
+  .main { padding:14px 16px; } .desk .main { max-width:1152px; margin:0 auto; padding:24px 0; }
+  .tabs { display:flex; gap:22px; border-bottom:1px solid var(--soft); font-size:13px; color:var(--muted); margin-bottom:22px; white-space:nowrap; } .tabs span { padding:10px 0; } .tabs .on { color:var(--fg); border-bottom:1px solid var(--fg); margin-bottom:-1px; }
+  .bar { position:absolute; left:12px; right:12px; bottom:14px; z-index:3; display:flex; gap:4px; padding:6px; border-radius:18px; border:1px solid var(--line); background:color-mix(in srgb,var(--card) 92%,transparent); backdrop-filter:blur(16px); font-size:12px; font-weight:500; color:var(--muted); box-shadow:0 24px 80px rgb(0 0 0 / .35); }
+  .bar span { flex:1; min-height:50px; border-radius:12px; display:grid; place-content:center; justify-items:center; gap:2px; } .bar .on { background:var(--glass); box-shadow:0 0 0 1px var(--gline); color:var(--fg); }
+  /* parts */
+  .ph { display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:20px; } .ph b { display:block; font-size:32px; line-height:1.25; letter-spacing:-.03em; font-weight:600; background:linear-gradient(180deg,var(--fg) 35%,var(--fade)); background-clip:text; color:transparent; } .desk .ph b { font-size:40px; } .ph small { font-size:15px; color:var(--muted); }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; border:1px solid var(--line); background:var(--raised); border-radius:10px; padding:8px 14px; font-size:13px; font-weight:500; white-space:nowrap; } .btn.p { background:var(--accent); border-color:var(--accent); color:#fff; } .btn svg.i { width:16px; height:16px; } .phone .btn { min-height:44px; }
+  .field { display:flex; align-items:center; gap:8px; border:1px solid var(--strong); background:var(--raised); border-radius:10px; padding:8px 12px; color:var(--faint); } .field.v { color:var(--fg); }
+  .filters { display:flex; flex-direction:column; gap:12px; margin-bottom:18px; } .desk .filters { flex-direction:row; align-items:center; } .desk .filters .field { width:300px; }
+  .pills { display:flex; align-items:center; gap:7px; font-size:13px; color:var(--muted); } .pills i { font-style:normal; min-width:36px; text-align:center; padding:4px 11px; border-radius:99px; border:1px solid var(--gline); background:var(--glass); } .phone .pills i { min-width:40px; padding:9px 0; flex:1; } .pills .on { color:var(--fg); background:rgb(109 92 232 / .2); border-color:rgb(143 128 255 / .5); }
+  /* the case front */
+  .case { position:relative; display:flex; align-items:center; gap:14px; min-height:74px; padding:16px 18px 13px; border:1px solid var(--soft); border-radius:12px; background:var(--card); overflow:hidden; color:var(--c); }
+  .case::before { content:''; position:absolute; inset:0 0 auto; height:3px; background:var(--c); }
+  .case::after { content:''; position:absolute; top:-9px; left:50%; width:64px; height:18px; margin-left:-32px; border-radius:50%; background:var(--canvas); border:1px solid var(--soft); }
+  .nm { flex:1; min-width:0; } .nm b { display:block; font-size:17px; line-height:1.3; font-weight:600; letter-spacing:.07em; text-transform:uppercase; } .nm small { font-size:13px; color:var(--muted); } .nm small.no { color:var(--faint); }
+  .pl { display:flex; align-items:center; gap:7px; font-size:20px; font-weight:600; } .pl svg { width:20px; height:20px; fill:currentColor; }
+  .cab { display:grid; gap:7px; } .desk .cab { grid-template-columns:repeat(3,1fr); gap:10px; } .desk .case { min-height:92px; }
+  .case.big { min-height:112px; padding:24px 20px 18px; } .case.big .nm b { font-size:22px; } .case.big .pl { font-size:26px; } .case.big .pl svg { width:26px; height:26px; }
+  /* the game's page */
+  .back { display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:13px; margin-bottom:14px; } .back span { display:flex; align-items:center; gap:6px; }
+  .acts { display:flex; gap:8px; margin:12px 0 18px; } .acts .btn { flex:1; }
+  .pg { position:relative; background:var(--paper); color:#26241f; border-radius:12px; border:1px solid var(--soft); overflow:hidden; display:block; width:100%; } .pg svg { display:block; width:100%; height:auto; }
+  .cap { display:flex; justify-content:space-between; font-size:13px; color:var(--faint); margin:16px 2px 6px; } .cap:first-child { margin-top:0; }
+  .split { display:grid; grid-template-columns:300px 1fr; gap:32px; } .thumbs { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .thumbs .pg { border-radius:6px; } .thumbs small { display:block; text-align:center; font-size:12px; color:var(--faint); margin-top:4px; } .thumbs .on .pg { outline:2px solid #8f80ff; outline-offset:2px; }
+  .full { background:#000 !important; } .full .big { position:absolute; left:-210px; top:150px; width:1010px; } .full .ctl { position:absolute; z-index:2; left:16px; right:16px; top:52px; display:flex; justify-content:space-between; align-items:center; color:#ecedef; font-size:13px; } .full .ctl .btn { background:#1b1c21; border-color:#24262c; } .full .hint { position:absolute; bottom:40px; inset-inline:0; text-align:center; font-size:13px; color:#9a9ea7; }
+  label.f { display:block; font-size:13px; font-weight:500; color:var(--muted); margin-bottom:18px; } label.f .field { margin-top:6px; font-size:15px; font-weight:400; } .two { display:grid; grid-template-columns:1fr 1fr 1.2fr; gap:10px; }
+  .sw { display:flex; gap:6px; margin-top:8px; justify-content:space-between; } .sw i { width:36px; height:36px; border-radius:10px; } .sw .on { outline:2px solid var(--fg); outline-offset:2px; }
+</style>
+<body>
+<h1>Games</h1>
+<p>Your card, dice and board games with their manuals, as a tab under Home. A game looks like the front of its printed case. Games other than Risk Express, playing times and manual pages are made up.</p>
+<script type="module">
+const P = { search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>', plus:'<path d="M12 5v14M5 12h14"/>', back:'<path d="M19 12H5m6-6-6 6 6 6"/>', dots:'<circle cx="5" cy="12" r=".8"/><circle cx="12" cy="12" r=".8"/><circle cx="19" cy="12" r=".8"/>', share:'<path d="M12 15V3m-4 4 4-4 4 4M5 12v8h14v-8"/>', file:'<path d="M14 3H6v18h12V7zM14 3v4h4"/>', x:'<path d="M6 6l12 12M18 6 6 18"/>', sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2"/>', home:'<path d="m3 11 9-8 9 8v10H3z"/>', srv:'<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/>', news:'<path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/>', spark:'<path d="m12 3 2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>', zoom:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M11 8v6M8 11h6"/>' }
+const i = (n) => `<svg class="i" viewBox="0 0 24 24">${P[n]}</svg>`
+const person = '<svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="5"/><path d="M2 22c0-6 4-9 10-9s10 3 10 9z"/></svg>'
+const games = [['Card duel','2','15 min','pink'],['Dice game','2-5','30 min','blue'],['Mini cards','2-4','10 min','green'],['Risk Express','2-6','20 min','orange'],['Tile game','2-4','45 min','yellow'],['Word game','4-8','30 min','red',1]]
+const box = ([n,p,t,c,no], big='') => `<div class="case ${big}" style="--c:var(--${c})"><div class="nm"><b>${n}</b><small>${t}${no ? ' · no manual yet' : ''}</small></div><div class="pl">${person}${p}</div></div>`
+const topbar = (d) => `<div class="top"><i class="logo"></i><span class="brand">Home hub</span>${d ? ['Now','Home','House','Read','Money','Kitchen'].map(s=>`<span class="sp ${s=='Home'?'on':''}">${s}</span>`).join('') : ''}<div class="r"><span class="box">${i('search')}</span><span class="box ask">${i('spark')}Ask</span></div></div>`
+const tabs = '<div class="tabs"><span>Music</span><span>Air</span><span>Laundry</span><span>Apple devices</span><span class="on">Games</span></div>'
+const bar = `<div class="bar">${[['sun','Now'],['home','Home'],['srv','House'],['news','Read'],['dots','More']].map(([a,b])=>`<span class="${b=='Home'?'on':''}">${i(a)}${b}</span>`).join('')}</div>`
+// A made-up fold-out sheet: two wide pages with drawn blocks and plain lines for text.
+const lines = (x,y,n,w) => Array.from({length:n},(_,k)=>`<rect x="${x}" y="${y+k*13}" width="${k==n-1?w*.6:w}" height="5" rx="2" fill="#26241f" opacity=".42"/>`).join('')
+const h = (x,y,t) => `<text x="${x}" y="${y}" font-size="17" font-weight="700" fill="#a85208">${t}</text>`
+const die = (x,y,d) => `<rect x="${x}" y="${y}" width="40" height="40" rx="8" fill="#a85208"/>${d.map(([a,b])=>`<circle cx="${x+a}" cy="${y+b}" r="4" fill="#fff"/>`).join('')}`
+const sheet = (n) => `<svg viewBox="0 0 700 440">${n==1
+ ? `<text x="36" y="58" font-size="30" font-weight="700" fill="#26241f">How to play</text>${h(36,96,'Goal')}${lines(36,110,4,186)}${h(36,190,'Setup')}${lines(36,204,7,186)}${h(36,322,'Who starts')}${lines(36,336,4,186)}${[0,1,2,3,4,5].map(k=>`<circle cx="${300+(k%3)*56}" cy="${110+(k>2?58:0)}" r="24" fill="none" stroke="#a85208" stroke-width="3"/>`).join('')}${h(262,234,'Your turn')}${lines(262,248,11,186)}${h(486,96,'Rolling')}${die(486,112,[[20,20]])}${die(536,112,[[12,12],[28,28]])}${die(586,112,[[12,12],[20,20],[28,28]])}${lines(486,172,15,178)}`
+ : `${h(36,58,'Taking a card')}${lines(36,72,12,186)}${h(36,258,'From another player')}${lines(36,272,9,186)}${h(262,58,'Example')}<rect x="262" y="74" width="186" height="120" rx="10" fill="#a85208" opacity=".12"/>${die(280,94,[[20,20]])}${die(332,94,[[12,12],[28,28]])}${lines(280,150,3,150)}${lines(262,212,14,186)}${h(486,58,'End of the game')}${lines(486,72,10,178)}${h(486,232,'Scoring')}${lines(486,246,11,178)}`}</svg>`
+const pg = (n) => `<span class="pg">${sheet(n)}</span>`
+const risk = games[3]
+const S = {
+ list: { phone: () => `${topbar()}<div class="main">${tabs}<div class="ph"><div><b>Games</b><small>6 games</small></div><span class="btn">${i('plus')}Add</span></div><div class="filters"><div class="field">${i('search')}Search games</div><div class="pills">${person.replace('<svg','<svg style="width:16px;fill:currentColor"')}<i class="on">Any</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6+</i></div></div><div class="cab">${games.map(g=>box(g)).join('')}</div></div>${bar}`,
+   desk: () => `${topbar(1)}<div class="main">${tabs}<div class="ph"><div><b>Games</b><small>6 games</small></div><span class="btn">${i('plus')}Add a game</span></div><div class="filters"><div class="field">${i('search')}Search games</div><div class="pills">Players<i class="on">Any</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6+</i></div></div><div class="cab">${games.map(g=>box(g)).join('')}</div></div>` },
+ game: { phone: () => `${topbar()}<div class="main">${tabs}<div class="back"><span>${i('back')}Games</span><span class="box">${i('dots')}</span></div>${box(risk,'big')}<div class="acts"><span class="btn p">${i('share')}Share PDF</span><span class="btn">${i('file')}Open PDF</span></div><div class="cap"><span>Page 1 of 2</span><span>Tap to zoom</span></div>${pg(1)}<div class="cap"><span>Page 2 of 2</span></div>${pg(2)}</div>${bar}`,
+   desk: () => `${topbar(1)}<div class="main">${tabs}<div class="back"><span>${i('back')}Games</span><span class="box">${i('dots')}</span></div><div class="split"><div>${box(risk,'big')}<div class="acts"><span class="btn p">${i('file')}Open PDF</span><span class="btn">${i('share')}Share</span></div><div class="thumbs"><div class="on">${pg(1)}<small>1</small></div><div>${pg(2)}<small>2</small></div></div></div><div><div class="cap"><span>Page 1 of 2</span><span>Click to zoom</span></div>${pg(1)}<div class="cap"><span>Page 2 of 2</span></div>${pg(2)}</div></div></div>` },
+ zoom: { phone: () => `<div class="ctl"><span>Page 1 of 2</span><span class="btn">${i('x')}Close</span></div><div class="big">${pg(1)}</div><div class="hint">Drag to move · pinch or double-tap to zoom</div>` },
+ form: { phone: () => `${topbar()}<div class="main">${tabs}<div class="ph" style="margin-bottom:16px"><div><b>Add a game</b></div></div>${box(risk)}<div style="height:18px"></div><label class="f">Name<div class="field v">Risk Express</div></label><div class="two"><label class="f">Players from<div class="field v">2</div></label><label class="f">to<div class="field v">6</div></label><label class="f">Minutes<div class="field v">20</div></label></div><label class="f">Colour<div class="sw">${['orange','red','yellow','green','blue','violet','pink','white'].map((c,k)=>`<i class="${k?'':'on'}" style="background:var(--${c})"></i>`).join('')}</div></label><label class="f">Manual (PDF, up to 25 MB)<div class="field v">${i('file')}risk-express.pdf<span style="margin-left:auto;color:var(--faint);font-size:13px">3.1 MB</span></div></label><div class="acts"><span class="btn p">Save</span><span class="btn">Cancel</span></div></div>${bar}` },
+}
+const show = (title, text, parts) => { document.body.insertAdjacentHTML('beforeend', `<h2>${title}</h2><p>${text}</p><div class="row">${parts.map(([s,d,t])=>`<div id="${s}_${d=='desk'?'desktop':'mobile'}_${t}" class="scr ${d} ${t} ${s=='zoom'?'full':''}">${S[s][d]()}</div>`).join('')}</div>`) }
+const both = (s,d) => [[s,d,'dark'],[s,d,'light']]
+show('The list on the phone','Search, or tap the number of players at the table.',both('list','phone'))
+show('The list on the laptop','',both('list','desk'))
+show('A game on the phone','The manual straight under the case front. Share PDF hands the file to the share sheet.',[...both('game','phone'),['zoom','phone','dark']])
+show('A game on the laptop','',both('game','desk'))
+show('Adding a game','The front on top follows what you fill in. The same form edits a game and replaces its manual.',both('form','phone'))
+</script>
+</body>
+</html>

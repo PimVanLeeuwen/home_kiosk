@@ -32,6 +32,8 @@ from . import (
     documents_api,
     episode_replace,
     exposure_api,
+    games,
+    games_api,
     inbox,
     inbox_api,
     invoices,
@@ -135,6 +137,7 @@ async def lifespan(app: FastAPI):
     invoices.ensure_tables(app.state.store)
     episode_replace.ensure_tables(app.state.store)
     inbox.ensure_tables(app.state.store)
+    games.ensure_tables(app.state.store)
     desk_boards.ensure_tables(app.state.store)
     desk_headlines.ensure_tables(app.state.store)
     apple.ensure_tables(app.state.store)
@@ -214,6 +217,7 @@ app.include_router(todos_api.router)
 app.include_router(invoices_api.router)
 app.include_router(media_api.router)
 app.include_router(inbox_api.router)
+app.include_router(games_api.router)
 app.include_router(widget_api.router)
 app.include_router(sleep_api.router)
 

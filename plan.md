@@ -3042,9 +3042,39 @@ resolved; quiet hours 23:00 to 07:00 hold non-errors for one digest at 07:00; se
   the final delete, no grab no blocklist, delayed torrents, nothing found, the MCP tools, the
   jobs), and the README's Media, Ask and writes lines. M41 is done.
 
+**M42. Games** (added 2027-01-01; mockup `docs/hub-games-mockup.html`)
+- Why: the card, dice and board games get slim printed cases, sized without the manual, so the
+  manuals have to be readable somewhere else. The hub keeps them.
+- Decided 2027-01-01:
+  - The manuals live in the hub, as files in its data folder on the NAS, not in Paperless.
+    They are copyrighted: never in the repo, and tests only use made-up files.
+  - One manual per game, uploaded as a PDF (no photos, no share sheet); a new one replaces it.
+  - Reading is in the hub: every page is a picture, scrolled on the game's page and zoomed
+    full screen (an iPhone shows only the first page of an embedded PDF). Typst, already here for
+    the invoices, draws the pages, so there is no new dependency. Share PDF and Open PDF hand
+    out the original; there is no offline copy in the hub for a game taken along.
+  - A game has a name, players (from, to), a playing time, one of eight colours and its manual.
+    No contents list, notes or photo, and no QR codes on the cases.
+  - Games is a tab under Home (`/home/games`, a game at `/home/games/<id>`); the id comes from
+    the name once and stays when the game is renamed.
+  - A game looks like the front of its printed case: a coloured line with the thumb notch, the
+    name and the players in the same colour. Dark only, like the rest of the hub.
+- Steps, each with its tests and commit: (1) the collector: the store, the PDF check, the page
+  pictures and `/api/games`; (2) the list with search, a player filter and the tab; (3) the form
+  to add and edit a game, with the upload, and delete; (4) the game's page with the manual, zoom,
+  Share and Open PDF; (5) Risk Express with its real manual, tried on the phone.
+- Built 2027-01-01 (step 1): `app/games.py` (table `game`; the PDF on disk as
+  `data/games/<id>/<version>/manual.pdf`, which the nightly backup of the Docker folder takes
+  along), `app/game_pages.py` (a manual's check and its pictures) and `/api/games`: list, add,
+  change, delete, the PDF at `/{id}/manual.pdf` and a page at `/{id}/pages/{n}/{page|zoom}` as
+  WebP, 1200 or 3200 px wide. The PDF comes as base64 in the same JSON as the details, at most
+  25 MB and 200 pages; one that is damaged or needs a password is refused. An upload draws only
+  the first page, as the check; every other page is drawn when first asked for and kept, two at
+  a time. Each manual has a version in its addresses, so a phone may keep the pages for good.
+
 Order: M1, M2, M3 + M4, M5, M6, M7, M8. M9 slotted in after M2, M10 after M8, then M11. Then
 M12, M13, M14, M15, M16, M17, M18, M20 (M19 parked), M21, M22, M23, M24, M25, M26, M27, M28,
-M29, M30, M31, M32, M33, M34, M35, M36, M37, M39, M40, M41.
+M29, M30, M31, M32, M33, M34, M35, M36, M37, M39, M40, M41, M42.
 
 ## 4. Open items
 
