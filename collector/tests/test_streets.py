@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from app import desk_running, main, paint_run, paint_streets, running
+from app import desk_running, main, paint_run, paint_streets, running, runs_api
 from app.sources import runs, streets
 from tests.test_running import run_on
 
@@ -135,7 +135,18 @@ def test_the_settings_routes(client, store, monkeypatch):
     assert foreign.status_code == 403
 
 
-def test_your_streets_on_the_panel_with_todays_run_and_on_the_page(client, store):
+def hub_clock(monkeypatch, now: datetime) -> None:
+    """The Running page's picture reads the clock itself: unset, this test ends with the year."""
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now.astimezone(tz)
+
+    monkeypatch.setattr(runs_api, "datetime", Clock)
+
+
+def test_your_streets_on_the_panel_with_todays_run_and_on_the_page(client, store, monkeypatch):
     now = datetime(2026, 10, 27, 18, tzinfo=UTC)
     assert not desk_running.streets_screen(store, ZONE, now)["present"]
     keep(store, run_on(date(2026, 10, 20), "r0"), run_on(date(2026, 10, 27), "r1"))
@@ -154,8 +165,11 @@ def test_your_streets_on_the_panel_with_todays_run_and_on_the_page(client, store
     run = desk_running.run_screen(store, ZONE, now)
     assert run["streets_at"] and paint_run.paint_run(paint_run.inputs(run, now), store)
 
+    hub_clock(monkeypatch, now)
     got = client.get("/api/runs/streets/picture")
     assert got.status_code == 200 and got.headers["content-type"] == "image/jpeg"
+    hub_clock(monkeypatch, datetime(2027, 1, 1, 12, tzinfo=UTC))  # a new year, no runs yet
+    assert client.get("/api/runs/streets/picture").status_code == 404
 
 
 def test_a_run_in_another_town_is_left_off_your_streets(store):
